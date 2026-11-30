@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import sharp from 'sharp';
 import { AuthUser } from '../auth/auth.decorators';
-import { loiNoiDung, lyDoKhongGui, tachTinTruyenThong, type KenhGui } from '../common/broadcast';
+import { loiNoiDung, lyDoKhongGui, NGAY_QUAN_TAM, tachTinTruyenThong, tiLeQuanTam, type KenhGui } from '../common/broadcast';
 import { khoaTimKiem } from '../common/text';
 import { locHoiThoai, phamViPhong } from '../common/scope';
 import { FacebookService } from '../channels/facebook.service';
@@ -170,11 +170,32 @@ export class BroadcastsService implements OnModuleInit {
 
   /** Các lần gửi gần đây (mọi người thấy, để không gửi trùng cho khách). */
   async danhSach() {
-    return this.prisma.broadcast.findMany({
+    const ds = await this.prisma.broadcast.findMany({
       orderBy: { createdAt: 'desc' },
       take: 30,
       select: { id: true, createdByName: true, text: true, imageName: true, status: true, total: true, sent: true, failed: true, createdAt: true, finishedAt: true },
     });
+    const dem = await this.demQuanTam(ds.map((b) => b.id));
+    return ds.map((b) => ({ ...b, interested: dem.get(b.id) ?? 0, interestRate: tiLeQuanTam(dem.get(b.id) ?? 0, b.sent) }));
+  }
+
+  /**
+   * Số khách nhắn lại trong NGAY_QUAN_TAM ngày sau khi nhận, theo từng lần gửi. Chỉ đọc tin của đúng các hội thoại đã nhận
+   * (chỉ mục `messages(conversationId, createdAt)`), không quét cả bảng tin nhắn.
+   */
+  private async demQuanTam(ids: string[]): Promise<Map<string, number>> {
+    if (!ids.length) return new Map();
+    const rows = await this.prisma.$queryRaw<{ id: string; n: number }[]>`
+      SELECT r."broadcastId" AS id, COUNT(*)::int AS n
+      FROM broadcast_recipients r
+      WHERE r."broadcastId" = ANY(${ids}::text[]) AND r.status = 'SENT' AND r."sentAt" IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM messages m
+          WHERE m."conversationId" = r."conversationId" AND m."senderType" = 'CUSTOMER'
+            AND m."createdAt" > r."sentAt" AND m."createdAt" <= r."sentAt" + make_interval(days => ${NGAY_QUAN_TAM}::int)
+        )
+      GROUP BY r."broadcastId"`;
+    return new Map(rows.map((r) => [r.id, r.n]));
   }
 
   private cotAnh(t: TepDaLuu): AnhDaLuu {
@@ -256,6 +277,19 @@ export class BroadcastsService implements OnModuleInit {
       },
     });
     if (!b) throw new NotFoundException('Không tìm thấy lần gửi này');
-    return b;
+    // Lần đầu khách nhắn lại trong khung quan tâm, kèm câu khách nói để sale xem nhanh.
+    const traLoi = await this.prisma.$queryRaw<{ id: string; at: Date; text: string | null }[]>`
+      SELECT r.id, m."createdAt" AS at, m.text
+      FROM broadcast_recipients r
+      JOIN LATERAL (
+        SELECT m."createdAt", m.text FROM messages m
+        WHERE m."conversationId" = r."conversationId" AND m."senderType" = 'CUSTOMER'
+          AND m."createdAt" > r."sentAt" AND m."createdAt" <= r."sentAt" + make_interval(days => ${NGAY_QUAN_TAM}::int)
+        ORDER BY m."createdAt" ASC LIMIT 1
+      ) m ON true
+      WHERE r."broadcastId" = ${id} AND r.status = 'SENT' AND r."sentAt" IS NOT NULL`;
+    const theoId = new Map(traLoi.map((t) => [t.id, t]));
+    const recipients = b.recipients.map((r) => ({ ...r, repliedAt: theoId.get(r.id)?.at ?? null, replyText: theoId.get(r.id)?.text?.slice(0, 200) ?? null }));
+    return { ...b, recipients, interested: theoId.size, interestRate: tiLeQuanTam(theoId.size, b.sent), interestDays: NGAY_QUAN_TAM };
   }
 }

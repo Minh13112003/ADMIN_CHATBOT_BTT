@@ -57,6 +57,7 @@
 - Trang `/broadcast`, **mọi vai trò nhắn tin** (sale, admin, admin phòng trong phạm vi) gửi được; Digital không. Chọn khách bằng ô tick, tối đa 500 khách, chữ tối đa 1.000 ký tự, kèm 1 ảnh.
 - Zalo gửi dạng **tin truyền thông** (Zalo cấm quảng cáo trong tin tư vấn): dòng đầu là tiêu đề. Facebook chỉ gửi được trong 24 giờ từ tin cuối của khách, khách quá hạn thì từ chối cả lần gửi. Web/App là tin nhân viên `Tên · Quảng cáo`.
 - Trang 3 tab (chủ dự án chốt 2026-11-30): Soạn (nội dung + xem trước cùng màn hình, chọn khách bên dưới, mặc định không chọn ai; không chọn khách thì nút là **Lưu mẫu**), Mẫu đã lưu, Lịch sử. Mẫu **dùng chung cả công ty**; gửi xong **luôn tự lưu** nội dung thành mẫu. Người tạo, admin toàn quyền, admin phòng xoá được mẫu.
+- **Khách quan tâm** một lần gửi (2026-11-30): khách nhắn lại trong `NGAY_QUAN_TAM` = 3 ngày sau khi nhận (Zalo/Facebook không báo đã đọc / bấm). Hiện ở tab Lịch sử (số khách, % trên tin gửi thành công) và chi tiết từng khách (lần nhắn đầu + câu khách nói).
 - Gửi không đổi người phụ trách, chế độ bot, không đẩy hội thoại lên đầu hộp thư. Mỗi tin vẫn ghi vào hội thoại; khách lỗi ghi lý do riêng.
 
 ## Chia việc

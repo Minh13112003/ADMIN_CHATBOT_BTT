@@ -44,3 +44,13 @@ export function tachTinTruyenThong(text: string): { tieuDe: string; noiDung: str
   }
   return { tieuDe: dau, noiDung: sau };
 }
+
+/**
+ * "Khách quan tâm" một lần gửi (chủ dự án hỏi 2026-11-30): khách nhắn lại trong vòng 3 ngày sau khi nhận quảng cáo.
+ * Zalo / Facebook không báo khách đã đọc hay bấm vào tin, nên khách trả lời là dấu hiệu chắc chắn nhất.
+ */
+export const NGAY_QUAN_TAM = 3;
+
+export function tiLeQuanTam(quanTam: number, daGui: number): number | null {
+  return daGui > 0 ? Math.round((quanTam / daGui) * 100) : null;
+}

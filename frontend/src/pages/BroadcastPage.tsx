@@ -14,8 +14,8 @@ type Khach = {
   blockedReason: string | null;
   customer: { id: string; name: string; phone: string | null; avatarUrl: string | null };
 };
-type LanGui = { id: string; createdByName: string; text: string; imageName: string | null; status: 'RUNNING' | 'DONE'; total: number; sent: number; failed: number; createdAt: string; finishedAt: string | null };
-type ChiTiet = LanGui & { recipients: { id: string; conversationId: string; customerName: string; channel: Channel; status: 'PENDING' | 'SENT' | 'FAILED'; error: string | null; sentAt: string | null }[] };
+type LanGui = { id: string; createdByName: string; text: string; imageName: string | null; status: 'RUNNING' | 'DONE'; total: number; sent: number; failed: number; createdAt: string; finishedAt: string | null; interested: number; interestRate: number | null };
+type ChiTiet = LanGui & { interestDays: number; recipients: { id: string; conversationId: string; customerName: string; channel: Channel; status: 'PENDING' | 'SENT' | 'FAILED'; error: string | null; sentAt: string | null; repliedAt: string | null; replyText: string | null }[] };
 type Mau = { id: string; createdByName: string; text: string; image: { url: string; name: string } | null; useCount: number; lastUsedAt: string | null; createdAt: string; updatedAt: string; canDelete: boolean };
 /** Ảnh đang soạn: ảnh mới chọn từ máy, hoặc ảnh của mẫu đã lưu (gửi lại không cần tải lên lần nữa). */
 type Anh = { kieu: 'file'; file: File; url: string } | { kieu: 'mau'; mauId: string; url: string; name: string };
@@ -23,6 +23,12 @@ type Tab = 'soan' | 'mau' | 'lich-su';
 type DatChon = Dispatch<SetStateAction<Map<string, Khach>>>;
 
 const TOI_DA_CHU = 1000;
+const TOI_DA_TIEU_DE = 100;
+/** Nội dung ví dụ hiện ở khung xem trước khi chưa soạn gì, để sale biết nên viết thế nào. */
+const VI_DU = {
+  tieuDe: 'Ưu đãi Tết 2027: giảm đến 2 triệu tour Nhật Bản',
+  noiDung: 'Tour Nhật Bản 6N5Đ mùa hoa anh đào, khởi hành tháng 2 và 3/2027.\nBay thẳng, khách sạn 4 sao, đã gồm visa và bảo hiểm.\nĐặt trước 15/12 giảm ngay 2.000.000đ mỗi khách.\nNhắn tin cho BenThanh Tourist để được giữ chỗ!',
+};
 const TOI_DA_KHACH = 500;
 /** "Nhắn 2 ngày trước" / "Nhắn vừa xong". */
 const nhanLuc = (iso: string) => { const t = thoiGianTruoc(iso); return t === 'Vừa xong' ? 'Nhắn vừa xong' : `Nhắn ${t} trước`; };
@@ -52,7 +58,8 @@ export default function BroadcastPage() {
   });
   const { data: mau, error: loiMau, mutate: taiMau } = useSWR<Mau[]>('/broadcasts/templates', fetcher);
 
-  const [chu, setChu] = useState('');
+  const [tieuDe, setTieuDe] = useState('');
+  const [noiDung, setNoiDung] = useState('');
   const [anh, setAnh] = useState<Anh | null>(null);
   const [tuMau, setTuMau] = useState<Mau | null>(null);
   const [chon, setChon] = useState<Map<string, Khach>>(new Map());
@@ -64,9 +71,11 @@ export default function BroadcastPage() {
       if (cu?.kieu === 'file') URL.revokeObjectURL(cu.url);
       return a;
     });
-  const lamLai = () => { setChu(''); datAnh(null); setTuMau(null); setChon(new Map()); };
+  const lamLai = () => { setTieuDe(''); setNoiDung(''); datAnh(null); setTuMau(null); setChon(new Map()); };
   const dungMau = (m: Mau) => {
-    setChu(m.text);
+    const t = tach(m.text);
+    setTieuDe(t.tieuDe);
+    setNoiDung(t.noiDung);
     datAnh(m.image ? { kieu: 'mau', mauId: m.id, url: linkTep(m.image.url), name: m.image.name } : null);
     setTuMau(m);
     setThongBao('');
@@ -96,8 +105,10 @@ export default function BroadcastPage() {
 
       {tab === 'soan' && (
         <Soan
-          chu={chu}
-          setChu={setChu}
+          tieuDe={tieuDe}
+          setTieuDe={setTieuDe}
+          noiDung={noiDung}
+          setNoiDung={setNoiDung}
           anh={anh}
           datAnh={datAnh}
           tuMau={tuMau}
@@ -125,9 +136,11 @@ export default function BroadcastPage() {
   );
 }
 
-function Soan({ chu, setChu, anh, datAnh, tuMau, boMau, chon, setChon, lamLai, onLuu, onGui }: {
-  chu: string;
-  setChu: (v: string) => void;
+function Soan({ tieuDe, setTieuDe, noiDung, setNoiDung, anh, datAnh, tuMau, boMau, chon, setChon, lamLai, onLuu, onGui }: {
+  tieuDe: string;
+  setTieuDe: (v: string) => void;
+  noiDung: string;
+  setNoiDung: (v: string) => void;
   anh: Anh | null;
   datAnh: (a: Anh | null) => void;
   tuMau: Mau | null;
@@ -158,7 +171,15 @@ function Soan({ chu, setChu, anh, datAnh, tuMau, boMau, chon, setChon, lamLai, o
     return dem;
   }, [chon]);
 
-  const loiChu = !chu.trim() ? 'Nhập nội dung quảng cáo' : chu.length > TOI_DA_CHU ? `Nội dung tối đa ${TOI_DA_CHU} ký tự` : '';
+  // Gửi đi vẫn là một đoạn chữ: dòng đầu là tiêu đề (Zalo hiện in đậm), các dòng sau là nội dung.
+  const chu = noiDung.trim() ? `${tieuDe.trim()}\n${noiDung.trim()}` : tieuDe.trim();
+  const loiChu = !tieuDe.trim()
+    ? 'Nhập tiêu đề quảng cáo'
+    : tieuDe.trim().length > TOI_DA_TIEU_DE
+      ? `Tiêu đề tối đa ${TOI_DA_TIEU_DE} ký tự`
+      : chu.length > TOI_DA_CHU
+        ? `Nội dung tối đa ${TOI_DA_CHU} ký tự`
+        : '';
   const form = (ids?: string[]) => {
     const f = new FormData();
     f.append('text', chu.trim());
@@ -179,9 +200,11 @@ function Soan({ chu, setChu, anh, datAnh, tuMau, boMau, chon, setChon, lamLai, o
       setDangLuu(false);
     }
   };
-  const { tieuDe, noiDung } = tach(chu);
-  const coGi = !!chu.trim() || !!anh;
-
+  const coGi = !!chu || !!anh;
+  /** Chưa soạn gì thì khung xem trước hiện ví dụ (mờ hơn, có nhãn "Ví dụ"). */
+  const xem = coGi ? { tieuDe: tieuDe.trim(), noiDung: noiDung.trim(), anh: anh?.url ?? null } : { ...VI_DU, anh: null };
+  const xemChu = xem.noiDung ? `${xem.tieuDe}\n${xem.noiDung}` : xem.tieuDe;
+  const dungViDu = () => { setTieuDe(VI_DU.tieuDe); setNoiDung(VI_DU.noiDung); };
   return (
     <div className="flex min-w-0 flex-col">
       <div className="grid min-w-0 gap-6 px-6 py-5 max-sm:px-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
@@ -195,17 +218,37 @@ function Soan({ chu, setChu, anh, datAnh, tuMau, boMau, chon, setChon, lamLai, o
                 <button type="button" onClick={boMau} className="btn btn-ghost btn-sm">Bỏ</button>
               </span>
             )}
+            {!tuMau && !tieuDe && !noiDung && <button type="button" onClick={dungViDu} className="btn btn-soft btn-sm">Dùng nội dung ví dụ</button>}
           </div>
           <div>
-            <textarea
-              value={chu}
-              onChange={(e) => setChu(e.target.value)}
-              maxLength={TOI_DA_CHU}
-              aria-label="Nội dung quảng cáo"
-              placeholder={'Dòng đầu là tiêu đề (Zalo hiện in đậm)\nVí dụ: Ưu đãi Tết 2027\nGiảm 2 triệu cho tour Nhật Bản khởi hành tháng 2. Liên hệ ngay để giữ chỗ.'}
-              className={`${inputClass} min-h-64 resize-y py-3 leading-relaxed lg:min-h-80`}
+            <label htmlFor="bc-tieu-de" className="mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium">
+              Tiêu đề
+              <span className={`text-xs font-normal tabular-nums ${tieuDe.length > TOI_DA_TIEU_DE * 0.9 ? 'text-brand-text' : 'text-muted'}`}>{tieuDe.length}/{TOI_DA_TIEU_DE}</span>
+            </label>
+            <input
+              id="bc-tieu-de"
+              value={tieuDe}
+              onChange={(e) => setTieuDe(e.target.value.replace(/\n/g, ' '))}
+              maxLength={TOI_DA_TIEU_DE}
+              placeholder={`Ví dụ: ${VI_DU.tieuDe}`}
+              className={`${inputClass} !text-[0.9375rem] font-medium`}
             />
-            <p className={`mt-1 text-right text-xs tabular-nums ${chu.length > TOI_DA_CHU * 0.9 ? 'text-brand-text' : 'text-muted'}`}>{chu.length}/{TOI_DA_CHU}</p>
+            <p className="mt-1 text-xs text-muted">Ngắn gọn, nêu ưu đãi chính. Zalo hiện in đậm ở dòng đầu.</p>
+          </div>
+          <div>
+            <label htmlFor="bc-noi-dung" className="mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium">
+              Nội dung
+              <span className={`text-xs font-normal tabular-nums ${chu.length > TOI_DA_CHU * 0.9 ? 'text-brand-text' : 'text-muted'}`}>{chu.length}/{TOI_DA_CHU}</span>
+            </label>
+            <textarea
+              id="bc-noi-dung"
+              value={noiDung}
+              onChange={(e) => setNoiDung(e.target.value)}
+              maxLength={Math.max(0, TOI_DA_CHU - tieuDe.trim().length - 1)}
+              placeholder={'Ví dụ:\n' + VI_DU.noiDung}
+              className={`${inputClass} min-h-52 resize-y py-3 leading-relaxed lg:min-h-64`}
+            />
+            <p className="mt-1 text-xs text-muted">Gợi ý: tên tour, thời gian khởi hành, điểm nổi bật, ưu đãi và hạn chót, lời kêu gọi nhắn tin.</p>
           </div>
           <input ref={oChonAnh} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { chonAnh(e.target.files?.[0]); e.target.value = ''; }} />
           {anh ? (
@@ -251,28 +294,39 @@ function Soan({ chu, setChu, anh, datAnh, tuMau, boMau, chon, setChon, lamLai, o
             </div>
           </div>
           <div className="flex min-h-64 flex-col justify-end rounded-xl border border-line bg-page p-4 lg:min-h-80">
-            {!coGi && <p className="m-auto max-w-60 text-center text-sm text-muted">Nội dung bạn soạn sẽ hiện ở đây đúng như khách nhìn thấy.</p>}
-            {coGi && xemKenh === 'ZALO' && (
-              <div className="w-full max-w-[20rem] overflow-hidden rounded-xl border border-line bg-surface">
-                {anh && <img src={anh.url} alt="" className="aspect-[16/9] w-full object-cover" />}
-                <div className="flex flex-col gap-1.5 p-3">
-                  {tieuDe && <p className="break-words text-[0.9375rem] font-semibold leading-snug">{tieuDe}</p>}
-                  {noiDung && <p className="whitespace-pre-line break-words text-sm text-body">{noiDung}</p>}
+            {!coGi && (
+              <p className="mb-auto flex items-center gap-2 pb-3 text-xs text-muted">
+                <span className="shrink-0 whitespace-nowrap rounded-md border border-alert-line bg-brand-faint px-1.5 py-0.5 font-medium text-brand-text">Ví dụ</span>
+                Khách sẽ thấy như thế này. Soạn bên trái để thay bằng nội dung của bạn.
+              </p>
+            )}
+            <div className={coGi ? 'contents' : 'contents [&>*]:opacity-80'}>
+              {xemKenh === 'ZALO' && (
+                <div className="w-full max-w-[20rem] overflow-hidden rounded-xl border border-line bg-surface">
+                  {xem.anh ? (
+                    <img src={xem.anh} alt="" className="aspect-[16/9] w-full object-cover" />
+                  ) : !coGi ? (
+                    <div className="grid aspect-[16/9] w-full place-items-center border-b border-line bg-fill text-xs text-muted">Ảnh banner (không bắt buộc)</div>
+                  ) : null}
+                  <div className="flex flex-col gap-1.5 p-3">
+                    {xem.tieuDe && <p className="break-words text-[0.9375rem] font-semibold leading-snug">{xem.tieuDe}</p>}
+                    {xem.noiDung && <p className="whitespace-pre-line break-words text-sm text-body">{xem.noiDung}</p>}
+                  </div>
                 </div>
-              </div>
-            )}
-            {coGi && xemKenh === 'FACEBOOK' && (
-              <div className="flex max-w-[85%] flex-col items-start gap-1">
-                {anh && <img src={anh.url} alt="" className="max-h-56 rounded-2xl object-cover" />}
-                {chu.trim() && <p className="whitespace-pre-line break-words rounded-2xl bg-fill px-3 py-2 text-sm">{chu.trim()}</p>}
-              </div>
-            )}
-            {coGi && xemKenh === 'WEB' && (
-              <div className="ml-auto max-w-[85%] overflow-hidden rounded-[14px_14px_4px_14px] bg-brand-button text-sm text-white">
-                {anh && <img src={anh.url} alt="" className="max-h-56 w-full object-cover" />}
-                {chu.trim() && <p className="whitespace-pre-line break-words px-3 py-2">{chu.trim()}</p>}
-              </div>
-            )}
+              )}
+              {xemKenh === 'FACEBOOK' && (
+                <div className="flex max-w-[85%] flex-col items-start gap-1">
+                  {xem.anh && <img src={xem.anh} alt="" className="max-h-56 rounded-2xl object-cover" />}
+                  {xemChu && <p className="whitespace-pre-line break-words rounded-2xl bg-fill px-3 py-2 text-sm">{xemChu}</p>}
+                </div>
+              )}
+              {xemKenh === 'WEB' && (
+                <div className="ml-auto max-w-[85%] overflow-hidden rounded-[14px_14px_4px_14px] bg-brand-button text-sm text-white">
+                  {xem.anh && <img src={xem.anh} alt="" className="max-h-56 w-full object-cover" />}
+                  {xemChu && <p className="whitespace-pre-line break-words px-3 py-2">{xemChu}</p>}
+                </div>
+              )}
+            </div>
           </div>
           <p className="text-xs leading-relaxed text-muted">
             {xemKenh === 'ZALO' && 'Zalo gửi bằng tin truyền thông: dòng đầu là tiêu đề, trừ vào hạn mức tin của gói OA. Khách chưa quan tâm OA sẽ báo lỗi riêng.'}
@@ -489,11 +543,12 @@ function LichSu({ lichSu, loi }: { lichSu?: LanGui[]; loi?: unknown }) {
   const danhSach = lichSu?.filter((b) => trangThai === 'ALL' || b.status === trangThai);
   return (
     <div className="flex flex-col gap-4 px-6 py-5 max-sm:px-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {([
           ['Lần gửi gần đây', lichSu?.length],
           ['Tin gửi thành công', lichSu?.reduce((n, b) => n + b.sent, 0)],
           ['Tin gửi lỗi', lichSu?.reduce((n, b) => n + b.failed, 0)],
+          ['Khách quan tâm', lichSu?.reduce((n, b) => n + b.interested, 0)],
         ] as const).map(([ten, so]) => (
           <div key={ten} className="rounded-lg border border-line bg-surface px-5 py-4">
             <p className="text-sm text-muted">{ten}</p>
@@ -501,6 +556,7 @@ function LichSu({ lichSu, loi }: { lichSu?: LanGui[]; loi?: unknown }) {
           </div>
         ))}
       </div>
+      <p className="text-xs text-muted">Khách quan tâm: khách nhắn lại trong 3 ngày sau khi nhận quảng cáo. Zalo và Facebook không báo khách đã đọc hay bấm vào tin, nên đây là cách đo chắc chắn nhất.</p>
       <section aria-label="Lần gửi gần đây" className="min-w-0 rounded-xl border border-line bg-surface">
         <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3">
           {([['ALL', 'Tất cả'], ['RUNNING', 'Đang gửi'], ['DONE', 'Hoàn tất']] as const).map(([id, ten]) => (
@@ -514,7 +570,7 @@ function LichSu({ lichSu, loi }: { lichSu?: LanGui[]; loi?: unknown }) {
         {danhSach?.length === 0 && <p className="p-8 text-center text-sm text-muted">Chưa có lần gửi nào trong danh sách này.</p>}
         {!!danhSach?.length && (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-muted">
                   <th className="px-4 py-2.5 font-medium">Thời gian</th>
@@ -522,6 +578,7 @@ function LichSu({ lichSu, loi }: { lichSu?: LanGui[]; loi?: unknown }) {
                   <th className="px-4 py-2.5 font-medium">Nội dung</th>
                   <th className="px-4 py-2.5 text-right font-medium">Số khách</th>
                   <th className="px-4 py-2.5 font-medium">Kết quả</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Khách quan tâm</th>
                   <th className="px-4 py-2.5"><span className="sr-only">Thao tác</span></th>
                 </tr>
               </thead>
@@ -540,6 +597,16 @@ function LichSu({ lichSu, loi }: { lichSu?: LanGui[]; loi?: unknown }) {
                           <span className="text-green-ink">{b.sent} thành công</span>
                           {b.failed > 0 && <span className="text-brand-text"> · {b.failed} lỗi</span>}
                         </>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">
+                      {b.sent ? (
+                        <>
+                          <strong className="font-semibold">{b.interested}</strong>
+                          <span className="text-muted"> khách{b.interestRate != null ? ` · ${b.interestRate}%` : ''}</span>
+                        </>
+                      ) : (
+                        <span className="text-muted">—</span>
                       )}
                     </td>
                     <td className="px-4 py-1.5 text-right">
@@ -614,16 +681,27 @@ function ChiTietDialog({ id, onClose }: { id: string; onClose: () => void }) {
             {data.failed > 0 && <span className="text-brand-text"> · {data.failed} lỗi</span>}
             {data.status === 'RUNNING' && ' · đang gửi'}
           </p>
+          {data.sent > 0 && (
+            <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm">
+              <strong>{data.interested}</strong> khách quan tâm{data.interestRate != null ? ` (${data.interestRate}%)` : ''}
+              <span className="text-muted">: nhắn lại trong {data.interestDays} ngày sau khi nhận.</span>
+            </p>
+          )}
           <ul className="max-h-[50vh] divide-y divide-line-soft overflow-y-auto rounded-lg border border-line">
             {data.recipients.map((r) => (
               <li key={r.id} className="flex items-start gap-3 px-3 py-2 text-sm">
                 <span className="min-w-0 flex-1">
                   <Link to={`/inbox?c=${r.conversationId}`} className="font-medium hover:underline">{r.customerName}</Link>
                   {r.error && <span className="block text-xs text-brand-text">{r.error}</span>}
+                  {r.repliedAt && (
+                    <span className="block text-xs text-green-ink">
+                      Nhắn lại {luc(r.repliedAt)}{r.replyText ? `: "${r.replyText}"` : ''}
+                    </span>
+                  )}
                 </span>
                 <span className={`shrink-0 rounded-md px-1.5 py-px text-[0.6875rem] font-semibold ${CHANNEL[r.channel].className}`}>{CHANNEL[r.channel].short}</span>
-                <span className={`w-20 shrink-0 text-right text-xs ${r.status === 'SENT' ? 'text-green-ink' : r.status === 'FAILED' ? 'text-brand-text' : 'text-muted'}`}>
-                  {r.status === 'SENT' ? 'Đã gửi' : r.status === 'FAILED' ? 'Lỗi' : 'Đang chờ'}
+                <span className={`w-20 shrink-0 text-right text-xs ${r.repliedAt ? 'font-medium text-green-ink' : r.status === 'SENT' ? 'text-green-ink' : r.status === 'FAILED' ? 'text-brand-text' : 'text-muted'}`}>
+                  {r.repliedAt ? 'Quan tâm' : r.status === 'SENT' ? 'Đã gửi' : r.status === 'FAILED' ? 'Lỗi' : 'Đang chờ'}
                 </span>
               </li>
             ))}

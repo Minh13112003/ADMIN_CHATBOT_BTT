@@ -1,4 +1,4 @@
-import { loiNoiDung, lyDoKhongGui, tachTinTruyenThong } from './broadcast';
+import { loiNoiDung, lyDoKhongGui, tachTinTruyenThong, tiLeQuanTam } from './broadcast';
 
 describe('gửi quảng cáo đồng loạt', () => {
   const bayGio = new Date('2026-11-30T05:00:00Z');
@@ -24,5 +24,9 @@ describe('gửi quảng cáo đồng loạt', () => {
     expect(dai.tieuDe.length).toBeLessThanOrEqual(101);
     expect(dai.tieuDe.endsWith('…')).toBe(true);
     expect(dai.noiDung.endsWith('Đăng ký ngay')).toBe(true);
+  });
+  it('tỉ lệ khách quan tâm tính trên số tin gửi thành công', () => {
+    expect(tiLeQuanTam(3, 12)).toBe(25);
+    expect(tiLeQuanTam(0, 0)).toBeNull();
   });
 });
