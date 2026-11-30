@@ -28,14 +28,14 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex w-full gap-1 rounded-xl bg-fill p-1 sm:w-auto">
+    <div role="group" aria-label={label} className="seg w-full sm:w-auto">
       {items.map((t) => (
         <button
           key={t.key}
           type="button"
           aria-pressed={value === t.key}
           onClick={() => onChange(t.key)}
-          className={`min-h-11 flex-1 whitespace-nowrap rounded-lg px-2 text-sm font-medium sm:flex-none sm:px-4 ${value === t.key ? 'bg-surface text-ink shadow-sm' : 'text-body'}`}
+          className="min-h-10 flex-1 !text-sm sm:flex-none sm:px-4"
         >
           {t.label}
         </button>
@@ -113,7 +113,7 @@ export function Dialog({
           <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Đóng hộp thoại" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-body hover:bg-fill">
+          <button type="button" onClick={onClose} aria-label="Đóng hộp thoại" className="btn btn-ghost btn-icon shrink-0">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="m6 6 12 12M6 18 18 6" />
             </svg>
@@ -190,7 +190,7 @@ export function Modal({
             </h2>
             {subtitle && <div className="mt-0.5 text-[0.8125rem] text-muted">{subtitle}</div>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Đóng hộp thoại" className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-body hover:bg-fill">
+          <button type="button" onClick={onClose} aria-label="Đóng hộp thoại" className="btn btn-ghost btn-icon shrink-0">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="m6 6 12 12M6 18 18 6" />
             </svg>
@@ -243,6 +243,11 @@ export const dangerClass = 'btn btn-danger';
 /** Nút nhỏ (lọc, gợi ý, thao tác phụ trong bảng). */
 export const chipClass = 'btn btn-secondary btn-sm';
 
+/** Dấu cộng nét mảnh cho nút "Thêm / Tạo" (không dùng ký tự "+" trong chữ). */
+export function IconPlus() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
+}
+
 /** Nút xoá bấm 2 lần: lần đầu đổi chữ để xác nhận. */
 export function DeleteButton({ onConfirm, label }: { onConfirm: () => void; label: string }) {
   const [hoi, setHoi] = useState(false);
@@ -256,7 +261,7 @@ export function DeleteButton({ onConfirm, label }: { onConfirm: () => void; labe
       type="button"
       aria-label={label}
       onClick={() => (hoi ? onConfirm() : setHoi(true))}
-      className={`min-h-9 shrink-0 rounded-lg px-2 text-[0.8125rem] ${hoi ? 'bg-brand-button font-medium text-white hover:bg-brand-dark' : 'text-muted underline'}`}
+      className={`btn btn-sm shrink-0 ${hoi ? 'btn-primary' : 'btn-danger'}`}
     >
       {hoi ? 'Bấm lần nữa để xoá' : 'Xoá'}
     </button>
@@ -330,7 +335,7 @@ export function Pager({ page, total, pageSize = PAGE_SIZE, onChange, className =
   if (total <= pageSize) return total ? <p className={`mt-3 text-xs text-muted ${className}`}>{total.toLocaleString('vi-VN')} dòng</p> : null;
   const from = Math.max(1, Math.min(page - 2, pages - 4));
   const nums = Array.from({ length: Math.min(5, pages) }, (_, i) => from + i);
-  const nut = 'grid min-h-9 min-w-9 place-items-center rounded-lg border border-line px-2 text-sm font-medium hover:bg-fill disabled:opacity-40 disabled:hover:bg-transparent';
+  const nut = 'btn btn-secondary btn-sm min-w-9 !px-2';
   return (
     <nav aria-label="Chuyển trang" className={`mt-3 flex flex-wrap items-center justify-between gap-2 ${className}`}>
       <span className="text-xs text-muted">{((page - 1) * pageSize + 1).toLocaleString('vi-VN')}–{Math.min(page * pageSize, total).toLocaleString('vi-VN')} / {total.toLocaleString('vi-VN')} dòng</span>
@@ -338,7 +343,7 @@ export function Pager({ page, total, pageSize = PAGE_SIZE, onChange, className =
         <button type="button" className={nut} disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Trang trước">‹</button>
         {nums[0] > 1 && <span className="px-1 text-muted">…</span>}
         {nums.map((n) => (
-          <button key={n} type="button" onClick={() => onChange(n)} aria-current={n === page ? 'page' : undefined} className={`${nut} ${n === page ? 'border-brand bg-brand-soft font-bold text-brand-text' : ''}`}>{n}</button>
+          <button key={n} type="button" onClick={() => onChange(n)} aria-current={n === page ? 'page' : undefined} className={nut}>{n}</button>
         ))}
         {nums[nums.length - 1] < pages && <span className="px-1 text-muted">…</span>}
         <button type="button" className={nut} disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label="Trang sau">›</button>
@@ -360,7 +365,7 @@ export function CopyButton({ text, label = 'Sao chép', className = '' }: { text
     setTimeout(() => setTt(''), 2000);
   };
   return (
-    <button type="button" onClick={() => void chep()} aria-live="polite" className={className || 'inline-flex min-h-10 items-center rounded-lg border border-field bg-surface px-3 text-sm font-semibold hover:bg-fill'}>
+    <button type="button" onClick={() => void chep()} aria-live="polite" className={className || 'btn btn-secondary btn-sm'}>
       {tt === 'ok' ? 'Đã chép' : tt === 'loi' ? 'Không chép được, hãy chọn và chép tay' : label}
     </button>
   );

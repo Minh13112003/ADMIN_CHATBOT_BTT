@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { BroadcastsService } from './broadcasts.service';
 
 /** Gửi quảng cáo đồng loạt: database giả, không gửi Zalo / Facebook thật. */
@@ -16,14 +16,24 @@ function tao(convs: { id: string; channel: string; lastCustomerMessageAt: Date |
       create: jest.fn().mockResolvedValue({ id: 'b1', total: convs.length }),
       findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 'b1', text: 'Ưu đãi Tết\nGiảm 2 triệu', createdById: 'u1', createdByName: 'Thảo', imagePath: null, recipients: nguoiNhan }),
       update: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     broadcastRecipient: { update: jest.fn(), groupBy: jest.fn().mockResolvedValue([]) },
     customerIdentity: { findFirst: jest.fn().mockResolvedValue({ externalId: 'zu1' }) },
-    message: { create: jest.fn().mockResolvedValue({ id: 'm1' }) },
+    message: { create: jest.fn().mockResolvedValue({ id: 'm1' }), count: jest.fn().mockResolvedValue(0) },
+    broadcastTemplate: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findUnique: jest.fn(),
+      create: jest.fn().mockResolvedValue({ id: 't1' }),
+      update: jest.fn().mockResolvedValue({ id: 't1' }),
+      delete: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
+    },
   };
   const zalo = { guiTruyenThong: jest.fn().mockResolvedValue({}), taiAnhLen: jest.fn() };
-  const svc = new BroadcastsService(prisma as never, { emit: jest.fn() } as never, {} as never, zalo as never, undefined);
-  return { svc, prisma, zalo };
+  const tep = { xoaTep: jest.fn(), link: (id: string) => `/files/${id}` };
+  const svc = new BroadcastsService(prisma as never, { emit: jest.fn() } as never, tep as never, zalo as never, undefined);
+  return { svc, prisma, zalo, tep };
 }
 
 const xongNen = () => new Promise((ok) => setTimeout(ok, 1200));
@@ -55,5 +65,29 @@ describe('BroadcastsService', () => {
     await xongNen();
     expect(prisma.message.create).not.toHaveBeenCalled();
     expect(prisma.broadcastRecipient.update).toHaveBeenCalledWith({ where: { id: 'r0' }, data: { status: 'FAILED', error: 'Zalo báo lỗi -230: user not follow OA' } });
+  });
+
+  it('gửi xong luôn tự lưu nội dung thành mẫu; trùng mẫu có sẵn thì chỉ tăng lượt dùng', async () => {
+    const { svc, prisma } = tao([{ id: ID(1), channel: 'WEB', lastCustomerMessageAt: null, name: 'Lan' }]);
+    await svc.tao(sale, { text: ' Ưu đãi Tết ', conversationIds: [ID(1)] });
+    expect(prisma.broadcastTemplate.create.mock.calls[0][0].data).toMatchObject({ text: 'Ưu đãi Tết', createdById: 'u1', useCount: 1 });
+    prisma.broadcastTemplate.findFirst.mockResolvedValueOnce({ id: 't9' });
+    await svc.tao(sale, { text: 'Ưu đãi Tết', conversationIds: [ID(1)] });
+    expect(prisma.broadcastTemplate.update.mock.calls[0][0]).toMatchObject({ where: { id: 't9' }, data: { useCount: { increment: 1 } } });
+    expect(prisma.broadcastTemplate.create).toHaveBeenCalledTimes(1);
+    await xongNen();
+  });
+
+  it('lưu mẫu không cần chọn khách; chỉ người tạo hoặc admin xoá được, ảnh còn dùng thì không xoá file', async () => {
+    const { svc, prisma, tep } = tao([]);
+    await expect(svc.luuMau(sale, { text: 'Ưu đãi hè' })).resolves.toEqual({ id: 't1' });
+    expect(prisma.broadcastTemplate.create.mock.calls[0][0].data).toMatchObject({ text: 'Ưu đãi hè', createdByName: 'Thảo' });
+    prisma.broadcastTemplate.findUnique.mockResolvedValue({ createdById: 'u2', imagePath: 'a/1.jpg' });
+    await expect(svc.xoaMau(sale, 't1')).rejects.toBeInstanceOf(ForbiddenException);
+    prisma.broadcastTemplate.findUnique.mockResolvedValue({ createdById: 'u1', imagePath: 'a/1.jpg' });
+    prisma.message.count.mockResolvedValueOnce(3);
+    await svc.xoaMau(sale, 't1');
+    expect(prisma.broadcastTemplate.delete).toHaveBeenCalledWith({ where: { id: 't1' } });
+    expect(tep.xoaTep).not.toHaveBeenCalled();
   });
 });

@@ -90,9 +90,9 @@ export default function StatsPage({ forcedView }: { forcedView?: View } = {}) {
         </div>
         {view !== 'digital' && (
           <div className="flex flex-wrap items-center gap-2">
-            <div role="group" aria-label="Kỳ thống kê" className="flex gap-1 rounded-xl bg-fill p-1">
+            <div role="group" aria-label="Kỳ thống kê" className="seg">
               {RANGES.map((r) => (
-                <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => set('range', r.key)} className={`min-h-9 whitespace-nowrap rounded-lg px-3 text-xs font-semibold sm:text-sm ${range === r.key ? 'bg-surface text-brand-text shadow-sm' : 'text-body'}`}>
+                <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => set('range', r.key)} className="sm:!text-sm">
                   {r.label}
                 </button>
               ))}
@@ -103,7 +103,7 @@ export default function StatsPage({ forcedView }: { forcedView?: View } = {}) {
                 {departments?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             )}
-            <button type="button" onClick={() => void mutate()} disabled={isValidating} aria-label="Làm mới số liệu" className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface text-body hover:bg-fill disabled:opacity-50">
+            <button type="button" onClick={() => void mutate()} disabled={isValidating} aria-label="Làm mới số liệu" className="btn btn-secondary btn-icon">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className={isValidating ? 'animate-spin' : ''}><path d="M20 7a9 9 0 1 0 1 8M20 3v5h-5" /></svg>
             </button>
             <button type="button" onClick={exportReport} disabled={!b} className="btn btn-primary">
@@ -126,7 +126,7 @@ export default function StatsPage({ forcedView }: { forcedView?: View } = {}) {
         <TourInterestPage embedded />
       ) : error && !b ? (
         <div role="alert" className="rounded-2xl border border-alert-line bg-brand-faint p-4 text-sm text-alert-ink">
-          Không tải được số liệu thống kê. <button type="button" className="font-semibold underline" onClick={() => void mutate()}>Thử lại</button>
+          Không tải được số liệu thống kê. <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={() => void mutate()}>Thử lại</button>
         </div>
       ) : !b ? (
         <div role="status" aria-label="Đang tải" className="flex flex-col gap-4"><ChartSkeleton /><ChartSkeleton /></div>

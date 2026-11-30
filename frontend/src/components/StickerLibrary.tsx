@@ -135,8 +135,8 @@ export function StickerLibrary({ manage = false, onSelect }: { manage?: boolean;
         <span className="text-xs text-muted">{pack ? `${pack.count} sticker` : `${ds.length} sticker`}</span>
         {pack && !pack.active && <span className="rounded-full bg-fill px-2 py-0.5 text-xs text-muted">Đang ẩn</span>}
         {manage && pack && <div className="ml-auto flex gap-2">
-          <button type="button" disabled={busy} className="min-h-11 px-2 text-sm text-brand-text underline" onClick={() => setPackDialog({ pack, name: pack.name })}>Đổi tên</button>
-          <button type="button" disabled={busy} className="min-h-11 px-2 text-sm text-muted underline hover:text-ink" onClick={() => void doiTrangThaiTep(pack)}>{pack.active ? 'Ẩn tệp' : 'Hiện lại tệp'}</button>
+          <button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={() => setPackDialog({ pack, name: pack.name })}>Đổi tên</button>
+          <button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={() => void doiTrangThaiTep(pack)}>{pack.active ? 'Ẩn tệp' : 'Hiện lại tệp'}</button>
         </div>}
       </div>
       {pack && !pack.active ? <p className="text-sm text-muted">Tệp đang ẩn: sale không thấy sticker trong tệp này. Bấm "Hiện lại tệp" để dùng lại.</p>
@@ -155,7 +155,7 @@ export function StickerLibrary({ manage = false, onSelect }: { manage?: boolean;
               </select>
               <input key={`${s.id}-${s.zaloStickerId ?? ''}`} defaultValue={s.zaloStickerId ?? ''} maxLength={100} disabled={busy} placeholder="Mã sticker Zalo" aria-label={`Mã sticker Zalo của ${s.name}`}
                 onBlur={(e) => void luuMaZalo(s, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} className="mt-1 min-h-11 w-full rounded-lg border border-field bg-surface px-2 text-xs" />
-              <button type="button" disabled={busy} className="min-h-11 w-full text-xs text-muted underline hover:text-ink" onClick={() => setHide(s)}>Ẩn khỏi kho</button>
+              <button type="button" disabled={busy} className="btn btn-ghost btn-sm mt-1 w-full" onClick={() => setHide(s)}>Ẩn khỏi kho</button>
             </>}
           </div>)}
         </div>}
@@ -184,7 +184,7 @@ export function StickerLibrary({ manage = false, onSelect }: { manage?: boolean;
               <input value={r.ma} maxLength={100} disabled={busy} placeholder="Mã sticker Zalo (không bắt buộc)" aria-label={`Mã sticker Zalo của ${r.file.name}`}
                 onChange={(e) => setMoi((cu) => cu && cu.map((x, j) => (j === i ? { ...x, ma: e.target.value } : x)))} className="min-h-11 w-full rounded-lg border border-field bg-surface px-2 text-xs" />
             </div>
-            <button type="button" disabled={busy} aria-label={`Bỏ ${r.file.name}`} className="grid size-11 shrink-0 place-items-center text-muted hover:text-ink"
+            <button type="button" disabled={busy} aria-label={`Bỏ ${r.file.name}`} className="btn btn-ghost btn-icon shrink-0 text-lg"
               onClick={() => { URL.revokeObjectURL(r.xem); setMoi((cu) => { const con = cu ? cu.filter((_, j) => j !== i) : null; return con?.length ? con : null; }); }}>×</button>
           </li>)}
         </ul>

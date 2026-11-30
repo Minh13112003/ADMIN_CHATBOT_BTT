@@ -107,13 +107,13 @@ export default function ActivityLogPage() {
           <p className="mt-0.5 text-[0.8125rem] text-muted">Nhân viên đã làm gì trong ngày: nhắn tin, chốt tour, tạo tài khoản, voucher...</p>
         </div>
         <div className="flex items-center gap-1.5 rounded-xl border border-line bg-surface p-1 shadow-sm">
-          <button type="button" aria-label="Ngày trước" onClick={() => setNgay(congNgay(ngay, -1))} className="grid size-10 place-items-center rounded-lg text-lg hover:bg-fill">‹</button>
+          <button type="button" aria-label="Ngày trước" onClick={() => setNgay(congNgay(ngay, -1))} className="btn btn-ghost btn-icon size-10 text-lg">‹</button>
           <label className="relative">
             <span className="sr-only">Chọn ngày</span>
             <input type="date" value={ngay} max={homNay} onChange={(e) => e.target.value && setNgay(e.target.value)} className="min-h-10 rounded-lg border-0 bg-transparent px-2 text-sm font-semibold text-ink" />
           </label>
-          <button type="button" aria-label="Ngày sau" disabled={ngay >= homNay} onClick={() => setNgay(congNgay(ngay, 1))} className="grid size-10 place-items-center rounded-lg text-lg hover:bg-fill disabled:opacity-30">›</button>
-          {ngay !== homNay && <button type="button" onClick={() => setNgay(homNay)} className="min-h-10 rounded-lg bg-fill px-3 text-[0.8125rem] font-semibold hover:bg-line">Hôm nay</button>}
+          <button type="button" aria-label="Ngày sau" disabled={ngay >= homNay} onClick={() => setNgay(congNgay(ngay, 1))} className="btn btn-ghost btn-icon size-10 text-lg">›</button>
+          {ngay !== homNay && <button type="button" onClick={() => setNgay(homNay)} className="btn btn-secondary btn-sm min-h-10">Hôm nay</button>}
         </div>
       </header>
 
@@ -163,13 +163,13 @@ export default function ActivityLogPage() {
               <input value={go} onChange={(e) => setGo(e.target.value)} placeholder="Tìm trong nội dung (tên khách, mã voucher...)" aria-label="Tìm trong nhật ký" className={`${inputClass} pl-10`} />
             </div>
             {dangLoc && (
-              <button type="button" onClick={() => { setNhom(''); setNguoi(''); setGo(''); }} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-brand-text hover:bg-brand-faint">
+              <button type="button" onClick={() => { setNhom(''); setNguoi(''); setGo(''); }} className="btn btn-soft">
                 Bỏ lọc
               </button>
             )}
           </div>
           <div role="group" aria-label="Lọc theo loại thao tác" className="flex gap-1.5 overflow-x-auto pb-0.5">
-            <button type="button" aria-pressed={!nhom} onClick={() => setNhom('')} className={`min-h-9 shrink-0 rounded-full border px-3 text-[0.8125rem] font-semibold ${!nhom ? 'border-ink bg-ink text-surface' : 'border-field bg-surface hover:bg-fill'}`}>
+            <button type="button" aria-pressed={!nhom} onClick={() => setNhom('')} className="chip shrink-0">
               Tất cả {s ? <span className="opacity-70">{s.total}</span> : null}
             </button>
             {THU_TU.map((k) => (
@@ -178,7 +178,7 @@ export default function ActivityLogPage() {
                 type="button"
                 aria-pressed={nhom === k}
                 onClick={() => setNhom(nhom === k ? '' : k)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-semibold ${nhom === k ? 'border-ink bg-ink text-surface' : 'border-field bg-surface hover:bg-fill'}`}
+                className="chip shrink-0"
               >
                 <span aria-hidden="true" className={`size-2 rounded-full ${NHOM[k].cham}`} />
                 {NHOM[k].ten}
@@ -191,7 +191,7 @@ export default function ActivityLogPage() {
         {isLoading && <p role="status" className="p-8 text-center text-sm text-muted">Đang tải nhật ký...</p>}
         {error && (
           <p role="alert" className="p-8 text-center text-sm text-brand-text">
-            Không tải được nhật ký. <button type="button" className="underline" onClick={() => void mutate()}>Thử lại</button>
+            Không tải được nhật ký. <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={() => void mutate()}>Thử lại</button>
           </p>
         )}
         {data && dong.length === 0 && <p className="p-10 text-center text-sm text-muted">{dangLoc ? 'Không có thao tác nào khớp bộ lọc.' : 'Chưa có thao tác nào trong ngày này.'}</p>}

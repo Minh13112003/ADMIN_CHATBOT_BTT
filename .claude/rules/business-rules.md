@@ -53,6 +53,12 @@
 - **Nhật ký thao tác** (2026-11-26, `/activity`, chỉ `ADMIN` toàn quyền): mọi thao tác ghi thành công của nhân viên (nhắn gì, sửa/xoá tin, chốt tour, tạo tài khoản, voucher, cài đặt, đăng nhập, khôi phục...) ghi tự động bằng `ActivityInterceptor`; mô tả từng route ở `common/activity.ts`. Xem theo **từng ngày** (giờ VN), lọc theo người, nhóm, tìm chữ. Không ghi mật khẩu/token/khoá bí mật. Route ghi mới chưa có mô tả vẫn được ghi là "Thao tác khác".
 - Đây là ngoại lệ của quy tắc "Lưu vĩnh viễn" bên dưới, chỉ do admin chủ động.
 
+## Gửi quảng cáo đồng loạt (chốt 2026-11-30)
+- Trang `/broadcast`, **mọi vai trò nhắn tin** (sale, admin, admin phòng trong phạm vi) gửi được; Digital không. Chọn khách bằng ô tick, tối đa 500 khách, chữ tối đa 1.000 ký tự, kèm 1 ảnh.
+- Zalo gửi dạng **tin truyền thông** (Zalo cấm quảng cáo trong tin tư vấn): dòng đầu là tiêu đề. Facebook chỉ gửi được trong 24 giờ từ tin cuối của khách, khách quá hạn thì từ chối cả lần gửi. Web/App là tin nhân viên `Tên · Quảng cáo`.
+- Trang 3 tab (chủ dự án chốt 2026-11-30): Soạn (nội dung + xem trước cùng màn hình, chọn khách bên dưới, mặc định không chọn ai; không chọn khách thì nút là **Lưu mẫu**), Mẫu đã lưu, Lịch sử. Mẫu **dùng chung cả công ty**; gửi xong **luôn tự lưu** nội dung thành mẫu. Người tạo, admin toàn quyền, admin phòng xoá được mẫu.
+- Gửi không đổi người phụ trách, chế độ bot, không đẩy hội thoại lên đầu hộp thư. Mỗi tin vẫn ghi vào hội thoại; khách lỗi ghi lý do riêng.
+
 ## Chia việc
 Không có phân công tay. Khi khách đòi gặp nhân viên: khách cũ về người phụ trách cũ nếu đang trực; không thì người đang giữ ít khách nhất (`CONTACT` + `PENDING`), hoà thì người lâu chưa được chia. Sau `CONTACT_ACCEPT_MINUTES` chưa ai trả lời khách (bot vẫn chạy) thì tự chuyển người khác. Khách có đơn chờ xác nhận mà chưa ai phụ trách cũng được chia. Sale tắt "Đang trực" thì không nhận khách mới.
 

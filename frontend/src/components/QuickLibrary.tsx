@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import useSWR from "swr";
-import { ErrorText } from "@/components/ui";
+import { ErrorText, IconPlus } from "@/components/ui";
 import { del, fetcher, loiCua, patch, post } from "@/lib/api";
 import { prepareQuickReply } from "@/lib/quick-reply";
 import type { Template } from "@/lib/types";
@@ -141,7 +141,7 @@ export default function QuickLibrary() {
         <div className="flex items-center justify-between gap-2 p-4">
           <h2 className="text-sm font-semibold">Danh sách mẫu câu</h2>
           <button className="btn btn-primary" onClick={create}>
-            + Thêm mẫu
+            <IconPlus />Thêm mẫu
           </button>
         </div>
         <div className="px-3 pb-2">
@@ -154,7 +154,7 @@ export default function QuickLibrary() {
               type="button"
               aria-pressed={group === g.key}
               onClick={() => setGroup(g.key)}
-              className={`min-h-9 rounded-full px-3 text-xs font-semibold ${group === g.key ? "bg-strong text-on-strong" : "bg-fill text-body"}`}
+              className="chip"
             >
               {g.label}
             </button>
@@ -165,7 +165,7 @@ export default function QuickLibrary() {
           {error && (
             <p className="p-4 text-sm text-brand-text">
               Không tải được mẫu.{" "}
-              <button className="underline" onClick={() => void mutate()}>Thử lại</button>
+              <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={() => void mutate()}>Thử lại</button>
             </p>
           )}
           {data?.length === 0 && <p className="p-4 text-sm text-muted">Chưa có mẫu nào, bấm Thêm mẫu.</p>}
@@ -191,7 +191,7 @@ export default function QuickLibrary() {
       </section>
 
       <section className={`min-w-0 p-6 max-md:p-4 ${!mobileEditor && !showEditor ? "hidden md:block" : ""}`}>
-        <button className="mb-4 text-sm text-brand-text md:hidden" onClick={() => setMobileEditor(false)}>← Danh sách mẫu</button>
+        <button className="btn btn-secondary btn-sm mb-4 md:hidden" onClick={() => setMobileEditor(false)}>← Danh sách mẫu</button>
         {showEditor ? (
           <form onSubmit={save} className="space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -203,7 +203,7 @@ export default function QuickLibrary() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {!creating && (
-                  <button type="button" disabled={busy} onClick={() => void remove()} className="min-h-11 rounded-lg border border-alert-line bg-brand-faint px-4 text-sm font-semibold text-brand-text">
+                  <button type="button" disabled={busy} onClick={() => void remove()} className="btn btn-soft">
                     {confirmDelete ? "Bấm lần nữa để xoá" : "Xoá mẫu (Nhấn 2 lần)"}
                   </button>
                 )}
@@ -234,7 +234,7 @@ export default function QuickLibrary() {
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {BIEN.map((v) => (
-                  <button key={v} type="button" onClick={() => insertVar(v)} className="min-h-9 rounded-lg border border-alert-line bg-brand-faint px-2.5 font-mono text-xs text-brand-text hover:bg-brand-soft">+ {v}</button>
+                  <button key={v} type="button" onClick={() => insertVar(v)} className="btn btn-soft btn-sm font-mono">+ {v}</button>
                 ))}
               </div>
             </div>

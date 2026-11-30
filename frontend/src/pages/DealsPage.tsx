@@ -98,7 +98,8 @@ export default function DealsPage() {
         <div role="alert">
           <ErrorText>Không tải được đơn đặt tour.</ErrorText>
           <button
-            className="text-brand-text underline"
+            type="button"
+            className="btn btn-secondary btn-sm mt-2"
             onClick={() => void mutate()}
           >
             Thử lại
@@ -212,7 +213,7 @@ export default function DealsPage() {
             </label>
             <ErrorText>{actionError}</ErrorText>
             <div className="mt-4 flex justify-end gap-3">
-              <button className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" onClick={() => setCancel(null)}>
+              <button className="btn btn-secondary" onClick={() => setCancel(null)}>
                 Không huỷ
               </button>
               <button

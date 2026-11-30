@@ -178,6 +178,10 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       const so = Array.isArray(b.conversationIds) ? b.conversationIds.length : (() => { try { return (JSON.parse(String(b.conversationIds)) as unknown[]).length; } catch { return 0; } })();
       return { group: 'MESSAGE', action: 'broadcast.send', summary: `Gửi quảng cáo đồng loạt cho ${so} khách: "${chu(b.text)}"`, targetId: String(truong(kq, 'id') ?? '') };
     }
+    case 'POST /broadcasts/templates':
+      return { group: 'MESSAGE', action: 'broadcast.template_save', summary: `Lưu mẫu quảng cáo: "${chu(b.text)}"`, targetId: String(truong(kq, 'id') ?? '') };
+    case 'DELETE /broadcasts/templates/:id':
+      return { group: 'MESSAGE', action: 'broadcast.template_delete', summary: 'Xoá mẫu quảng cáo', targetId: cid };
     // Khôi phục
     case 'POST /trash/conversations/:id/restore':
       return conv('RESTORE', 'trash.restore_conversation', `Khôi phục hội thoại${voi}`);

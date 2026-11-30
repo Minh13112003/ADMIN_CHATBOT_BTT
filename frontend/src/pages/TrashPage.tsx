@@ -33,7 +33,7 @@ type TinXoa = {
 };
 type Trang<T> = { items: T[]; nextBefore: string | null };
 
-const NUT = 'inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-field bg-surface px-4 text-sm font-semibold hover:bg-fill disabled:opacity-60 max-sm:px-2';
+const NUT = 'btn btn-secondary max-sm:px-2';
 
 const NGUOI_GUI: Record<Message['senderType'], string> = { CUSTOMER: 'Khách', BOT: 'bttAI', AUTO: 'Tự động', STAFF: 'Nhân viên', SYSTEM: 'Nhật ký' };
 const luc = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -128,7 +128,7 @@ export default function TrashPage() {
         {tab === 'conv' && (
           <div>
             {hoiThoai.isLoading && <p role="status" className="p-8 text-center text-sm text-muted">Đang tải...</p>}
-            {hoiThoai.error && <p role="alert" className="p-8 text-center text-sm text-brand-text">Không tải được danh sách. <button type="button" className="underline" onClick={hoiThoai.datLai}>Thử lại</button></p>}
+            {hoiThoai.error && <p role="alert" className="p-8 text-center text-sm text-brand-text">Không tải được danh sách. <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={hoiThoai.datLai}>Thử lại</button></p>}
             {hoiThoai.data && hoiThoai.items.length === 0 && <p className="p-10 text-center text-sm text-muted">Không có hội thoại nào đã xoá.</p>}
             <ul className="divide-y divide-line">
               {hoiThoai.items.map((c) => (
@@ -149,11 +149,11 @@ export default function TrashPage() {
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2 max-sm:grid max-sm:grid-cols-3">
-                    <button type="button" onClick={() => setXem(c)} className={`${NUT} text-ink`}>Xem</button>
-                    <button type="button" disabled={dangKhoiPhuc === c.id} onClick={() => void khoiPhuc('conv', c.id)} className={`${NUT} text-green-ink`}>
+                    <button type="button" onClick={() => setXem(c)} className={NUT}>Xem</button>
+                    <button type="button" disabled={dangKhoiPhuc === c.id} onClick={() => void khoiPhuc('conv', c.id)} className={NUT}>
                       {dangKhoiPhuc === c.id ? 'Đang...' : 'Khôi phục'}
                     </button>
-                    <button type="button" onClick={() => setXoaHan({ loai: 'conv', v: c })} className={`${NUT} text-brand-text hover:bg-brand-faint`}>Xoá hẳn</button>
+                    <button type="button" onClick={() => setXoaHan({ loai: 'conv', v: c })} className={`${NUT} btn-danger`}>Xoá hẳn</button>
                   </div>
                 </li>
               ))}
@@ -186,11 +186,11 @@ export default function TrashPage() {
                     <p className="mt-1 text-xs text-muted">Xoá lúc {luc(m.deletedAt)}{m.deletedBy ? ` bởi ${m.deletedBy}` : ''}</p>
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2 max-sm:grid max-sm:grid-cols-3">
-                    <Link to={`/inbox?c=${m.conversationId}`} className={`${NUT} text-ink`}>Mở chat</Link>
-                    <button type="button" disabled={dangKhoiPhuc === m.id} onClick={() => void khoiPhuc('msg', m.id)} className={`${NUT} text-green-ink`}>
+                    <Link to={`/inbox?c=${m.conversationId}`} className={NUT}>Mở chat</Link>
+                    <button type="button" disabled={dangKhoiPhuc === m.id} onClick={() => void khoiPhuc('msg', m.id)} className={NUT}>
                       {dangKhoiPhuc === m.id ? 'Đang...' : 'Khôi phục'}
                     </button>
-                    <button type="button" onClick={() => setXoaHan({ loai: 'msg', v: m })} className={`${NUT} text-brand-text hover:bg-brand-faint`}>Xoá hẳn</button>
+                    <button type="button" onClick={() => setXoaHan({ loai: 'msg', v: m })} className={`${NUT} btn-danger`}>Xoá hẳn</button>
                   </div>
                 </li>
               ))}

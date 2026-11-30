@@ -269,7 +269,7 @@ function CloseDealForm({
           spellCheck={false}
           className={`${inputClass} font-mono ${quote?.voucherError ? 'border-brand' : ''}`}
         />
-        <button type="button" disabled={!voucherGo.trim() || !duThongTin} onClick={() => setVoucher(voucherGo.trim())} className="min-h-11 shrink-0 rounded-lg bg-ink px-4 text-sm font-semibold text-surface disabled:opacity-50">
+        <button type="button" disabled={!voucherGo.trim() || !duThongTin} onClick={() => setVoucher(voucherGo.trim())} className="btn btn-secondary shrink-0">
           Áp dụng
         </button>
       </div>
@@ -411,7 +411,7 @@ function CloseDealForm({
                   spellCheck={false}
                   className={`${inputClass} font-mono ${loiDon ? 'border-brand' : ''}`}
                 />
-                <button type="button" disabled={!maDon.trim() || dangTaiDon} onClick={() => void taiDon()} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-ink px-4 text-sm font-semibold text-surface disabled:opacity-50">
+                <button type="button" disabled={!maDon.trim() || dangTaiDon} onClick={() => void taiDon()} className="btn btn-secondary shrink-0">
                   {dangTaiDon ? 'Đang tải...' : 'Tải đơn'}
                 </button>
               </div>

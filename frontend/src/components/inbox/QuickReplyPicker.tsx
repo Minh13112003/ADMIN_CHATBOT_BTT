@@ -119,7 +119,7 @@ export function QuickReplyPicker({
             type="button"
             aria-label="Đóng câu trả lời nhanh"
             onClick={onClose}
-            className="grid size-11 place-items-center rounded-lg hover:bg-fill"
+            className="btn btn-ghost btn-icon"
           >
             ×
           </button>
@@ -145,7 +145,7 @@ export function QuickReplyPicker({
           {error && (
             <p className="p-6 text-center text-brand-text">
               Không tải được mẫu câu.{" "}
-              <button className="underline" onClick={() => void mutate()}>
+              <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={() => void mutate()}>
                 Thử lại
               </button>
             </p>
@@ -204,7 +204,7 @@ export function QuickReplyPicker({
           ))}
         </div>
         <footer className="flex justify-end border-t border-line p-4">
-          <Link className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" to="/templates" onClick={onClose}>
+          <Link className="btn btn-secondary" to="/templates" onClick={onClose}>
             Quản lý mẫu câu
           </Link>
         </footer>
@@ -230,7 +230,7 @@ export function QuickReplyPicker({
                 <p className="mt-1 text-sm text-muted">{preview.title}</p>
               </div>
               <button
-                className="grid size-11 place-items-center"
+                className="btn btn-ghost btn-icon"
                 aria-label="Đóng xem trước"
                 onClick={() => setPreview(null)}
               >
@@ -242,7 +242,7 @@ export function QuickReplyPicker({
             </div>
             <footer className="flex gap-2 border-t border-line p-4">
               <button
-                className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface flex-1"
+                className="btn btn-secondary flex-1"
                 onClick={() => setPreview(null)}
               >
                 Đóng

@@ -237,7 +237,7 @@ export function Shell({ children }: { children: ReactNode }) {
               onClick={() => setMenu(menu === 'bell' ? null : 'bell')}
               aria-label={`Thông báo, ${soLienHe} khách đang chờ nhân viên`}
               aria-expanded={menu === 'bell'}
-              className="relative flex size-11 items-center justify-center rounded-full hover:bg-fill"
+              className="relative flex size-11 items-center justify-center rounded-full border border-line hover:border-brand hover:bg-brand-faint"
             >
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" {...stroke}>
                 <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
@@ -352,10 +352,10 @@ export function Shell({ children }: { children: ReactNode }) {
         {ping && (
           <div role="status" className="flex flex-wrap items-center gap-3 bg-brand-button px-4 py-2 text-white">
             <span className="min-w-60 flex-1 font-medium">{noiDungPing(ping)}</span>
-            <button type="button" onClick={() => moHoiThoai(ping.id)} className="min-h-11 rounded-lg bg-surface px-4 font-semibold text-brand-text">
+            <button type="button" onClick={() => moHoiThoai(ping.id)} className="btn btn-secondary">
               Mở ngay
             </button>
-            <button type="button" onClick={() => clearPing()} aria-label="Đóng thông báo" className="min-h-11 rounded-lg px-2 text-sm underline">
+            <button type="button" onClick={() => clearPing()} aria-label="Đóng thông báo" className="btn btn-ghost btn-sm border-current text-current">
               Đóng
             </button>
           </div>

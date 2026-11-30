@@ -14,6 +14,7 @@ describe('ConversationsService.xoaHan', () => {
       deal: { aggregate: jest.fn().mockResolvedValue({ _count: { _all: opt.donChot ?? 0 }, _sum: { amount: BigInt(5_000_000) } }) },
       message: { findMany: jest.fn().mockResolvedValue((opt.files ?? []).map((attachmentPath) => ({ attachmentPath }))), count: jest.fn().mockResolvedValue(0) },
       broadcast: { count: jest.fn().mockResolvedValue(0) },
+      broadcastTemplate: { count: jest.fn().mockResolvedValue(0) },
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const tep = { xoaTep: jest.fn().mockResolvedValue(undefined) };

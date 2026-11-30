@@ -1,6 +1,6 @@
 ﻿import { useState, type FormEvent } from 'react';
 import useSWR from 'swr';
-import { CopyButton, Dialog, ErrorText, Field, inputClass, Pager, primaryClass, usePaged } from '@/components/ui';
+import { CopyButton, IconPlus, Dialog, ErrorText, Field, inputClass, Pager, primaryClass, usePaged } from '@/components/ui';
 import { fetcher, loiCua, patch, post } from '@/lib/api';
 import type { Account, Department, Me } from '@/lib/types';
 import { ReportIcon } from '@/components/stats/AnalyticsUI';
@@ -194,7 +194,7 @@ export default function AccountsPage() {
           }}
           className="report-button primary"
         >
-          + Tạo tài khoản
+          <IconPlus />Tạo tài khoản
         </button>
       </header>
       <section className="report-role-matrix" aria-label="Phạm vi quản trị">
@@ -301,7 +301,7 @@ export default function AccountsPage() {
                   className={inputClass}
                 />
               </Field>
-              <button type="button" className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface sm:col-span-2 sm:justify-self-start" onClick={() => setForm((f) => ({ ...f, password: taoMatKhau() }))}>Tạo mật khẩu ngẫu nhiên (12 ký tự)</button>
+              <button type="button" className="btn btn-secondary sm:col-span-2 sm:justify-self-start" onClick={() => setForm((f) => ({ ...f, password: taoMatKhau() }))}>Tạo mật khẩu ngẫu nhiên (12 ký tự)</button>
               <Field label="Mã nhân viên (không bắt buộc)">
                 <input value={form.employeeCode} onChange={doi('employeeCode')} className={inputClass} />
               </Field>
@@ -349,9 +349,9 @@ export default function AccountsPage() {
               {phongBan?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           )}
-          <div role="group" aria-label="Lọc trạng thái tài khoản" className="inline-flex rounded-lg bg-fill p-0.5 text-xs font-semibold">
+          <div role="group" aria-label="Lọc trạng thái tài khoản" className="seg">
             {([['all', 'Tất cả', accounts?.length], ['active', 'Đang hoạt động', accounts?.filter((x) => x.isActive).length], ['locked', 'Đã khoá', accounts?.filter((x) => !x.isActive).length]] as const).map(([key, label, n]) => (
-              <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`min-h-10 rounded-md px-3.5 ${filter === key ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}>
+              <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className="min-h-10">
                 {label} <span className={key === 'active' ? 'text-on' : 'text-muted'}>({n ?? 0})</span>
               </button>
             ))}
@@ -359,7 +359,7 @@ export default function AccountsPage() {
           <button type="button" onClick={xuatCsv} className="btn btn-secondary">Xuất file Excel (.csv)</button>
         </div>
         <div className="flex items-start gap-2 border-b border-amber-line bg-auto-soft px-4 py-2.5 text-xs text-amber-ink"><strong className="shrink-0">Quy tắc an toàn:</strong><span>Quản trị viên không thể tự khoá tài khoản của chính mình hoặc khoá quản trị viên cuối cùng.</span></div>
-        <div className="hidden overflow-x-auto xl:block"><table className="w-full min-w-[1100px] border-collapse text-sm"><thead><tr className="bg-fill text-left text-body"><th className="whitespace-nowrap p-4">Nhân viên</th><th className="whitespace-nowrap p-4">Vai trò</th><th className="whitespace-nowrap p-4">Mã nhân viên</th><th className="whitespace-nowrap p-4">Vị trí</th><th className="whitespace-nowrap p-4">Đang giữ</th><th className="whitespace-nowrap p-4">Đăng nhập gần nhất</th><th className="whitespace-nowrap p-4">Trạng thái</th><th className="whitespace-nowrap p-4">Thao tác</th></tr></thead><tbody>{trangTk.rows.map((a) => <tr key={a.id} className="border-t border-line-soft hover:bg-page"><td className="whitespace-nowrap p-4"><div className="flex items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand-text">{a.fullName.split(' ').slice(-2).map((w) => w[0]).join('').toUpperCase()}</span><div><strong>{a.fullName}</strong>{a.id === me?.id && <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-[0.6875rem] font-bold text-brand-text">Bạn</span>}<span className="block text-xs text-muted">{a.email}</span></div></div></td><td className="whitespace-nowrap p-4"><span className={`rounded px-2 py-0.5 text-xs font-bold ${a.role === 'ADMIN' ? 'bg-brand-soft text-brand-text' : 'bg-fill text-body'}`}>{vaiTro(a)}</span></td><td className="whitespace-nowrap p-4">{a.employeeCode ?? 'Chưa có'}</td><td className="whitespace-nowrap p-4">{a.position ?? 'Chưa có'}</td><td className="whitespace-nowrap p-4">{a.holding ? <span className="rounded-full bg-auto px-2.5 py-1 text-xs font-bold text-auto-ink">{a.holding} khách</span> : <span className="text-muted">0</span>}</td><td className="whitespace-nowrap p-4">{a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleString('vi-VN') : 'Chưa đăng nhập'}</td><td className="whitespace-nowrap p-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${a.isActive ? 'bg-green-soft text-green-ink' : 'bg-fill text-muted'}`}>{a.isActive ? 'Đang hoạt động' : 'Đã khoá'}</span></td><td className="whitespace-nowrap p-4"><div className="flex gap-2"><button className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" disabled={a.id === me?.id && a.isActive} onClick={() => openAction(a, 'active')}>{a.isActive ? 'Khoá' : 'Mở khoá'}</button><button className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" disabled={a.role === 'ADMIN' && a.id !== me?.id} onClick={() => openAction(a, 'password')}>Đặt lại mật khẩu</button></div></td></tr>)}</tbody></table></div>
+        <div className="hidden overflow-x-auto xl:block"><table className="w-full min-w-[1100px] border-collapse text-sm"><thead><tr className="bg-fill text-left text-body"><th className="whitespace-nowrap p-4">Nhân viên</th><th className="whitespace-nowrap p-4">Vai trò</th><th className="whitespace-nowrap p-4">Mã nhân viên</th><th className="whitespace-nowrap p-4">Vị trí</th><th className="whitespace-nowrap p-4">Đang giữ</th><th className="whitespace-nowrap p-4">Đăng nhập gần nhất</th><th className="whitespace-nowrap p-4">Trạng thái</th><th className="whitespace-nowrap p-4">Thao tác</th></tr></thead><tbody>{trangTk.rows.map((a) => <tr key={a.id} className="border-t border-line-soft hover:bg-page"><td className="whitespace-nowrap p-4"><div className="flex items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand-text">{a.fullName.split(' ').slice(-2).map((w) => w[0]).join('').toUpperCase()}</span><div><strong>{a.fullName}</strong>{a.id === me?.id && <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-[0.6875rem] font-bold text-brand-text">Bạn</span>}<span className="block text-xs text-muted">{a.email}</span></div></div></td><td className="whitespace-nowrap p-4"><span className={`rounded px-2 py-0.5 text-xs font-bold ${a.role === 'ADMIN' ? 'bg-brand-soft text-brand-text' : 'bg-fill text-body'}`}>{vaiTro(a)}</span></td><td className="whitespace-nowrap p-4">{a.employeeCode ?? 'Chưa có'}</td><td className="whitespace-nowrap p-4">{a.position ?? 'Chưa có'}</td><td className="whitespace-nowrap p-4">{a.holding ? <span className="rounded-full bg-auto px-2.5 py-1 text-xs font-bold text-auto-ink">{a.holding} khách</span> : <span className="text-muted">0</span>}</td><td className="whitespace-nowrap p-4">{a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleString('vi-VN') : 'Chưa đăng nhập'}</td><td className="whitespace-nowrap p-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${a.isActive ? 'bg-green-soft text-green-ink' : 'bg-fill text-muted'}`}>{a.isActive ? 'Đang hoạt động' : 'Đã khoá'}</span></td><td className="whitespace-nowrap p-4"><div className="flex gap-2"><button className="btn btn-secondary" disabled={a.id === me?.id && a.isActive} onClick={() => openAction(a, 'active')}>{a.isActive ? 'Khoá' : 'Mở khoá'}</button><button className="btn btn-secondary" disabled={a.role === 'ADMIN' && a.id !== me?.id} onClick={() => openAction(a, 'password')}>Đặt lại mật khẩu</button></div></td></tr>)}</tbody></table></div>
         <div className="grid grid-cols-2 max-[1199px]:grid-cols-1 xl:hidden">
           {trangTk.rows.map((a) => (
             <article key={a.id} className="border-b border-line-soft p-6 max-md:p-[18px] odd:border-r odd:border-r-line-soft max-[1199px]:odd:border-r-0">
@@ -387,7 +387,7 @@ export default function AccountsPage() {
                   type="button"
                   onClick={() => openAction(a, 'active')}
                   disabled={a.id === me?.id && a.isActive}
-                  className="min-h-11 rounded-lg border border-field px-3 text-sm font-medium text-brand-text disabled:cursor-not-allowed disabled:opacity-40"
+                  className="btn btn-danger"
                 >
                   {a.isActive ? 'Khoá tài khoản' : 'Mở khoá'}
                 </button>
@@ -395,7 +395,7 @@ export default function AccountsPage() {
                   type="button"
                   onClick={() => openAction(a, 'password')}
                   disabled={a.role === 'ADMIN' && a.id !== me?.id}
-                  className="min-h-11 rounded-lg border border-field px-3 text-sm font-medium text-brand-text disabled:cursor-not-allowed disabled:opacity-40"
+                  className="btn btn-danger"
                 >
                   Đặt lại mật khẩu
                 </button>
@@ -412,7 +412,7 @@ export default function AccountsPage() {
         <Dialog title="Đã tạo tài khoản" onClose={() => setTaoXong(null)}>
           <div className="flex flex-col gap-4">
             <HopDangNhap ten={taoXong.ten} email={taoXong.email} matKhau={taoXong.matKhau} loai="tao" />
-            <button type="button" className="self-start text-sm font-semibold text-muted hover:underline" onClick={() => setTaoXong(null)}>Đóng</button>
+            <button type="button" className="btn btn-secondary btn-sm self-start" onClick={() => setTaoXong(null)}>Đóng</button>
           </div>
         </Dialog>
       )}
@@ -421,7 +421,7 @@ export default function AccountsPage() {
           {shownPassword ? (
             <div className="flex flex-col gap-4">
               <HopDangNhap ten={target.fullName} email={target.email} matKhau={shownPassword} loai="datLai" />
-              <button type="button" className="self-start text-sm font-semibold text-muted hover:underline" onClick={closeAction}>Đóng</button>
+              <button type="button" className="btn btn-secondary btn-sm self-start" onClick={closeAction}>Đóng</button>
             </div>
           ) : (
             <div className="space-y-3">
@@ -453,7 +453,7 @@ export default function AccountsPage() {
               )}
               <ErrorText>{dialogError}</ErrorText>
               <div className="flex gap-2">
-                <button className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" onClick={closeAction}>Huỷ</button>
+                <button className="btn btn-secondary" onClick={closeAction}>Huỷ</button>
                 <button disabled={dangGui || (action === 'password' && newPassword.length < 8)} onClick={() => void submitAction()} className={primaryClass}>
                   {dangGui ? 'Đang lưu...' : action === 'active' ? (target.isActive ? 'Khoá tài khoản' : 'Mở khoá tài khoản') : 'Đặt lại mật khẩu'}
                 </button>

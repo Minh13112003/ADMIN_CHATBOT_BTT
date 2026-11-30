@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import sharp from 'sharp';
 import { AuthUser } from '../auth/auth.decorators';
 import { loiNoiDung, lyDoKhongGui, tachTinTruyenThong, type KenhGui } from '../common/broadcast';
@@ -9,7 +9,9 @@ import { ZaloService } from '../channels/zalo.service';
 import { Channel, Prisma, Role } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
-import { AttachmentsService, type TepChuanBi } from '../storage/attachments.service';
+import { AttachmentsService, type TepChuanBi, type TepDaLuu } from '../storage/attachments.service';
+
+type AnhDaLuu = { imagePath: string | null; imageType: string | null; imageName: string | null; imageSize: number | null };
 
 /** Giãn cách giữa 2 khách, tránh bị Zalo / Facebook coi là spam và không làm nghẽn máy chủ. */
 const GIAN_CACH_MS = 300;
@@ -58,12 +60,18 @@ export class BroadcastsService implements OnModuleInit {
     return rows.map((c) => ({ ...c, blockedReason: lyDoKhongGui(c.channel as KenhGui, c.lastCustomerMessageAt, bayGio) }));
   }
 
-  async tao(user: AuthUser, dto: { text: string; conversationIds: string[] }, file?: { buffer: Buffer; originalname?: string }) {
+  /**
+   * `templateImageId`: dùng lại ảnh của mẫu đã lưu (không tải ảnh mới). Sau khi tạo lần gửi, nội dung luôn được lưu thành mẫu
+   * (chủ dự án chốt 2026-11-30); trùng chữ và ảnh với mẫu có sẵn thì chỉ tăng số lần dùng.
+   */
+  async tao(user: AuthUser, dto: { text: string; conversationIds: string[]; templateImageId?: string }, file?: { buffer: Buffer; originalname?: string }) {
     const ids = [...new Set(dto.conversationIds)];
-    const loi = loiNoiDung(dto.text ?? '', !!file, ids.length);
+    const anhMau = !file && dto.templateImageId ? await this.anhCuaMau(dto.templateImageId) : null;
+    const loi = loiNoiDung(dto.text ?? '', !!file || !!anhMau, ids.length);
     if (loi) throw new BadRequestException(loi);
-    const anh: TepChuanBi | null = file ? await this.tep.chuanBi(file) : null;
+    let anh: TepChuanBi | null = file ? await this.tep.chuanBi(file) : null;
     if (anh && !anh.anh) throw new BadRequestException('Chỉ gửi kèm được ảnh (JPG, PNG, WebP)');
+    if (anhMau) anh = await this.tep.docAnh(anhMau.imagePath!, anhMau.imageType!, anhMau.imageName ?? 'anh.jpg');
     const convs = await this.prisma.conversation.findMany({
       where: { id: { in: ids }, isAvailable: true, ...this.pham(user) },
       select: { id: true, channel: true, lastCustomerMessageAt: true, customer: { select: { name: true } } },
@@ -72,18 +80,23 @@ export class BroadcastsService implements OnModuleInit {
     const bayGio = new Date();
     const chan = convs.find((c) => lyDoKhongGui(c.channel as KenhGui, c.lastCustomerMessageAt, bayGio));
     if (chan) throw new BadRequestException(`Không gửi được cho ${chan.customer.name}: ${lyDoKhongGui(chan.channel as KenhGui, chan.lastCustomerMessageAt, bayGio)}`);
-    const luu = anh ? await this.tep.luuDaChuanBi(anh) : null;
+    const luu: AnhDaLuu | null = anhMau ?? (anh ? this.cotAnh(await this.tep.luuDaChuanBi(anh)) : null);
     const b = await this.prisma.broadcast.create({
       data: {
         createdById: user.id,
         createdByName: user.fullName,
         text: dto.text.trim(),
         total: convs.length,
-        ...(luu ? { imagePath: luu.path, imageType: luu.type, imageName: luu.name, imageSize: luu.size } : {}),
+        ...(luu ?? {}),
         recipients: { create: convs.map((c) => ({ conversationId: c.id, customerName: c.customer.name, channel: c.channel })) },
       },
       select: { id: true, total: true },
     });
+    try {
+      await this.ghiMau(user, dto.text.trim(), luu, true);
+    } catch (e) {
+      this.log.warn(`Không tự lưu được mẫu quảng cáo: ${(e as Error).message}`);
+    }
     // Không chờ: trả ngay cho giao diện, gửi chạy nền.
     void this.xuLy(b.id, anh).catch((e: Error) => this.log.error(`Lần gửi ${b.id} dừng vì lỗi: ${e.message}`));
     return { id: b.id, total: b.total };
@@ -162,6 +175,76 @@ export class BroadcastsService implements OnModuleInit {
       take: 30,
       select: { id: true, createdByName: true, text: true, imageName: true, status: true, total: true, sent: true, failed: true, createdAt: true, finishedAt: true },
     });
+  }
+
+  private cotAnh(t: TepDaLuu): AnhDaLuu {
+    return { imagePath: t.path, imageType: t.type, imageName: t.name, imageSize: t.size };
+  }
+
+  private async anhCuaMau(id: string): Promise<AnhDaLuu> {
+    const m = await this.prisma.broadcastTemplate.findUnique({ where: { id }, select: { imagePath: true, imageType: true, imageName: true, imageSize: true } });
+    if (!m?.imagePath || !m.imageType) throw new BadRequestException('Mẫu này không còn ảnh, bạn chọn lại ảnh nhé');
+    return m;
+  }
+
+  /** Trùng chữ và ảnh với mẫu có sẵn thì đưa mẫu đó lên đầu (và tăng lượt dùng khi gửi), không tạo bản trùng. */
+  private async ghiMau(user: AuthUser, text: string, anh: AnhDaLuu | null, daGui: boolean) {
+    const trung = await this.prisma.broadcastTemplate.findFirst({ where: { text, imagePath: anh?.imagePath ?? null }, select: { id: true } });
+    const dung = daGui ? { useCount: { increment: 1 }, lastUsedAt: new Date() } : {};
+    if (trung) return this.prisma.broadcastTemplate.update({ where: { id: trung.id }, data: { ...dung, updatedAt: new Date() }, select: { id: true } });
+    return this.prisma.broadcastTemplate.create({
+      data: { createdById: user.id, createdByName: user.fullName, text, ...(anh ?? {}), ...(daGui ? { useCount: 1, lastUsedAt: new Date() } : {}) },
+      select: { id: true },
+    });
+  }
+
+  /** Mẫu quảng cáo dùng chung cả công ty, mới dùng / mới lưu lên đầu. */
+  async mauDanhSach(user: AuthUser) {
+    const rows = await this.prisma.broadcastTemplate.findMany({
+      orderBy: { updatedAt: 'desc' },
+      take: 200,
+      select: { id: true, createdById: true, createdByName: true, text: true, imageType: true, imageName: true, imagePath: true, useCount: true, lastUsedAt: true, createdAt: true, updatedAt: true },
+    });
+    return rows.map(({ imagePath, ...m }) => ({
+      ...m,
+      image: imagePath && m.imageType ? { url: this.tep.link(m.id), name: m.imageName ?? 'anh' } : null,
+      canDelete: this.duocXoaMau(user, m.createdById),
+    }));
+  }
+
+  /** "Lưu mẫu" khi chưa chọn khách. */
+  async luuMau(user: AuthUser, dto: { text: string; templateImageId?: string }, file?: { buffer: Buffer; originalname?: string }) {
+    const anhMau = !file && dto.templateImageId ? await this.anhCuaMau(dto.templateImageId) : null;
+    const loi = loiNoiDung(dto.text ?? '', !!file || !!anhMau, 1);
+    if (loi) throw new BadRequestException(loi);
+    let luu: AnhDaLuu | null = anhMau;
+    if (file) {
+      const anh = await this.tep.chuanBi(file);
+      if (!anh.anh) throw new BadRequestException('Chỉ lưu kèm được ảnh (JPG, PNG, WebP)');
+      luu = this.cotAnh(await this.tep.luuDaChuanBi(anh));
+    }
+    return this.ghiMau(user, dto.text.trim(), luu, false);
+  }
+
+  private duocXoaMau(user: AuthUser, createdById: string | null) {
+    return user.id === createdById || user.role === Role.ADMIN || user.role === Role.DEPT_ADMIN;
+  }
+
+  /** Người tạo, admin toàn quyền, admin phòng xoá được. Ảnh chỉ xoá khi không còn tin / lần gửi / mẫu nào dùng. */
+  async xoaMau(user: AuthUser, id: string) {
+    const m = await this.prisma.broadcastTemplate.findUnique({ where: { id }, select: { createdById: true, imagePath: true } });
+    if (!m) throw new NotFoundException('Không tìm thấy mẫu này');
+    if (!this.duocXoaMau(user, m.createdById)) throw new ForbiddenException('Chỉ người tạo mẫu hoặc admin được xoá');
+    await this.prisma.broadcastTemplate.delete({ where: { id } });
+    if (m.imagePath) {
+      const [tin, gui, mau] = await Promise.all([
+        this.prisma.message.count({ where: { attachmentPath: m.imagePath } }),
+        this.prisma.broadcast.count({ where: { imagePath: m.imagePath } }),
+        this.prisma.broadcastTemplate.count({ where: { imagePath: m.imagePath } }),
+      ]);
+      if (tin + gui + mau === 0) await this.tep.xoaTep(m.imagePath);
+    }
+    return { ok: true };
   }
 
   async chiTiet(id: string) {

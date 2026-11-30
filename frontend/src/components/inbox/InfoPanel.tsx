@@ -54,7 +54,7 @@ export function InfoPanel({
   return (
     <PanelFrame onClose={onClose}>
       <aside id="thong-tin-khach" aria-label="Thông tin khách" className="flex min-w-0 flex-col gap-6">
-        <div role="tablist" aria-label="Hồ sơ khách" className="flex rounded-xl bg-fill p-1 text-[0.8125rem]">{([{ key: 'customer', label: 'Khách' }, { key: 'tours', label: 'Tour quan tâm' }, { key: 'deals', label: 'Đơn tour' }] as const).map((item) => <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={`relative inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1 font-semibold ${tab === item.key ? 'bg-surface text-brand-text shadow-sm' : 'text-muted'}`} onClick={() => setTab(item.key)}>{item.label}{item.key === 'tours' && !!tags?.length && <span aria-label={`${tags.length} nhãn`} className="absolute -right-0.5 -top-1 min-w-4 rounded-full bg-brand px-1 text-[0.625rem] leading-4 text-white">{tags.length}</span>}{item.key === 'deals' && !!deals?.length && <span className="ml-1 text-xs font-medium text-muted">({deals.length})</span>}</button>)}</div>
+        <div role="tablist" aria-label="Hồ sơ khách" className="seg">{([{ key: 'customer', label: 'Khách' }, { key: 'tours', label: 'Tour quan tâm' }, { key: 'deals', label: 'Đơn tour' }] as const).map((item) => <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className="relative inline-flex min-h-10 flex-1 items-center justify-center !px-1" onClick={() => setTab(item.key)}>{item.label}{item.key === 'tours' && !!tags?.length && <span aria-label={`${tags.length} nhãn`} className="absolute -right-0.5 -top-1 min-w-4 rounded-full bg-brand px-1 text-[0.625rem] leading-4 text-white">{tags.length}</span>}{item.key === 'deals' && !!deals?.length && <span className="ml-1 text-xs font-medium text-muted">({deals.length})</span>}</button>)}</div>
         {tab === 'customer' && <>
         <div className="rounded-xl bg-fill p-4">
           <h2 className="font-semibold">{conv.customer.name}</h2>
@@ -176,7 +176,7 @@ export function InfoPanel({
                   onClick={() =>
                     chay(() => patch<Conversation>(`/conversations/${conv.id}`, { tags: on ? conv.tags.filter((x) => x !== t) : [...conv.tags, t] }))
                   }
-                  className={`min-h-9 rounded-full border px-2.5 text-[0.8125rem] ${on ? 'border-brand-dark bg-brand-dark text-white' : 'border-field bg-surface text-neutral-ink hover:bg-fill'}`}
+                  className="chip"
                 >
                   {t}
                 </button>
@@ -290,7 +290,7 @@ function FollowUp({ conv, onChange }: { conv: Conversation; onChange: (c: Conver
               Lưu
             </button>
           </div>
-          <button type="button" className="min-h-9 self-start text-[0.8125rem] underline" onClick={() => setMo(false)}>
+          <button type="button" className="btn btn-secondary btn-sm self-start" onClick={() => setMo(false)}>
             Thôi
           </button>
         </div>
@@ -360,7 +360,7 @@ function PanelFrame({ onClose, children }: { onClose: () => void; children: Reac
     <div className="flex h-full w-[360px] shrink-0 flex-col overflow-y-auto border-l border-line bg-surface p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-base font-semibold">Thông tin khách hàng</h2>
-        <button type="button" onClick={onClose} aria-label="Đóng thông tin khách" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-body hover:bg-fill">
+        <button type="button" onClick={onClose} aria-label="Đóng thông tin khách" className="btn btn-ghost btn-icon shrink-0">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M6 18 18 6" /></svg>
         </button>
       </div>

@@ -121,6 +121,7 @@ model User {
   reactions          MessageReaction[]
   activities         ActivityLog[]
   broadcasts         Broadcast[]
+  broadcastTemplates BroadcastTemplate[]
 
   @@index([departmentId])
   @@map("users")
@@ -655,6 +656,27 @@ model Broadcast {
 }
 
 /// Từng khách nhận của một lần gửi. Không khoá ngoại tới hội thoại: xoá hẳn hội thoại vẫn giữ được lịch sử gửi.
+/// Mẫu quảng cáo dùng chung cả công ty (2026-11-30). Lưu khi bấm "Lưu mẫu" hoặc tự lưu sau mỗi lần gửi.
+model BroadcastTemplate {
+  id            String    @id @default(uuid())
+  createdById   String?
+  createdByName String
+  text          String
+  imagePath     String? // Có thể dùng chung file với lần gửi / tin đã gửi
+  imageType     String?
+  imageName     String?
+  imageSize     Int?
+  useCount      Int       @default(0)
+  lastUsedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([updatedAt])
+  @@map("broadcast_templates")
+}
+
 model BroadcastRecipient {
   id             String    @id @default(uuid())
   broadcastId    String

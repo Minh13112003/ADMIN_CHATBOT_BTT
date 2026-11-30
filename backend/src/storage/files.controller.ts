@@ -19,7 +19,10 @@ export class FilesController {
   @Get(':id')
   async xem(@Param('id', ParseUUIDPipe) id: string, @Query('exp') exp: string | undefined, @Query('sig') sig: string | undefined, @Res() res: Response) {
     if (!kiemLinkTep(this.config.getOrThrow<string>('JWT_SECRET'), id, exp, sig, Math.floor(Date.now() / 1000))) throw new NotFoundException('Link đã hết hạn hoặc không đúng');
-    const m = await this.prisma.message.findFirst({ where: { id, internal: false, attachmentPath: { not: null } }, select: { attachmentPath: true, attachmentType: true, attachmentName: true } });
+    // Id ký có thể là một tin, hoặc một mẫu quảng cáo (ảnh xem trước cho nhân viên).
+    const m =
+      (await this.prisma.message.findFirst({ where: { id, internal: false, attachmentPath: { not: null } }, select: { attachmentPath: true, attachmentType: true, attachmentName: true } })) ??
+      (await this.prisma.broadcastTemplate.findFirst({ where: { id, imagePath: { not: null } }, select: { imagePath: true, imageType: true, imageName: true } }).then((t) => t && { attachmentPath: t.imagePath, attachmentType: t.imageType, attachmentName: t.imageName }));
     if (!m?.attachmentPath) throw new NotFoundException('Không tìm thấy file');
 
     if (this.storage.laODia) {

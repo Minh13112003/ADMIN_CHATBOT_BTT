@@ -294,10 +294,15 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand); o
 :root[data-reduce-motion='true'] button:not(:disabled):active { transform: none; }
 
 /*
- * Bộ nút chung (2026-11-30, theo TasteSkill `system.css`: ".btn--primary / .btn--secondary", kiểu "solid"):
- * - Một cặp nút cho cả trang: nút chính nền đặc màu thương hiệu (mỗi màn hình chỉ 1 việc chính), nút phụ nền trang + viền 1px.
- * - Cao 44px (nhỏ 36px), góc 8px, chữ 14px đậm 500, đệm ngang 16px. Không bóng, không gradient, không bo tròn kiểu viên thuốc.
- * - Rê chuột: nút chính tối đi ~14% về màu chữ, nút phụ nền nhạt đi; bấm: lún 1px.
+ * Bộ nút chung (2026-11-30, làm lại theo yêu cầu "trẻ trung, có khung, viền", giữ nguyên tắc TasteSkill: không bóng, không gradient).
+ * MỌI nút đều có viền 1px, góc 10px, chữ 14px đậm 500. Rê chuột: nút viền đổi sang viền đỏ + nền hồng rất nhạt; bấm: lún 1px.
+ * - .btn-primary  việc chính (mỗi vùng 1 nút): nền đỏ, viền đỏ đậm hơn.
+ * - .btn-secondary việc phụ: nền trắng, viền xám rõ.
+ * - .btn-soft      việc phụ cần gây chú ý (Xem thêm, Tạo nhanh): nền hồng nhạt, viền hồng, chữ đỏ.
+ * - .btn-danger    xoá / huỷ: nền trắng, viền hồng, chữ đỏ.
+ * - .btn-ghost     nút nhẹ trong bảng, thanh công cụ: nền trong, viền nhạt.
+ * - .chip          nút lọc bật/tắt (aria-pressed / .is-on): bật thì nền hồng nhạt + viền đỏ.
+ * - .seg           nhóm nút chuyển đổi (Tất cả / Zalo / ...): khung viền, nút đang chọn nền trắng + viền.
  * Đặt trong @layer components để các lớp Tailwind (w-full, hidden sm:inline-flex...) vẫn ghi đè được.
  */
 @layer components {
@@ -307,9 +312,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand); o
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    padding: 0 1rem;
+    padding: 0 1.125rem;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 10px;
     font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.25;
@@ -319,17 +324,75 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand); o
   }
   .btn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
   .btn:disabled, .btn[aria-disabled='true'] { opacity: 0.5; }
-  .btn-primary { background: var(--color-brand-button); color: #fff; }
+  .btn-primary { background: var(--color-brand-button); color: #fff; border-color: color-mix(in oklab, var(--color-brand-button) 72%, var(--color-ink)); }
   .btn-primary:not(:disabled):hover { background: color-mix(in oklab, var(--color-brand-button) 86%, var(--color-ink)); }
-  .btn-secondary { background: var(--color-surface); color: var(--color-ink); border-color: var(--color-field); }
-  .btn-secondary:not(:disabled):hover { background: color-mix(in oklab, var(--color-surface) 94%, var(--color-ink)); border-color: color-mix(in oklab, var(--color-ink) 35%, transparent); }
-  /* Việc nguy hiểm (xoá, huỷ đơn): cùng hình nút phụ, chữ đỏ. */
-  .btn-danger { background: var(--color-surface); color: var(--color-brand-text); border-color: var(--color-field); }
-  .btn-danger:not(:disabled):hover { background: var(--color-brand-faint); border-color: var(--color-alert-line); }
-  /* Nút chỉ có biểu tượng / nút trong thanh công cụ: không viền, nền hiện khi rê. */
-  .btn-ghost { background: transparent; color: var(--color-body); }
-  .btn-ghost:not(:disabled):hover { background: var(--color-fill); color: var(--color-ink); }
-  .btn-sm { min-height: 2.25rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+  .btn-secondary { background: var(--color-surface); color: var(--color-ink); border-color: color-mix(in oklab, var(--color-ink) 22%, var(--color-surface)); }
+  .btn-ghost { background: transparent; color: var(--color-body); border-color: var(--color-line); }
+  .btn-secondary:not(:disabled):hover, .btn-ghost:not(:disabled):hover {
+    background: var(--color-brand-faint);
+    border-color: var(--color-brand);
+    color: var(--color-brand-text);
+  }
+  .btn-soft { background: var(--color-brand-faint); color: var(--color-brand-text); border-color: var(--color-alert-line); }
+  .btn-soft:not(:disabled):hover { background: var(--color-brand-soft); border-color: var(--color-brand); }
+  .btn-danger { background: var(--color-surface); color: var(--color-brand-text); border-color: var(--color-alert-line); }
+  .btn-danger:not(:disabled):hover { background: var(--color-brand-faint); border-color: var(--color-brand); }
+  /* Nút đang bật trong nhóm (ví dụ tab trạng thái dạng nút). */
+  .btn[aria-pressed='true'], .btn[aria-current='page'], .btn.is-on { background: var(--color-brand-faint); border-color: var(--color-brand); color: var(--color-brand-text); }
+  .btn-sm { min-height: 2.25rem; padding: 0 0.8125rem; font-size: 0.8125rem; border-radius: 9px; }
   .btn-icon { width: 2.75rem; padding: 0; }
   .btn-icon.btn-sm { width: 2.25rem; }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0 0.8125rem;
+    border: 1px solid color-mix(in oklab, var(--color-ink) 16%, var(--color-surface));
+    border-radius: 9px;
+    background: var(--color-surface);
+    color: var(--color-body);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .chip:not(:disabled):hover { border-color: var(--color-brand); color: var(--color-brand-text); }
+  .chip[aria-pressed='true'], .chip[aria-selected='true'], .chip.is-on { background: var(--color-brand-faint); border-color: var(--color-brand); color: var(--color-brand-text); }
+  .chip:disabled { opacity: 0.5; }
+
+  .seg {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background: var(--color-fill);
+  }
+  .seg > button {
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .seg > button:not(:disabled):hover { color: var(--color-ink); }
+  .seg > button:is([aria-pressed='true'], [aria-selected='true']) {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border-color: color-mix(in oklab, var(--color-ink) 18%, var(--color-surface));
+  }
+  .seg > button:disabled { opacity: 0.45; }
+}
+
+/*
+ * Mọi nút trong app (kể cả nút lọc, tab, chip, menu viết riêng bằng font-semibold / font-bold) đậm 500 như bộ nút chung.
+ * Đặt ngoài @layer nên thắng lớp Tailwind; chữ con bên trong nút (số đếm, tên) vẫn giữ độ đậm riêng.
+ */
+:is(button, summary, a[role='button']):is(.font-semibold, .font-bold) {
+  font-weight: 500;
 }

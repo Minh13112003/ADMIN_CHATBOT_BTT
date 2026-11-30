@@ -60,6 +60,13 @@ export class AttachmentsService {
     return { data, type: loai.type, ext: loai.ext, name: tenTepAnToan(file.originalname, loai.ext), anh: loai.anh };
   }
 
+  /** Đọc lại ảnh đã lưu (ảnh của mẫu quảng cáo) để gửi tiếp sang Zalo / Facebook. */
+  async docAnh(path: string, type: string, name: string): Promise<TepChuanBi> {
+    const data = await this.storage.doc(path, 15 * 1024 * 1024);
+    const ext = type === 'image/jpeg' ? 'jpg' : type.replace('image/', '');
+    return { data, type, ext, name, anh: true };
+  }
+
   /** Link xem có hạn cho một tin. Đường dẫn tương đối: nơi nhận tự thêm địa chỉ máy chủ. */
   link(messageId: string, giay = HAN_LINK_NHAN_VIEN_GIAY): string {
     return kyLinkTep(this.config.getOrThrow<string>('JWT_SECRET'), messageId, Math.floor(Date.now() / 1000) + giay);

@@ -70,7 +70,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
             type="button"
             onClick={onBack}
             aria-label="Quay lại danh sách"
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-fill lg:hidden"
+            className="btn btn-ghost btn-icon lg:hidden"
           >
             <svg
               aria-hidden="true"
@@ -96,7 +96,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
             <div className="truncate text-[0.8125rem] text-muted">{dinhDangSo(conv.customer.phone)} · {CHANNEL[conv.channel].label}</div>
           </div>
           {!chiXem && (
-            <button type="button" onClick={() => setTimTin(!timTin)} aria-label="Tìm tin nhắn trong hội thoại" aria-pressed={timTin} title="Tìm tin nhắn" className={`grid size-10 shrink-0 place-items-center rounded-lg border border-field text-body hover:border-muted hover:bg-fill hover:text-ink ${timTin ? 'bg-fill text-ink' : ''}`}>
+            <button type="button" onClick={() => setTimTin(!timTin)} aria-label="Tìm tin nhắn trong hội thoại" aria-pressed={timTin} title="Tìm tin nhắn" className={`btn btn-secondary btn-icon size-10 shrink-0 ${timTin ? 'is-on' : ''}`}>
               <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </button>
           )}
@@ -104,14 +104,14 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
             Chốt tour
           </button>
-          <div className="relative"><button type="button" aria-label="Thêm thao tác hội thoại" aria-expanded={chatMenu} onClick={() => setChatMenu(!chatMenu)} className="grid size-10 place-items-center rounded-lg border border-field text-lg leading-none text-body hover:border-muted hover:bg-fill hover:text-ink">⋯</button>{chatMenu && <div className="absolute right-0 top-12 z-20 w-56 rounded-lg border border-line bg-surface p-1 shadow-lg"><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setPanelOpen(true); setChatMenu(false); }}>Xem hồ sơ khách</button><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setHeaderHandover(true); setChatMenu(false); }}>Chuyển cho đồng nghiệp</button>{conv.role === 'OWNER' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { void post<Conversation>(`/conversations/${id}/give-back`).then(refresh); setChatMenu(false); }}>Trả lại cho bot</button>}<button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill sm:hidden" onClick={() => { setCloseNew(true); setChatMenu(false); }}>Chốt tour</button>{me?.role === 'ADMIN' && conv.channel === 'ZALO' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setDongBoZalo(true); setChatMenu(false); }}>Đồng bộ tin cũ từ Zalo</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setCapSdt(true); setChatMenu(false); }}>{conv.customer.phone ? 'Sửa số điện thoại khách' : 'Cập nhật số điện thoại khách'}</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTaiKhoanApp(true); setChatMenu(false); }}>Tài khoản app của khách</button>}{me?.role === 'ADMIN' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm font-semibold text-brand-text hover:bg-brand-soft" onClick={() => { setXoaHoiThoai(true); setChatMenu(false); }}>Xoá hội thoại</button>}</div>}</div>
+          <div className="relative"><button type="button" aria-label="Thêm thao tác hội thoại" aria-expanded={chatMenu} onClick={() => setChatMenu(!chatMenu)} className="btn btn-secondary btn-icon size-10 text-lg leading-none">⋯</button>{chatMenu && <div className="absolute right-0 top-12 z-20 w-56 rounded-lg border border-line bg-surface p-1 shadow-lg"><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setPanelOpen(true); setChatMenu(false); }}>Xem hồ sơ khách</button><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setHeaderHandover(true); setChatMenu(false); }}>Chuyển cho đồng nghiệp</button>{conv.role === 'OWNER' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { void post<Conversation>(`/conversations/${id}/give-back`).then(refresh); setChatMenu(false); }}>Trả lại cho bot</button>}<button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill sm:hidden" onClick={() => { setCloseNew(true); setChatMenu(false); }}>Chốt tour</button>{me?.role === 'ADMIN' && conv.channel === 'ZALO' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setDongBoZalo(true); setChatMenu(false); }}>Đồng bộ tin cũ từ Zalo</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setCapSdt(true); setChatMenu(false); }}>{conv.customer.phone ? 'Sửa số điện thoại khách' : 'Cập nhật số điện thoại khách'}</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTaiKhoanApp(true); setChatMenu(false); }}>Tài khoản app của khách</button>}{me?.role === 'ADMIN' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm font-semibold text-brand-text hover:bg-brand-soft" onClick={() => { setXoaHoiThoai(true); setChatMenu(false); }}>Xoá hội thoại</button>}</div>}</div>
           <button
             type="button"
             onClick={() => setPanelOpen(!panelOpen)}
             aria-label={panelOpen ? 'Đóng thông tin khách' : 'Mở thông tin khách'}
             aria-expanded={panelOpen}
             aria-controls="thong-tin-khach"
-            className={`hidden size-11 items-center justify-center rounded-lg hover:bg-fill sm:flex ${panelOpen ? 'bg-fill' : ''}`}
+            className={`btn btn-secondary btn-icon hidden sm:inline-flex ${panelOpen ? 'is-on' : ''}`}
           >
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M4 6h16" />
@@ -218,13 +218,13 @@ function TimTinTrongChat({ id, onClose }: { id: string; onClose: () => void }) {
         className="min-h-10 min-w-0 flex-1 bg-transparent px-1 text-sm outline-none"
       />
       <span aria-live="polite" className="shrink-0 whitespace-nowrap text-xs font-semibold text-body">{dem}</span>
-      <button type="button" aria-label="Kết quả cũ hơn" disabled={!kq.length} onClick={() => setViTri((v) => (v + 1) % kq.length)} className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-fill disabled:opacity-40">
+      <button type="button" aria-label="Kết quả cũ hơn" disabled={!kq.length} onClick={() => setViTri((v) => (v + 1) % kq.length)} className="btn btn-ghost btn-icon size-10 shrink-0">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m18 15-6-6-6 6" /></svg>
       </button>
-      <button type="button" aria-label="Kết quả mới hơn" disabled={!kq.length} onClick={() => setViTri((v) => (v - 1 + kq.length) % kq.length)} className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-fill disabled:opacity-40">
+      <button type="button" aria-label="Kết quả mới hơn" disabled={!kq.length} onClick={() => setViTri((v) => (v - 1 + kq.length) % kq.length)} className="btn btn-ghost btn-icon size-10 shrink-0">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
       </button>
-      <button type="button" aria-label="Đóng tìm tin" onClick={onClose} className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-fill">
+      <button type="button" aria-label="Đóng tìm tin" onClick={onClose} className="btn btn-ghost btn-icon size-10 shrink-0">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M6 18 18 6" /></svg>
       </button>
     </div>
@@ -644,7 +644,7 @@ function Composer({
             type="button"
             onClick={clearReply}
             aria-label="Bỏ trích tin"
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-fill"
+            className="btn btn-ghost btn-icon btn-sm shrink-0"
           >
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M18 6 6 18" />
@@ -676,7 +676,7 @@ function Composer({
             type="button"
             onClick={() => setTep(null)}
             aria-label="Bỏ file đính kèm"
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-fill"
+            className="btn btn-ghost btn-icon btn-sm shrink-0"
           >
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M18 6 6 18" />
@@ -687,7 +687,7 @@ function Composer({
       )}
       {goiPhimTat.length > 0 && <ul aria-label="Gợi ý phím tắt" className="mb-2 overflow-hidden rounded-xl border border-line bg-surface shadow-sm">{goiPhimTat.map((t) => <li key={t.id}><button type="button" onClick={() => chonGoiY(t)} className="flex min-h-11 w-full items-center gap-3 px-3 text-left text-sm hover:bg-brand-soft"><code className="rounded bg-fill px-1.5 font-mono text-xs">/{t.shortcut}</code><strong className="truncate">{t.title}</strong></button></li>)}</ul>}
       <form onSubmit={gui} className="composer-input flex items-end gap-1.5 rounded-xl border border-field bg-surface p-1.5 focus-within:border-brand">
-        <button ref={stickerButton} type="button" disabled={dangGui} aria-label="Chọn sticker" aria-expanded={stickerOpen} aria-controls="chat-sticker-picker" title="Sticker" onClick={() => setStickerOpen((v) => !v)} className={`grid size-11 shrink-0 place-items-center rounded-lg border border-field hover:bg-fill ${stickerOpen ? 'bg-brand-soft text-brand-text' : ''}`}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M8 14s1 3 4 3 4-3 4-3M8 8h1M15 8h1" /></svg></button>
+        <button ref={stickerButton} type="button" disabled={dangGui} aria-label="Chọn sticker" aria-expanded={stickerOpen} aria-controls="chat-sticker-picker" title="Sticker" onClick={() => setStickerOpen((v) => !v)} className={`btn btn-secondary btn-icon shrink-0 ${stickerOpen ? 'is-on' : ''}`}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M8 14s1 3 4 3 4-3 4-3M8 8h1M15 8h1" /></svg></button>
         <input
           ref={chonTep}
           type="file"
@@ -743,7 +743,7 @@ function Composer({
           maxLength={4000}
           className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-sm leading-normal"
         />
-        <button type="button" title="Câu trả lời nhanh" aria-label="Câu trả lời nhanh" className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-surface shadow-sm text-brand-text hover:bg-brand-soft" onClick={() => setQuickOpen(true)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg></button>
+        <button type="button" title="Câu trả lời nhanh" aria-label="Câu trả lời nhanh" className="btn btn-soft btn-icon shrink-0" onClick={() => setQuickOpen(true)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg></button>
         <button type="submit" disabled={dangGui || (!draft.trim() && !tep && !sticker)} className={primaryClass}>
           {dangGui ? 'Đang gửi…' : 'Gửi'}
         </button>

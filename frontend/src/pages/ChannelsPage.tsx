@@ -113,7 +113,7 @@ export default function ChannelsPage() {
       {ketQuaZalo && (
         <p role="status" className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${ketQuaZalo === "ok" ? "border-green-soft bg-green-soft/40 text-green-ink" : "border-alert-line bg-brand-faint text-brand-text"}`}>
           <span>{ketQuaZalo === "ok" ? "Đã lấy token Zalo và lưu mã hoá. Gửi thử một tin nhắn từ Zalo cá nhân tới OA để kiểm tra." : `Kết nối Zalo chưa thành công: ${sp.get("ly") ?? "không rõ lý do"}`}</span>
-          <button type="button" onClick={() => setSp({}, { replace: true })} className="shrink-0 underline">Đóng</button>
+          <button type="button" onClick={() => setSp({}, { replace: true })} className="btn btn-secondary btn-sm shrink-0">Đóng</button>
         </p>
       )}
       {zaloLoi && (
@@ -127,7 +127,7 @@ export default function ChannelsPage() {
       {error && (
         <p role="alert" className="text-brand-text">
           Không tải được trạng thái kênh.{" "}
-          <button className="underline" onClick={() => void mutate()}>
+          <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={() => void mutate()}>
             Thử lại
           </button>
         </p>

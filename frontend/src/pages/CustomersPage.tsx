@@ -48,10 +48,10 @@ export default function CustomersPage() {
         <div className="attention"><span>Cần tư vấn</span><strong>{needsHelp.toLocaleString('vi-VN')}</strong><small>Liên hệ hoặc chưa xem</small></div>
         <div><span>Hội thoại đã chốt</span><strong>{allRows.filter(({ c }) => c.status === 'CLOSED').length.toLocaleString('vi-VN')}</strong><small>Đã hoàn tất tư vấn</small></div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface shadow-sm p-3.5 [&>span:first-child]:mr-1 [&>span:first-child]:text-[0.8rem] [&>span:first-child]:text-muted [&_button]:min-h-9 [&_button]:rounded-[20px] [&_button]:bg-fill [&_button]:px-[13px] [&_button]:text-[0.78rem] [&_button[aria-pressed=true]]:bg-brand-soft [&_button[aria-pressed=true]]:font-bold [&_button[aria-pressed=true]]:text-brand-text" role="group" aria-label="Lọc khách hàng">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface shadow-sm p-3.5 [&>span:first-child]:mr-1 [&>span:first-child]:text-[0.8rem] [&>span:first-child]:text-muted" role="group" aria-label="Lọc khách hàng">
         <span>Bộ lọc nhanh</span>
-        {([{ key: 'ALL', label: 'Tất cả nguồn' }, { key: 'WEB', label: 'bttAI Web' }, { key: 'APP', label: 'bttAI App' }, { key: 'ZALO', label: 'Zalo OA' }] as const).map((item) => <button key={item.key} type="button" aria-pressed={channel === item.key} onClick={() => setChannel(item.key)}>{item.label}</button>)}
-        <button type="button" aria-pressed={urgent} onClick={() => setUrgent(!urgent)}>Cần hỗ trợ ngay ({needsHelp})</button>
+        {([{ key: 'ALL', label: 'Tất cả nguồn' }, { key: 'WEB', label: 'bttAI Web' }, { key: 'APP', label: 'bttAI App' }, { key: 'ZALO', label: 'Zalo OA' }] as const).map((item) => <button key={item.key} type="button" className="chip" aria-pressed={channel === item.key} onClick={() => setChannel(item.key)}>{item.label}</button>)}
+        <button type="button" className="chip" aria-pressed={urgent} onClick={() => setUrgent(!urgent)}>Cần hỗ trợ ngay ({needsHelp})</button>
         <span className="ml-auto text-[0.78rem] text-muted">{dong.length} hội thoại</span>
       </div>
       {/* relative: giữ nhãn sr-only (định vị tuyệt đối) trong khung cuộn, nếu không nó làm cả trang tràn ngang. */}

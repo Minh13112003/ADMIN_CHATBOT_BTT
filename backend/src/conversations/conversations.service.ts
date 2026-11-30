@@ -640,8 +640,12 @@ export class ConversationsService {
 
   /** File còn được tin khác hoặc lần gửi quảng cáo dùng không (ảnh quảng cáo dùng chung một file cho nhiều tin). */
   async tepConDung(path: string): Promise<boolean> {
-    const [tin, gui] = await Promise.all([this.prisma.message.count({ where: { attachmentPath: path } }), this.prisma.broadcast.count({ where: { imagePath: path } })]);
-    return tin + gui > 0;
+    const [tin, gui, mau] = await Promise.all([
+      this.prisma.message.count({ where: { attachmentPath: path } }),
+      this.prisma.broadcast.count({ where: { imagePath: path } }),
+      this.prisma.broadcastTemplate.count({ where: { imagePath: path } }),
+    ]);
+    return tin + gui + mau > 0;
   }
 
   /** Sale xin được số của khách thì nhập ở đây. Số đã thuộc khách khác thì từ chối (không tự gộp hai khách). */

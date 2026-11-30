@@ -166,7 +166,7 @@ function AutoReplies() {
                 type="button"
                 aria-pressed={type === t}
                 onClick={() => setType(t)}
-                className={`min-h-10 rounded-full border px-3 text-[0.8125rem] font-medium ${type === t ? 'border-ink bg-strong text-on-strong' : 'border-field bg-surface text-neutral-ink'}`}
+                className="chip min-h-10"
               >
                 {RULE_TYPE[t]}
               </button>

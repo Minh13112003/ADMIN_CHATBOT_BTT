@@ -62,7 +62,7 @@ const ChartCtx = createContext<Ctx>({ big: false, picked: null });
 const useChart = () => useContext(ChartCtx);
 
 export type CsvRows = (string | number)[][];
-const nutVien = 'inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-body hover:bg-fill';
+const nutVien = 'btn btn-secondary btn-sm';
 
 /**
  * Thẻ biểu đồ (một hàng). Có nút phóng to (hộp gần toàn màn hình như "Xem thống kê" ở Nhu cầu tour) và nút Xuất file Excel (.csv).
@@ -128,7 +128,7 @@ export function ChartCard({ title, description, legend, action, children, classN
             <div className="mt-5 border-t border-line pt-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-ink">Chi tiết: {picked.label}</h3>
-                <button type="button" onClick={() => setPicked(null)} className="text-xs font-semibold text-brand-text hover:underline">Bỏ chọn</button>
+                <button type="button" onClick={() => setPicked(null)} className="btn btn-soft btn-sm">Bỏ chọn</button>
               </div>
               {detail(picked)}
             </div>

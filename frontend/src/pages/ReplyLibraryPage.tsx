@@ -3,6 +3,7 @@ import useSWR from "swr";
 import {
   Dialog,
   ErrorText,
+  IconPlus,
   Field,
   inputClass,
   Pager,
@@ -127,7 +128,7 @@ function RuleLibrary() {
           className="btn btn-primary"
           onClick={() => open("new")}
         >
-          + Thêm quy tắc
+          <IconPlus />Thêm quy tắc
         </button>
       </div>
       <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-sm">
@@ -168,7 +169,8 @@ function RuleLibrary() {
                 </td>
                 <td className="p-3">
                   <button
-                    className="text-brand-text underline"
+                    type="button"
+                    className="btn btn-secondary btn-sm"
                     onClick={() => open(r)}
                   >
                     Sửa
@@ -185,7 +187,7 @@ function RuleLibrary() {
         {error && (
           <p className="p-4 text-brand-text">
             Không tải được quy tắc.{" "}
-            <button onClick={() => void mutate()} className="underline">
+            <button type="button" onClick={() => void mutate()} className="btn btn-secondary btn-sm ml-2">
               Thử lại
             </button>
           </p>
@@ -204,7 +206,7 @@ function RuleLibrary() {
             placeholder="Nhập câu khách có thể gửi"
           />
           <button
-            className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface"
+            className="btn btn-secondary"
             disabled={!test.trim()}
             onClick={() => void testRule()}
           >
@@ -273,7 +275,7 @@ function RuleLibrary() {
               {editing !== "new" && (
                 <button
                   type="button"
-                  className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface"
+                  className="btn btn-secondary"
                   onClick={async () => {
                     if (!deleteConfirm) {
                       setDeleteConfirm(true);

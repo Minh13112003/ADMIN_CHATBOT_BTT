@@ -54,7 +54,7 @@ export function ConversationList({ selected, onSelect }: { selected: string | nu
           </h1>
           <button
             type="button"
-            className="flex min-h-11 items-center gap-[5px] rounded-lg border border-line px-2 text-xs text-body"
+            className={`btn btn-secondary btn-sm min-h-11 gap-[5px] !px-2.5 ${filtersOpen ? 'is-on' : ''}`}
             aria-expanded={filtersOpen}
             aria-controls="inbox-advanced-filters"
             onClick={() => setFiltersOpen(!filtersOpen)}
@@ -82,15 +82,15 @@ export function ConversationList({ selected, onSelect }: { selected: string | nu
         <div id="inbox-advanced-filters" hidden={!filtersOpen} className={filtersOpen ? 'flex flex-wrap items-center gap-2 text-[0.8125rem]' : 'hidden'}>
           {!timTin && (
             <div role="group" aria-label="Lọc theo trạng thái" className="flex w-full flex-wrap gap-1.5">
-              <button type="button" aria-pressed={!status} onClick={() => setStatus(null)} className={`min-h-9 whitespace-nowrap rounded-lg px-3 text-xs font-semibold ${!status ? 'bg-brand-soft text-brand-text' : 'bg-fill text-body'}`}>Tất cả ({tong})</button>
-              {STATUS_LIST.map((s) => <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} className={`min-h-9 whitespace-nowrap rounded-lg px-3 text-xs font-semibold ${status === s ? 'bg-brand-soft text-brand-text' : 'bg-fill text-body'}`}>{STATUS[s].label} ({data?.counts[s] ?? 0})</button>)}
+              <button type="button" aria-pressed={!status} onClick={() => setStatus(null)} className="chip">Tất cả ({tong})</button>
+              {STATUS_LIST.map((s) => <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} className="chip">{STATUS[s].label} ({data?.counts[s] ?? 0})</button>)}
             </div>
           )}
           <button
             type="button"
             aria-pressed={timTin}
             onClick={() => setTimTin(!timTin)}
-            className={`min-h-9 rounded-full border px-2.5 ${timTin ? 'border-ink bg-strong text-on-strong' : 'border-field bg-surface text-neutral-ink'}`}
+            className="chip"
           >
             Tìm trong tin
           </button>
@@ -113,7 +113,7 @@ export function ConversationList({ selected, onSelect }: { selected: string | nu
                 type="button"
                 aria-pressed={coHen}
                 onClick={() => setCoHen(!coHen)}
-                className={`min-h-9 shrink-0 rounded-full border px-2.5 ${coHen ? 'border-ink bg-strong text-on-strong' : 'border-field bg-surface text-neutral-ink'}`}
+                className="chip shrink-0"
               >
                 Có hẹn
               </button>
@@ -123,7 +123,7 @@ export function ConversationList({ selected, onSelect }: { selected: string | nu
 
         {!timTin && (
           <>
-            <div role="group" aria-label="Lọc theo nguồn" className="flex gap-0.5 rounded-lg bg-fill p-0.5">
+            <div role="group" aria-label="Lọc theo nguồn" className="seg">
               <NutNguon active={!channel} onClick={() => setChannel(null)} label="Tất cả" />
               {CHANNEL_LIST.map((k) => (
                 <NutNguon
@@ -204,7 +204,7 @@ export function ConversationList({ selected, onSelect }: { selected: string | nu
             <button
               type="button"
               onClick={() => setTake((t) => Math.min(t + 100, 500))}
-              className="min-h-11 w-full text-sm font-medium text-brand-text hover:bg-fill"
+              className="btn btn-soft btn-sm mx-4 my-3 w-[calc(100%-2rem)]"
             >
               Xem thêm
             </button>
@@ -223,7 +223,7 @@ function NutNguon({ active, label, onClick, disabled, title }: { active: boolean
       disabled={disabled}
       title={title}
       onClick={onClick}
-      className={`min-h-9 flex-auto rounded-md px-2 text-[0.8125rem] font-medium transition-colors disabled:text-off ${active ? 'bg-surface text-ink ring-1 ring-line' : 'text-muted hover:text-ink'}`}
+      className="flex-auto !px-2"
     >
       {label}
     </button>

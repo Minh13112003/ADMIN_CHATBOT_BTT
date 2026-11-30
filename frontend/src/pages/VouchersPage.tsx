@@ -122,7 +122,7 @@ export default function VouchersPage() {
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1">
                         <span className="rounded-md bg-fill px-2 py-1 font-mono text-[0.8125rem] font-bold">{v.code}</span>
-                        <button type="button" onClick={() => void chep(v.code)} aria-label={`Sao chép mã ${v.code}`} title="Sao chép" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-fill">
+                        <button type="button" onClick={() => void chep(v.code)} aria-label={`Sao chép mã ${v.code}`} title="Sao chép" className="btn btn-ghost btn-icon btn-sm">
                           {daChep === v.code ? <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="text-green-ink"><path d="m5 12 5 5L20 7" /></svg> : <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></svg>}
                         </button>
                       </span>
@@ -144,9 +144,9 @@ export default function VouchersPage() {
                     </td>
                     <td className="px-4 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${TRANG_THAI[v.status].className}`}>{TRANG_THAI[v.status].label}</span></td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <button type="button" onClick={() => setSua(v)} className="min-h-9 rounded-lg px-2.5 text-xs font-semibold hover:bg-fill">Sửa</button>
-                      <button type="button" onClick={() => void khoa(v)} className="min-h-9 rounded-lg px-2.5 text-xs font-semibold text-body hover:bg-fill">{v.isActive ? 'Tạm khoá' : 'Mở lại'}</button>
-                      <button type="button" onClick={() => { setLoiXoa(''); setXoa(v); }} className="min-h-9 rounded-lg px-2.5 text-xs font-semibold text-brand-text hover:bg-brand-soft">Xoá</button>
+                      <button type="button" onClick={() => setSua(v)} className="btn btn-secondary btn-sm">Sửa</button>
+                      <button type="button" onClick={() => void khoa(v)} className="btn btn-secondary btn-sm">{v.isActive ? 'Tạm khoá' : 'Mở lại'}</button>
+                      <button type="button" onClick={() => { setLoiXoa(''); setXoa(v); }} className="btn btn-danger btn-sm">Xoá</button>
                     </td>
                   </tr>
                 ))}

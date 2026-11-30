@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Transform } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
@@ -28,6 +28,13 @@ class TaoDto {
   @ArrayMaxSize(SO_KHACH_TOI_DA, { message: `Mỗi lần gửi tối đa ${SO_KHACH_TOI_DA} khách` })
   @IsUUID('all', { each: true })
   conversationIds: string[];
+  /** Dùng lại ảnh của mẫu đã lưu thay vì tải ảnh mới. */
+  @IsOptional() @IsUUID() templateImageId?: string;
+}
+
+class MauDto {
+  @IsString() @MaxLength(DO_DAI_TOI_DA, { message: `Nội dung tối đa ${DO_DAI_TOI_DA} ký tự` }) text: string;
+  @IsOptional() @IsUUID() templateImageId?: string;
 }
 
 /** Gửi quảng cáo đồng loạt (2026-11-30): sale, admin, admin phòng (trong phạm vi phòng) đều dùng được; Digital không. */
@@ -38,6 +45,23 @@ export class BroadcastsController {
   @Get('recipients')
   khach(@CurrentUser() me: AuthUser, @Query() q: KhachQuery) {
     return this.svc.khachNhan(me, q);
+  }
+
+  @Get('templates')
+  mau(@CurrentUser() me: AuthUser) {
+    return this.svc.mauDanhSach(me);
+  }
+
+  @Post('templates')
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
+  luuMau(@CurrentUser() me: AuthUser, @Body() dto: MauDto, @UploadedFile() file?: Express.Multer.File) {
+    if (file && !file.mimetype.startsWith('image/')) throw new BadRequestException('Chỉ lưu kèm được ảnh');
+    return this.svc.luuMau(me, dto, file);
+  }
+
+  @Delete('templates/:id')
+  xoaMau(@CurrentUser() me: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.svc.xoaMau(me, id);
   }
 
   @Get()

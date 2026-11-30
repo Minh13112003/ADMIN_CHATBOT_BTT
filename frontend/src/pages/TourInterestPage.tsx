@@ -302,11 +302,11 @@ function PlaceStatsModal({ place, ky, kenh, onClose }: { place: PlaceRow; ky: Ky
         )}
         {soTrang > 1 && (
           <nav aria-label="Chuyển trang" className="flex flex-wrap items-center justify-center gap-1.5">
-            <button type="button" disabled={trangDung === 0} onClick={() => setTrang(trangDung - 1)} aria-label="Trang trước" className="grid size-11 place-items-center rounded-lg border border-field text-sm font-semibold disabled:opacity-40">‹</button>
+            <button type="button" disabled={trangDung === 0} onClick={() => setTrang(trangDung - 1)} aria-label="Trang trước" className="btn btn-secondary btn-icon">‹</button>
             {cacTrang.map((n) => (
-              <button key={n} type="button" onClick={() => setTrang(n)} aria-current={n === trangDung ? 'page' : undefined} className={`grid size-11 place-items-center rounded-lg border text-sm font-semibold ${n === trangDung ? 'border-brand-button bg-brand-button text-white' : 'border-field hover:bg-fill'}`}>{n + 1}</button>
+              <button key={n} type="button" onClick={() => setTrang(n)} aria-current={n === trangDung ? 'page' : undefined} className="btn btn-secondary btn-icon">{n + 1}</button>
             ))}
-            <button type="button" disabled={trangDung + 1 >= soTrang} onClick={() => setTrang(trangDung + 1)} aria-label="Trang sau" className="grid size-11 place-items-center rounded-lg border border-field text-sm font-semibold disabled:opacity-40">›</button>
+            <button type="button" disabled={trangDung + 1 >= soTrang} onClick={() => setTrang(trangDung + 1)} aria-label="Trang sau" className="btn btn-secondary btn-icon">›</button>
           </nav>
         )}
       </div>
@@ -570,7 +570,7 @@ export default function TourInterestPage({ embedded = false }: { embedded?: bool
     <main className={embedded ? 'flex w-full min-w-0 flex-col gap-5' : 'mx-auto flex w-full min-w-0 max-w-[1280px] flex-col gap-5 px-8 py-6 max-[1199px]:px-6 max-md:px-4 max-md:py-5'}>
       {embedded && !full ? null : full ? (
         <header className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-          <button type="button" onClick={thoat} className="min-h-9 text-sm font-semibold text-brand-text">← Thu gọn về Top 10</button>
+          <button type="button" onClick={thoat} className="btn btn-secondary btn-sm">← Thu gọn về Top 10</button>
           <h1 className="mt-1 text-xl font-bold">Toàn bộ tour khách quan tâm{ky ? ` trong ${ky} ngày qua` : ' từ trước đến nay'}</h1>
           {data && q && <p className="mt-2 inline-block rounded-md bg-fill px-2.5 py-1 text-xs">Khớp {so(data.total)} tour · giữ nguyên thứ hạng gốc</p>}
         </header>
@@ -649,18 +649,18 @@ export default function TourInterestPage({ embedded = false }: { embedded?: bool
               )}
             </span>
           )}
-          {!full && view === 'tour' && <button type="button" onClick={() => setFull(true)} className="inline-flex min-h-11 items-center rounded-lg border border-alert-line bg-brand-faint px-4 text-[0.8125rem] font-semibold text-brand-text hover:bg-brand-soft">Phóng to – Xem toàn bộ {data ? so(data.summary.tours) : ''} tour →</button>}
+          {!full && view === 'tour' && <button type="button" onClick={() => setFull(true)} className="btn btn-soft">Phóng to – Xem toàn bộ {data ? so(data.summary.tours) : ''} tour →</button>}
         </div>
         {!data && !error && <p role="status" className="p-6 text-center text-sm text-muted">Đang tải nhu cầu tour...</p>}
-        {error && <p role="alert" className="p-6 text-center text-sm text-brand-text">Không tải được dữ liệu. <button className="underline" onClick={() => void mutate()}>Thử lại</button></p>}
+        {error && <p role="alert" className="p-6 text-center text-sm text-brand-text">Không tải được dữ liệu. <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={() => void mutate()}>Thử lại</button></p>}
         {data?.items.length === 0 && <p className="p-8 text-center text-sm text-muted">{q ? 'Không tìm thấy tour phù hợp.' : 'Chưa có khách quan tâm tour trong phạm vi và khoảng thời gian này.'}</p>}
         {!!tours.length && <BangTour rows={tours} top={top} onOpen={setChon} />}
         {!!places.length && <BangDiaDiem rows={places} onOpen={setNoiChon} />}
         {(full || (view === 'place' && soTrang > 1)) && (
           <div className="flex items-center justify-between border-t border-line px-5 py-3">
-            <button type="button" disabled={trang === 0} onClick={() => setTrang(trang - 1)} className="min-h-11 rounded-lg border border-field px-4 text-sm font-semibold disabled:opacity-40">← Trước</button>
+            <button type="button" disabled={trang === 0} onClick={() => setTrang(trang - 1)} className="btn btn-secondary">← Trước</button>
             <span className="text-sm text-muted">Trang {trang + 1}/{soTrang}</span>
-            <button type="button" disabled={trang + 1 >= soTrang} onClick={() => setTrang(trang + 1)} className="min-h-11 rounded-lg border border-field px-4 text-sm font-semibold disabled:opacity-40">Sau →</button>
+            <button type="button" disabled={trang + 1 >= soTrang} onClick={() => setTrang(trang + 1)} className="btn btn-secondary">Sau →</button>
           </div>
         )}
       </section>

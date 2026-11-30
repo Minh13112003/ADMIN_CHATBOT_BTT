@@ -98,12 +98,12 @@ export function TourTagsTab({ conv, readOnly, onJump }: { conv: Conversation; re
                 </p>
               </div>
               <div className="mt-2.5 flex flex-wrap justify-end gap-1.5">
-                <button type="button" onClick={() => onJump(t.message.id)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-semibold hover:bg-fill">
+                <button type="button" onClick={() => onJump(t.message.id)} className="btn btn-secondary btn-sm">
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
                   Xem trong đoạn chat
                 </button>
                 {!readOnly && (
-                  <button type="button" onClick={() => void go(t)} className={`inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-medium ${hoiGo === t.id ? 'bg-brand-button text-white hover:bg-brand-dark' : 'border border-line text-body hover:bg-fill'}`}>
+                  <button type="button" onClick={() => void go(t)} className={`btn btn-sm ${hoiGo === t.id ? 'btn-primary' : 'btn-danger'}`}>
                     {hoiGo === t.id ? 'Bấm lần nữa để gỡ' : 'Gỡ nhãn'}
                   </button>
                 )}
@@ -229,13 +229,13 @@ export function TagTourDialog({ conv, tags, onClose, onDone, ghimSan }: { conv: 
       footer={
         <>
           {buoc === 2 && (
-            <button type="button" onClick={() => setBuoc(1)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-body hover:bg-fill">
+            <button type="button" onClick={() => setBuoc(1)} className="btn btn-secondary">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
               Quay lại
             </button>
           )}
           <span className="flex-1" />
-          <button type="button" onClick={onClose} className="min-h-11 rounded-lg px-4 text-sm font-semibold text-body hover:bg-fill">Huỷ</button>
+          <button type="button" onClick={onClose} className="btn btn-secondary">Huỷ</button>
           {buoc === 1 && !ghimSan ? (
             <button type="button" disabled={!tour} onClick={() => { setBuoc(2); setTin(null); }} className={primaryClass}>Tiếp tục</button>
           ) : (
@@ -256,7 +256,7 @@ export function TagTourDialog({ conv, tags, onClose, onDone, ghimSan }: { conv: 
                 type="button"
                 aria-pressed={noi === p.id}
                 onClick={() => setNoi(p.id)}
-                className={`min-h-9 shrink-0 rounded-full border px-3 text-[0.8125rem] font-semibold ${noi === p.id ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-body hover:bg-fill'}`}
+                className="chip shrink-0"
               >
                 {p.name}
               </button>
@@ -323,10 +323,10 @@ export function TagTourDialog({ conv, tags, onClose, onDone, ghimSan }: { conv: 
               {timTin.trim() && (
                 <span className="flex shrink-0 items-center border-l border-line pl-2 text-xs font-semibold text-body">
                   {khop.length ? `${viTri + 1} / ${khop.length} kết quả` : '0 kết quả'}
-                  <button type="button" aria-label="Kết quả trước" disabled={!khop.length} onClick={() => setViTri((v) => (v - 1 + khop.length) % khop.length)} className="grid size-11 place-items-center rounded-lg hover:bg-fill disabled:opacity-40">
+                  <button type="button" aria-label="Kết quả trước" disabled={!khop.length} onClick={() => setViTri((v) => (v - 1 + khop.length) % khop.length)} className="btn btn-ghost btn-icon">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m18 15-6-6-6 6" /></svg>
                   </button>
-                  <button type="button" aria-label="Kết quả sau" disabled={!khop.length} onClick={() => setViTri((v) => (v + 1) % khop.length)} className="grid size-11 place-items-center rounded-lg hover:bg-fill disabled:opacity-40">
+                  <button type="button" aria-label="Kết quả sau" disabled={!khop.length} onClick={() => setViTri((v) => (v + 1) % khop.length)} className="btn btn-ghost btn-icon">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
                   </button>
                 </span>

@@ -45,6 +45,13 @@ Hai cột dưới đây do trigger trong database tính (migration `search_and_s
 - `messages.editedAt`: nhân viên đã sửa chữ. `messages.changedAt`: lần cuối tin bị sửa / xoá / khôi phục / thả biểu cảm; chatbot web/app đọc qua `/ingest/updates` (`changes`) để cập nhật phía khách. Chỉ mục `(conversationId, changedAt)`.
 - Thống kê doanh thu vẫn tính đơn của hội thoại đã xoá mềm; chỉ xoá hẳn mới làm doanh thu giảm.
 
+## Quảng cáo đồng loạt (2026-11-30, migration `20261130090000_broadcasts`)
+
+- `broadcasts`: một lần gửi (người gửi, chữ, ảnh dùng chung `imagePath`, `status` RUNNING/DONE, đếm `total`/`sent`/`failed`). Ảnh lưu một lần, mọi tin của lần gửi trỏ cùng đường dẫn, nên xoá hẳn tin chỉ xoá file khi không còn tin hay lần gửi nào dùng (`ConversationsService.tepConDung`).
+- `broadcast_recipients`: từng khách nhận (`conversationId` không có khoá ngoại để xoá hội thoại không làm mất lịch sử gửi), `status` PENDING/SENT/FAILED, `error`, `messageId`. Máy chủ khởi động lại khi đang gửi thì khách còn PENDING thành FAILED.
+- `broadcast_templates` (migration `20261130150000_broadcast_templates`): mẫu quảng cáo dùng chung (chữ, ảnh dùng chung đường dẫn, `useCount`, `lastUsedAt`). Lưu khi bấm Lưu mẫu hoặc tự lưu sau mỗi lần gửi; trùng chữ + ảnh thì chỉ tăng lượt dùng. Ảnh mẫu xem qua `/files/:id` ký bằng id mẫu.
+- Không đổi bảng chatbot ghi thẳng, không cần sửa `lich_su_db.py`.
+
 ## Kho sticker
 
 Migration `20261119090627_sticker_library` thêm bảng `stickers`: tên, đường dẫn WebP/GIF riêng tư, kích thước GIF, chiều rộng/cao, cờ ảnh động, trạng thái hoạt động và thời gian tạo. Chỉ admin được thêm/ẩn. Không sửa cấu trúc `messages`: mỗi lần gửi lưu một bản đính kèm độc lập, nên ẩn sticker không làm hỏng lịch sử. Không cần sửa SQL chatbot.
