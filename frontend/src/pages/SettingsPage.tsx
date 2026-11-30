@@ -165,7 +165,7 @@ export default function SettingsPage() {
           setSettings({ ...DEFAULT_THEME });
           saveTheme(DEFAULT_THEME);
         }}
-        className="min-h-11 self-start rounded-xl border border-field bg-surface px-4 font-medium hover:bg-fill"
+        className="btn btn-secondary self-start"
       >
         Khôi phục mặc định
       </button>

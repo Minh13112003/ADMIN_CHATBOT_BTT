@@ -151,20 +151,20 @@ export default function DealsPage() {
                     </p>
                     <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-soft pt-3">
                       {d.customer.phone && (
-                        <a className="inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-field bg-surface px-3 text-[0.8125rem] font-semibold shadow-sm hover:bg-fill" href={`tel:${d.customer.phone}`}>
+                        <a className="btn btn-secondary btn-sm" href={`tel:${d.customer.phone}`}>
                           <Icon name="phone" size={15} /> Gọi khách
                         </a>
                       )}
                       {g.tone === "pending" && (
-                        <button className="inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-brand-button bg-brand-button px-3 text-[0.8125rem] font-medium text-white hover:bg-brand-dark" onClick={() => setSelected(d)}>
+                        <button className="btn btn-primary" onClick={() => setSelected(d)}>
                           <Icon name="checkCircle" size={15} /> Xác nhận đơn
                         </button>
                       )}
-                      <Link className="inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-field bg-surface px-3 text-[0.8125rem] font-semibold hover:bg-fill" to={`/inbox?c=${d.conversationId}`}>
+                      <Link className="btn btn-secondary btn-sm" to={`/inbox?c=${d.conversationId}`}>
                         <Icon name="chat" size={15} /> Mở hội thoại
                       </Link>
                       {g.tone === "pending" && (
-                        <button className="inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-field bg-surface px-3 text-[0.8125rem] font-semibold text-muted hover:bg-fill" onClick={() => setCancel(d)}>
+                        <button className="btn btn-secondary btn-sm" onClick={() => setCancel(d)}>
                           <Icon name="x" size={15} /> Khách huỷ
                         </button>
                       )}
@@ -217,7 +217,7 @@ export default function DealsPage() {
               </button>
               <button
                 disabled={saving}
-                className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-medium border-brand-button bg-brand-button text-white hover:bg-brand-dark"
+                className="btn btn-primary"
                 onClick={() => void cancelDeal()}
               >
                 Huỷ đơn

@@ -248,7 +248,7 @@ export function QuickReplyPicker({
                 Đóng
               </button>
               <button
-                className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-medium border-brand-button bg-brand-button text-white flex-1 hover:bg-brand-dark"
+                className="btn btn-primary flex-1"
                 onClick={() => dung(preview)}
               >
                 Dùng mẫu này

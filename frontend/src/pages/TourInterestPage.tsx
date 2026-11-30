@@ -66,7 +66,7 @@ function Thanh({ phanTram, dam }: { phanTram: number; dam?: boolean }) {
 
 function NutThongKe({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-surface px-2.5 text-xs font-semibold hover:bg-fill">
+    <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} className="btn btn-secondary btn-sm">
       {BieuDo}Xem thống kê
     </button>
   );
@@ -217,8 +217,8 @@ function PlaceStatsModal({ place, ky, kenh, onClose }: { place: PlaceRow; ky: Ky
       footer={
         <>
           <span className="flex-1 text-[0.8125rem] text-muted">{ds ? `Đang hiển thị ${so(loc.length)} / ${so(ds.length)} tin` : ''}</span>
-          <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-field bg-surface px-4 text-sm font-semibold hover:bg-fill">Đóng</button>
-          <button type="button" disabled={!ds?.length} onClick={xuat} className="inline-flex min-h-11 items-center rounded-lg bg-brand-button px-4 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50">Xuất file Excel (.csv)</button>
+          <button type="button" onClick={onClose} className="btn btn-secondary">Đóng</button>
+          <button type="button" disabled={!ds?.length} onClick={xuat} className="btn btn-primary">Xuất file Excel (.csv)</button>
         </>
       }
     >
@@ -346,8 +346,8 @@ function TourStatsModal({ tourKey, ky, kenh, onClose }: { tourKey: string; ky: K
       footer={
         <>
           <span className="flex-1 text-[0.8125rem] text-muted">{tab === 'askers' && ds ? `Đang hiển thị ${so(loc.length)} / ${so(ds.length)} khách` : ''}</span>
-          <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-field bg-surface px-4 text-sm font-semibold hover:bg-fill">Đóng</button>
-          <button type="button" disabled={!ds?.length} onClick={xuat} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-button px-4 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50">
+          <button type="button" onClick={onClose} className="btn btn-secondary">Đóng</button>
+          <button type="button" disabled={!ds?.length} onClick={xuat} className="btn btn-primary">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" /></svg>
             Xuất file Excel (.csv)
           </button>
@@ -624,7 +624,7 @@ export default function TourInterestPage({ embedded = false }: { embedded?: bool
           </label>
         )}
         {full && <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm tên tour (không cần gõ dấu)" aria-label="Tìm tour" className="min-h-11 min-w-[220px] flex-1 rounded-lg border border-field bg-surface px-3 text-sm" />}
-        <button type="button" disabled={!data?.items.length || dangXuat} onClick={() => void xuat()} className="ml-auto inline-flex min-h-11 items-center rounded-lg border border-field bg-surface px-4 text-[0.8125rem] font-semibold hover:bg-fill disabled:opacity-40">{dangXuat ? 'Đang xuất…' : 'Xuất file Excel (.csv)'}</button>
+        <button type="button" disabled={!data?.items.length || dangXuat} onClick={() => void xuat()} className="btn btn-secondary btn-sm ml-auto">{dangXuat ? 'Đang xuất…' : 'Xuất file Excel (.csv)'}</button>
       </div>
 
       {!full && (
@@ -643,7 +643,7 @@ export default function TourInterestPage({ embedded = false }: { embedded?: bool
             <span className="flex flex-wrap items-center gap-2">
               {quet.kq && <span role="status" className="text-xs text-muted">{quet.kq}</span>}
               {me?.role === 'ADMIN' && (
-                <button type="button" disabled={quet.dang} onClick={() => void quetTinCu()} title="Nhận địa điểm trong mọi tin khách đã có, theo đúng ngày của từng tin" className="inline-flex min-h-11 items-center rounded-lg border border-field bg-surface px-4 text-[0.8125rem] font-semibold hover:bg-fill disabled:opacity-50">
+                <button type="button" disabled={quet.dang} onClick={() => void quetTinCu()} title="Nhận địa điểm trong mọi tin khách đã có, theo đúng ngày của từng tin" className="btn btn-secondary btn-sm">
                   {quet.dang ? 'Đang quét...' : 'Quét tin nhắn cũ'}
                 </button>
               )}

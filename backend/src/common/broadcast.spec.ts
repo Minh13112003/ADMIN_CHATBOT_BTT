@@ -1,0 +1,28 @@
+import { loiNoiDung, lyDoKhongGui, tachTinTruyenThong } from './broadcast';
+
+describe('gửi quảng cáo đồng loạt', () => {
+  const bayGio = new Date('2026-11-30T05:00:00Z');
+  it('Facebook chỉ gửi được trong 24 giờ từ tin cuối của khách; kênh khác luôn gửi được', () => {
+    expect(lyDoKhongGui('FACEBOOK', new Date('2026-11-29T06:00:00Z'), bayGio)).toBeNull();
+    expect(lyDoKhongGui('FACEBOOK', new Date('2026-11-29T04:00:00Z'), bayGio)).toMatch(/24 giờ/);
+    expect(lyDoKhongGui('FACEBOOK', null, bayGio)).toMatch(/24 giờ/);
+    expect(lyDoKhongGui('ZALO', null, bayGio)).toBeNull();
+    expect(lyDoKhongGui('WEB', null, bayGio)).toBeNull();
+  });
+  it('kiểm tra nội dung', () => {
+    expect(loiNoiDung('', false, 3)).toMatch(/Nhập nội dung/);
+    expect(loiNoiDung('', true, 3)).toMatch(/Zalo bắt buộc/);
+    expect(loiNoiDung('a'.repeat(1001), false, 3)).toMatch(/1000/);
+    expect(loiNoiDung('Ưu đãi Tết', false, 0)).toMatch(/ít nhất 1/);
+    expect(loiNoiDung('Ưu đãi Tết', false, 501)).toMatch(/500/);
+    expect(loiNoiDung('Ưu đãi Tết', true, 10)).toBeNull();
+  });
+  it('tách tiêu đề và nội dung cho tin truyền thông Zalo', () => {
+    expect(tachTinTruyenThong('Ưu đãi Tết 2027\nGiảm 2 triệu tour Nhật Bản')).toEqual({ tieuDe: 'Ưu đãi Tết 2027', noiDung: 'Giảm 2 triệu tour Nhật Bản' });
+    expect(tachTinTruyenThong('Chỉ một dòng')).toEqual({ tieuDe: 'Chỉ một dòng', noiDung: '' });
+    const dai = tachTinTruyenThong(`${'Tour Nhật Bản mùa hoa anh đào '.repeat(5)}\nĐăng ký ngay`);
+    expect(dai.tieuDe.length).toBeLessThanOrEqual(101);
+    expect(dai.tieuDe.endsWith('…')).toBe(true);
+    expect(dai.noiDung.endsWith('Đăng ký ngay')).toBe(true);
+  });
+});

@@ -234,12 +234,14 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 }
 
 export const inputClass = 'transition-[border-color,box-shadow] duration-150 hover:border-muted min-h-11 w-full rounded-lg border border-field bg-surface px-3 text-sm font-normal text-ink';
-/** Nút chính: nền đặc một màu, không bóng, chữ đậm vừa. Mỗi màn hình chỉ một nút chính cho việc quan trọng nhất. */
-export const primaryClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent bg-brand-button px-4 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50';
-/** Nút phụ: nền như trang, viền mảnh, rê chuột thì nền tối nhẹ. */
-export const secondaryClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-field bg-surface px-4 text-sm font-medium text-ink hover:border-muted hover:bg-fill disabled:opacity-50';
-/** Nút nhỏ dạng thẻ (lọc, gợi ý). */
-export const chipClass = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-field bg-surface px-3 text-[0.8125rem] font-medium text-body hover:border-muted hover:text-ink disabled:opacity-50';
+/** Nút chính (lớp `.btn-primary` trong globals.css): nền đặc một màu, không bóng. Mỗi màn hình chỉ một nút chính cho việc quan trọng nhất. */
+export const primaryClass = 'btn btn-primary';
+/** Nút phụ: nền như trang, viền mảnh. */
+export const secondaryClass = 'btn btn-secondary';
+/** Nút việc nguy hiểm (xoá, huỷ): hình nút phụ, chữ đỏ. */
+export const dangerClass = 'btn btn-danger';
+/** Nút nhỏ (lọc, gợi ý, thao tác phụ trong bảng). */
+export const chipClass = 'btn btn-secondary btn-sm';
 
 /** Nút xoá bấm 2 lần: lần đầu đổi chữ để xác nhận. */
 export function DeleteButton({ onConfirm, label }: { onConfirm: () => void; label: string }) {

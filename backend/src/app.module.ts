@@ -4,6 +4,8 @@ import { StickersService } from './stickers/stickers.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ActivityController } from './activity/activity.controller';
+import { BroadcastsController } from './broadcasts/broadcasts.controller';
+import { BroadcastsService } from './broadcasts/broadcasts.service';
 import { ActivityInterceptor } from './activity/activity.interceptor';
 import { ActivityService } from './activity/activity.service';
 import { MessageActionsController, TrashController } from './conversations/message-actions.controller';
@@ -101,6 +103,7 @@ import { AppNotificationsService } from './app-mobile/app-notifications.service'
     MessageActionsController,
     TrashController,
     ActivityController,
+    BroadcastsController,
     ConversationsController,
     CustomersController,
     DealsController,
@@ -116,6 +119,7 @@ import { AppNotificationsService } from './app-mobile/app-notifications.service'
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_INTERCEPTOR, useClass: ActivityInterceptor },
     ActivityService,
+    BroadcastsService,
     MessageActionsService,
     TrashService,
     IngestKeyGuard,

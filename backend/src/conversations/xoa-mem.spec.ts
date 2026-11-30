@@ -37,7 +37,7 @@ describe('tab Khôi phục', () => {
       $transaction: jest.fn(async (ops: unknown[]) => ops),
     };
     const actions = { capNhatXemTruoc: jest.fn() };
-    const convs = { xoaHan: jest.fn().mockResolvedValue({ ok: true }) };
+    const convs = { xoaHan: jest.fn().mockResolvedValue({ ok: true }), tepConDung: jest.fn().mockResolvedValue(false) };
     const tep = { xoaTep: jest.fn() };
     return { prisma, convs, tep, svc: new TrashService(prisma as never, realtime() as never, tep as never, convs as never, actions as never) };
   };

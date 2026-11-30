@@ -342,7 +342,7 @@ function CloseDealForm({
       }
       footer={
         <>
-          <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-field bg-surface px-4 text-sm font-semibold hover:bg-fill">Huỷ</button>
+          <button type="button" onClick={onClose} className="btn btn-secondary">Huỷ</button>
           <span className="flex-1" />
           <button type="button" disabled={!quote || !!quote.voucherError || dang} onClick={() => void chot()} className={`${primaryClass} inline-flex items-center gap-2`}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>

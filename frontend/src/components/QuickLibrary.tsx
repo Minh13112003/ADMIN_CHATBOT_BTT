@@ -140,7 +140,7 @@ export default function QuickLibrary() {
       <section className={`min-w-0 border-r border-line max-md:border-r-0 ${mobileEditor ? "hidden md:block" : ""}`}>
         <div className="flex items-center justify-between gap-2 p-4">
           <h2 className="text-sm font-semibold">Danh sách mẫu câu</h2>
-          <button className="inline-flex min-h-11 items-center rounded-lg bg-brand-button px-4 text-sm font-medium text-white hover:bg-brand-dark" onClick={create}>
+          <button className="btn btn-primary" onClick={create}>
             + Thêm mẫu
           </button>
         </div>
@@ -207,7 +207,7 @@ export default function QuickLibrary() {
                     {confirmDelete ? "Bấm lần nữa để xoá" : "Xoá mẫu (Nhấn 2 lần)"}
                   </button>
                 )}
-                <button type="submit" disabled={busy} className="min-h-11 rounded-lg bg-brand-button px-5 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-60">Lưu mẫu</button>
+                <button type="submit" disabled={busy} className="btn btn-primary">Lưu mẫu</button>
               </div>
             </div>
 

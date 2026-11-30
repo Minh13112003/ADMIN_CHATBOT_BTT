@@ -230,7 +230,7 @@ export default function ActivityLogPage() {
         )}
         {conNua && (
           <div className="flex flex-col items-center gap-2 border-t border-line p-4">
-            <button type="button" disabled={dangTai} onClick={() => void taiThem()} className="min-h-11 rounded-lg border border-field bg-surface px-5 text-sm font-semibold hover:bg-fill disabled:opacity-60">
+            <button type="button" disabled={dangTai} onClick={() => void taiThem()} className="btn btn-secondary">
               {dangTai ? 'Đang tải...' : 'Xem thêm thao tác cũ hơn trong ngày'}
             </button>
             {loiThem && <p role="alert" className="text-sm text-brand-text">{loiThem}</p>}

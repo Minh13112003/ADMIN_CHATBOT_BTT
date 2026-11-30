@@ -81,7 +81,7 @@ export function OrdersTable({ base, fixed = {}, title = 'Chi tiết đơn đặt
           </select>
         )}
         <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm mã đơn, khách, SĐT, tour…" aria-label="Tìm đơn" className={`${chonClass} min-w-0 flex-1 sm:max-w-80`} />
-        <button type="button" onClick={() => void xuat()} disabled={!data?.total} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-body hover:bg-fill disabled:opacity-50">Xuất file Excel (.csv)</button>
+        <button type="button" onClick={() => void xuat()} disabled={!data?.total} className="btn btn-secondary btn-sm ml-auto">Xuất file Excel (.csv)</button>
       </div>
       {error ? (
         <p role="alert" className="rounded-xl bg-brand-faint p-3 text-sm text-alert-ink">Không tải được danh sách đơn.</p>

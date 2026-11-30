@@ -118,7 +118,7 @@ export default function RemindersPage() {
           <h1>Lịch hẹn nhắc</h1>
           <p>Những việc cần tiếp tục với khách hàng.</p>
         </div>
-        <button type="button" className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-medium border-brand-button bg-brand-button text-white hover:bg-brand-dark" onClick={() => setNewOpen(true)}>+ Thêm lịch hẹn</button>
+        <button type="button" className="btn btn-primary" onClick={() => setNewOpen(true)}>+ Thêm lịch hẹn</button>
       </header>
       <div className="grid grid-cols-3 gap-3 max-[700px]:grid-cols-1 [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-3 [&>div]:rounded-[11px] [&>div]:border [&>div]:border-line [&>div]:bg-surface [&>div]:shadow-sm [&>div]:px-[18px] [&>div]:py-[15px] [&_span]:text-[0.82rem] [&_span]:text-muted [&_strong]:text-[1.35rem] [&_strong]:text-brand-text"><div><span>Quá hạn cần xử lý</span><strong>{overdueCount}</strong></div><div><span>Lịch hẹn hôm nay</span><strong>{todayCount}</strong></div><div><span>Tổng lịch đang theo dõi</span><strong>{allItems.length}</strong></div></div>
       <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-5 max-[1100px]:grid-cols-1">
@@ -192,7 +192,7 @@ export default function RemindersPage() {
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Link
                           to={`/inbox?c=${c.id}`}
-                          className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-medium border-brand-button bg-brand-button text-white hover:bg-brand-dark"
+                          className="btn btn-primary"
                         >
                           Mở hội thoại
                         </Link>
@@ -248,7 +248,7 @@ export default function RemindersPage() {
         </aside>
       </div>
       {reschedule && <Dialog title="Dời hẹn nhắc" variant="drawer" onClose={() => setReschedule(null)}><div className="flex flex-col gap-2">{[{ label: '+30 phút', at: new Date(Date.now() + 30 * 60000) }, { label: '+2 giờ', at: new Date(Date.now() + 2 * 3600_000) }, { label: 'Sáng mai 09:00', at: nextMorning() }].map((option) => <button key={option.label} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" onClick={() => { void update(reschedule, option.at); setReschedule(null); }}>{option.label}</button>)}</div></Dialog>}
-      {newOpen && <Dialog title="Thêm lịch hẹn nhắc" variant="drawer" onClose={() => setNewOpen(false)}><div className="flex flex-col gap-4"><label className="text-sm font-medium">Khách hàng<select className="mt-2 w-full rounded-lg border border-field bg-surface p-3" value={newConversation} onChange={(e) => setNewConversation(e.target.value)}><option value="">Chọn khách hàng</option>{conversations?.items.map((c) => <option key={c.id} value={c.id}>{c.customer.name} · {c.customer.phone ?? CHANNEL[c.channel].label}</option>)}</select></label><label className="text-sm font-medium">Thời gian<input type="datetime-local" className="mt-2 w-full rounded-lg border border-field bg-surface p-3" value={newAt} onChange={(e) => setNewAt(e.target.value)} /></label><label className="text-sm font-medium">Nội dung cần nhắc<textarea maxLength={300} rows={4} className="mt-2 w-full rounded-lg border border-field bg-surface p-3" value={newNote} onChange={(e) => setNewNote(e.target.value)} placeholder="Ví dụ: Gọi tư vấn lịch khởi hành" /></label><ErrorText>{actionError}</ErrorText><button type="button" disabled={!newConversation || !newAt || busy === "new"} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-medium border-brand-button bg-brand-button text-white hover:bg-brand-dark" onClick={() => void createReminder()}>Lưu lịch hẹn</button></div></Dialog>}
+      {newOpen && <Dialog title="Thêm lịch hẹn nhắc" variant="drawer" onClose={() => setNewOpen(false)}><div className="flex flex-col gap-4"><label className="text-sm font-medium">Khách hàng<select className="mt-2 w-full rounded-lg border border-field bg-surface p-3" value={newConversation} onChange={(e) => setNewConversation(e.target.value)}><option value="">Chọn khách hàng</option>{conversations?.items.map((c) => <option key={c.id} value={c.id}>{c.customer.name} · {c.customer.phone ?? CHANNEL[c.channel].label}</option>)}</select></label><label className="text-sm font-medium">Thời gian<input type="datetime-local" className="mt-2 w-full rounded-lg border border-field bg-surface p-3" value={newAt} onChange={(e) => setNewAt(e.target.value)} /></label><label className="text-sm font-medium">Nội dung cần nhắc<textarea maxLength={300} rows={4} className="mt-2 w-full rounded-lg border border-field bg-surface p-3" value={newNote} onChange={(e) => setNewNote(e.target.value)} placeholder="Ví dụ: Gọi tư vấn lịch khởi hành" /></label><ErrorText>{actionError}</ErrorText><button type="button" disabled={!newConversation || !newAt || busy === "new"} className="btn btn-primary" onClick={() => void createReminder()}>Lưu lịch hẹn</button></div></Dialog>}
     </main>
   );
 }

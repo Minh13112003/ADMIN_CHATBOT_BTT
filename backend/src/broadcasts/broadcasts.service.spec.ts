@@ -1,0 +1,59 @@
+import { BadRequestException } from '@nestjs/common';
+import { BroadcastsService } from './broadcasts.service';
+
+/** Gửi quảng cáo đồng loạt: database giả, không gửi Zalo / Facebook thật. */
+const sale = { id: 'u1', role: 'SALE', fullName: 'Thảo', departmentId: null, scopeIds: [] } as never;
+const ID = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
+
+function tao(convs: { id: string; channel: string; lastCustomerMessageAt: Date | null; name: string }[]) {
+  const nguoiNhan = convs.map((c, i) => ({ id: `r${i}`, conversationId: c.id, status: 'PENDING' }));
+  const prisma = {
+    conversation: {
+      findMany: jest.fn().mockResolvedValue(convs.map((c) => ({ id: c.id, channel: c.channel, lastCustomerMessageAt: c.lastCustomerMessageAt, customer: { name: c.name } }))),
+      findUnique: jest.fn(async ({ where }: { where: { id: string } }) => ({ customerId: `k-${where.id}`, channel: convs.find((c) => c.id === where.id)!.channel })),
+    },
+    broadcast: {
+      create: jest.fn().mockResolvedValue({ id: 'b1', total: convs.length }),
+      findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 'b1', text: 'Ưu đãi Tết\nGiảm 2 triệu', createdById: 'u1', createdByName: 'Thảo', imagePath: null, recipients: nguoiNhan }),
+      update: jest.fn(),
+    },
+    broadcastRecipient: { update: jest.fn(), groupBy: jest.fn().mockResolvedValue([]) },
+    customerIdentity: { findFirst: jest.fn().mockResolvedValue({ externalId: 'zu1' }) },
+    message: { create: jest.fn().mockResolvedValue({ id: 'm1' }) },
+  };
+  const zalo = { guiTruyenThong: jest.fn().mockResolvedValue({}), taiAnhLen: jest.fn() };
+  const svc = new BroadcastsService(prisma as never, { emit: jest.fn() } as never, {} as never, zalo as never, undefined);
+  return { svc, prisma, zalo };
+}
+
+const xongNen = () => new Promise((ok) => setTimeout(ok, 1200));
+
+describe('BroadcastsService', () => {
+  it('Facebook quá 24 giờ thì từ chối cả lần gửi, chưa tạo gì', async () => {
+    const { svc, prisma } = tao([{ id: ID(1), channel: 'FACEBOOK', lastCustomerMessageAt: new Date(Date.now() - 30 * 3600_000), name: 'Lan' }]);
+    await expect(svc.tao(sale, { text: 'Ưu đãi', conversationIds: [ID(1)] })).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.broadcast.create).not.toHaveBeenCalled();
+  });
+
+  it('Zalo gửi tin truyền thông (dòng đầu là tiêu đề), Web thành tin nhân viên; cả hai ghi lại tin trong hội thoại', async () => {
+    const { svc, prisma, zalo } = tao([
+      { id: ID(1), channel: 'ZALO', lastCustomerMessageAt: null, name: 'Lan' },
+      { id: ID(2), channel: 'WEB', lastCustomerMessageAt: null, name: 'Hùng' },
+    ]);
+    await expect(svc.tao(sale, { text: 'Ưu đãi Tết\nGiảm 2 triệu', conversationIds: [ID(1), ID(2)] })).resolves.toEqual({ id: 'b1', total: 2 });
+    await xongNen();
+    expect(zalo.guiTruyenThong).toHaveBeenCalledWith('zu1', { tieuDe: 'Ưu đãi Tết', noiDung: 'Giảm 2 triệu', anhId: undefined });
+    expect(prisma.message.create).toHaveBeenCalledTimes(2);
+    expect(prisma.message.create.mock.calls[0][0].data).toMatchObject({ senderType: 'STAFF', staffLabel: 'Thảo · Quảng cáo' });
+    expect(prisma.broadcastRecipient.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'SENT' }) }));
+  });
+
+  it('Zalo báo lỗi (hết hạn mức, khách chưa quan tâm OA) thì ghi lỗi riêng khách đó, không ghi tin', async () => {
+    const { svc, prisma, zalo } = tao([{ id: ID(1), channel: 'ZALO', lastCustomerMessageAt: null, name: 'Lan' }]);
+    zalo.guiTruyenThong.mockRejectedValueOnce(new Error('Zalo báo lỗi -230: user not follow OA'));
+    await svc.tao(sale, { text: 'Ưu đãi', conversationIds: [ID(1)] });
+    await xongNen();
+    expect(prisma.message.create).not.toHaveBeenCalled();
+    expect(prisma.broadcastRecipient.update).toHaveBeenCalledWith({ where: { id: 'r0' }, data: { status: 'FAILED', error: 'Zalo báo lỗi -230: user not follow OA' } });
+  });
+});

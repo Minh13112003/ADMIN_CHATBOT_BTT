@@ -23,6 +23,7 @@ import VouchersPage from '@/pages/VouchersPage';
 import StickersPage from '@/pages/StickersPage';
 import ActivityLogPage from '@/pages/ActivityLogPage';
 import TrashPage from '@/pages/TrashPage';
+import BroadcastPage from '@/pages/BroadcastPage';
 
 /** Sale không thấy trang này. Chỉ để dễ dùng, quyền thật do backend kiểm tra. */
 function AdminOnly({ children }: { children: ReactNode }) {
@@ -75,6 +76,7 @@ export function App() {
         <Route path="/customers" element={<NotDigital><CustomersPage /></NotDigital>} />
         <Route path="/deals" element={<NotDigital><DealsPage /></NotDigital>} />
         <Route path="/reminders" element={<NotDigital><RemindersPage /></NotDigital>} />
+        <Route path="/broadcast" element={<NotDigital><BroadcastPage /></NotDigital>} />
         <Route path="/templates" element={<NotDigital><ReplyLibraryPage /></NotDigital>} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/profile" element={<ProfilePage />} />

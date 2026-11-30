@@ -1,0 +1,59 @@
+import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Transform } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { AuthUser, CurrentUser } from '../auth/auth.decorators';
+import { DO_DAI_TOI_DA, SO_KHACH_TOI_DA } from '../common/broadcast';
+import { Channel } from '../generated/prisma/client';
+import { BroadcastsService } from './broadcasts.service';
+
+class KhachQuery {
+  @IsOptional() @IsEnum(Channel) channel?: Channel;
+  @IsOptional() @IsString() @MaxLength(100) search?: string;
+}
+
+/** Gửi dạng multipart (kèm ảnh) nên danh sách hội thoại đến dưới dạng chuỗi JSON. */
+class TaoDto {
+  @IsString() @MaxLength(DO_DAI_TOI_DA, { message: `Nội dung tối đa ${DO_DAI_TOI_DA} ký tự` }) text: string;
+  @Transform(({ value }) => {
+    if (Array.isArray(value)) return value;
+    try {
+      return JSON.parse(String(value));
+    } catch {
+      return value;
+    }
+  })
+  @IsArray({ message: 'Chọn khách nhận' })
+  @ArrayMinSize(1, { message: 'Chọn ít nhất 1 khách' })
+  @ArrayMaxSize(SO_KHACH_TOI_DA, { message: `Mỗi lần gửi tối đa ${SO_KHACH_TOI_DA} khách` })
+  @IsUUID('all', { each: true })
+  conversationIds: string[];
+}
+
+/** Gửi quảng cáo đồng loạt (2026-11-30): sale, admin, admin phòng (trong phạm vi phòng) đều dùng được; Digital không. */
+@Controller('broadcasts')
+export class BroadcastsController {
+  constructor(private svc: BroadcastsService) {}
+
+  @Get('recipients')
+  khach(@CurrentUser() me: AuthUser, @Query() q: KhachQuery) {
+    return this.svc.khachNhan(me, q);
+  }
+
+  @Get()
+  danhSach() {
+    return this.svc.danhSach();
+  }
+
+  @Get(':id')
+  chiTiet(@Param('id', ParseUUIDPipe) id: string) {
+    return this.svc.chiTiet(id);
+  }
+
+  @Post()
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
+  tao(@CurrentUser() me: AuthUser, @Body() dto: TaoDto, @UploadedFile() file?: Express.Multer.File) {
+    if (file && !file.mimetype.startsWith('image/')) throw new BadRequestException('Chỉ gửi kèm được ảnh');
+    return this.svc.tao(me, dto, file);
+  }
+}

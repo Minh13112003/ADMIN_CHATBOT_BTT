@@ -292,3 +292,44 @@ button:not(:disabled):active { transform: translateY(1px) scale(0.985); }
 button:disabled { cursor: not-allowed; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 :root[data-reduce-motion='true'] button:not(:disabled):active { transform: none; }
+
+/*
+ * Bộ nút chung (2026-11-30, theo TasteSkill `system.css`: ".btn--primary / .btn--secondary", kiểu "solid"):
+ * - Một cặp nút cho cả trang: nút chính nền đặc màu thương hiệu (mỗi màn hình chỉ 1 việc chính), nút phụ nền trang + viền 1px.
+ * - Cao 44px (nhỏ 36px), góc 8px, chữ 14px đậm 500, đệm ngang 16px. Không bóng, không gradient, không bo tròn kiểu viên thuốc.
+ * - Rê chuột: nút chính tối đi ~14% về màu chữ, nút phụ nền nhạt đi; bấm: lún 1px.
+ * Đặt trong @layer components để các lớp Tailwind (w-full, hidden sm:inline-flex...) vẫn ghi đè được.
+ */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: 0;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+  .btn:disabled, .btn[aria-disabled='true'] { opacity: 0.5; }
+  .btn-primary { background: var(--color-brand-button); color: #fff; }
+  .btn-primary:not(:disabled):hover { background: color-mix(in oklab, var(--color-brand-button) 86%, var(--color-ink)); }
+  .btn-secondary { background: var(--color-surface); color: var(--color-ink); border-color: var(--color-field); }
+  .btn-secondary:not(:disabled):hover { background: color-mix(in oklab, var(--color-surface) 94%, var(--color-ink)); border-color: color-mix(in oklab, var(--color-ink) 35%, transparent); }
+  /* Việc nguy hiểm (xoá, huỷ đơn): cùng hình nút phụ, chữ đỏ. */
+  .btn-danger { background: var(--color-surface); color: var(--color-brand-text); border-color: var(--color-field); }
+  .btn-danger:not(:disabled):hover { background: var(--color-brand-faint); border-color: var(--color-alert-line); }
+  /* Nút chỉ có biểu tượng / nút trong thanh công cụ: không viền, nền hiện khi rê. */
+  .btn-ghost { background: transparent; color: var(--color-body); }
+  .btn-ghost:not(:disabled):hover { background: var(--color-fill); color: var(--color-ink); }
+  .btn-sm { min-height: 2.25rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+  .btn-icon { width: 2.75rem; padding: 0; }
+  .btn-icon.btn-sm { width: 2.25rem; }
+}

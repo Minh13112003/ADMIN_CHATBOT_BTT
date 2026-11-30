@@ -124,7 +124,7 @@ function RuleLibrary() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">Quy tắc trả lời tự động</h2>
         <button
-          className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-medium border-brand-button bg-brand-button text-white hover:bg-brand-dark"
+          className="btn btn-primary"
           onClick={() => open("new")}
         >
           + Thêm quy tắc

@@ -632,10 +632,16 @@ export class ConversationsService {
       return false;
     });
     thongKeDoi();
-    for (const f of files) if (f.attachmentPath) await this.tep.xoaTep(f.attachmentPath);
+    for (const f of files) if (f.attachmentPath && !(await this.tepConDung(f.attachmentPath))) await this.tep.xoaTep(f.attachmentPath);
     this.log.warn(`${user.fullName} (${user.id}) xoá hội thoại ${id} của khách "${c.customer.name}"${xoaKhach ? ', đã xoá luôn khách' : ''}, ${files.length} file`);
     this.realtime.emit('conversation:update', { id });
     return { ok: true, deleted: id, customerDeleted: xoaKhach, name: c.customer.name };
+  }
+
+  /** File còn được tin khác hoặc lần gửi quảng cáo dùng không (ảnh quảng cáo dùng chung một file cho nhiều tin). */
+  async tepConDung(path: string): Promise<boolean> {
+    const [tin, gui] = await Promise.all([this.prisma.message.count({ where: { attachmentPath: path } }), this.prisma.broadcast.count({ where: { imagePath: path } })]);
+    return tin + gui > 0;
   }
 
   /** Sale xin được số của khách thì nhập ở đây. Số đã thuộc khách khác thì từ chối (không tự gộp hai khách). */

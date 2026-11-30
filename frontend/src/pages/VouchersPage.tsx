@@ -164,7 +164,7 @@ export default function VouchersPage() {
           footer={
             <>
               <span className="flex-1" />
-              <button type="button" onClick={() => setXoa(null)} className="min-h-11 rounded-lg border border-field bg-surface px-4 text-sm font-semibold hover:bg-fill">Huỷ</button>
+              <button type="button" onClick={() => setXoa(null)} className="btn btn-secondary">Huỷ</button>
               <button
                 type="button"
                 disabled={dangXoa}
@@ -181,7 +181,7 @@ export default function VouchersPage() {
                     setDangXoa(false);
                   }
                 }}
-                className="min-h-11 rounded-lg bg-brand-button px-4 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
+                className="btn btn-primary"
               >
                 {dangXoa ? 'Đang xoá...' : 'Xoá vĩnh viễn'}
               </button>
@@ -269,7 +269,7 @@ function VoucherDrawer({ voucher, onClose, onDone }: { voucher: Voucher | null; 
       footer={
         <>
           <span className="flex-1" />
-          <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-field bg-surface px-4 text-sm font-semibold hover:bg-fill">Huỷ</button>
+          <button type="button" onClick={onClose} className="btn btn-secondary">Huỷ</button>
           <button type="button" disabled={dang} onClick={() => void luu()} className={`${primaryClass} inline-flex items-center gap-2`}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="m5 12 5 5L20 7" /></svg>
             {dang ? 'Đang lưu...' : 'Lưu voucher'}

@@ -173,6 +173,11 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
     case 'PATCH /stickers/:id/zalo':
     case 'PATCH /stickers/:id/hide':
       return { group: 'SETTINGS', action: 'sticker.update', summary: p.endsWith('/hide') ? 'Ẩn / hiện một sticker' : p.endsWith('/zalo') ? 'Gắn mã sticker Zalo' : 'Chuyển sticker sang bộ khác', targetId: cid };
+    // Quảng cáo
+    case 'POST /broadcasts': {
+      const so = Array.isArray(b.conversationIds) ? b.conversationIds.length : (() => { try { return (JSON.parse(String(b.conversationIds)) as unknown[]).length; } catch { return 0; } })();
+      return { group: 'MESSAGE', action: 'broadcast.send', summary: `Gửi quảng cáo đồng loạt cho ${so} khách: "${chu(b.text)}"`, targetId: String(truong(kq, 'id') ?? '') };
+    }
     // Khôi phục
     case 'POST /trash/conversations/:id/restore':
       return conv('RESTORE', 'trash.restore_conversation', `Khôi phục hội thoại${voi}`);

@@ -112,7 +112,8 @@ export class TrashService {
     const m = await this.prisma.message.findUnique({ where: { id }, select: { isAvailable: true, conversationId: true, attachmentPath: true, conversation: { select: { isAvailable: true, customer: { select: { name: true } } } } } });
     if (!m || m.isAvailable) throw new NotFoundException('Chỉ xoá hẳn được tin đang ở tab Khôi phục');
     await this.prisma.message.delete({ where: { id } });
-    if (m.attachmentPath) await this.tep.xoaTep(m.attachmentPath);
+    // Ảnh quảng cáo đồng loạt dùng chung một file cho nhiều tin: chỉ xoá file khi không còn tin hay lần gửi nào dùng.
+    if (m.attachmentPath && !(await this.convs.tepConDung(m.attachmentPath))) await this.tep.xoaTep(m.attachmentPath);
     this.log.warn(`${user.fullName} (${user.id}) xoá hẳn tin ${id} của hội thoại ${m.conversationId}`);
     return { ok: true, name: m.conversation.customer.name };
   }

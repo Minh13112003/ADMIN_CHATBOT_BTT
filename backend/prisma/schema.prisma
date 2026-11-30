@@ -120,6 +120,7 @@ model User {
   appAccountsCreated AppAccount[]
   reactions          MessageReaction[]
   activities         ActivityLog[]
+  broadcasts         Broadcast[]
 
   @@index([departmentId])
   @@map("users")
@@ -625,4 +626,48 @@ model DealGuest {
 
   @@index([dealId])
   @@map("deal_guests")
+}
+
+/// Gửi quảng cáo đồng loạt (2026-11-30): một nội dung (chữ + tối đa 1 ảnh) gửi cho nhiều khách đã chọn.
+/// Web/App: thành tin nhân viên trong khung chat của khách. Zalo: "tin truyền thông" (đúng quy định Zalo, trong hạn mức gói OA).
+/// Facebook: chỉ khách nhắn trong 24 giờ gần đây (quy định Meta). Mọi người (sale, admin) đều gửi được.
+model Broadcast {
+  id            String    @id @default(uuid())
+  createdById   String?
+  createdByName String
+  text          String
+  imagePath     String? // Ảnh lưu một lần, các tin gửi đi dùng chung đường dẫn này
+  imageType     String?
+  imageName     String?
+  imageSize     Int?
+  status        String    @default("RUNNING") // RUNNING, DONE
+  total         Int
+  sent          Int       @default(0)
+  failed        Int       @default(0)
+  createdAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  createdBy  User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  recipients BroadcastRecipient[]
+
+  @@index([createdAt])
+  @@map("broadcasts")
+}
+
+/// Từng khách nhận của một lần gửi. Không khoá ngoại tới hội thoại: xoá hẳn hội thoại vẫn giữ được lịch sử gửi.
+model BroadcastRecipient {
+  id             String    @id @default(uuid())
+  broadcastId    String
+  conversationId String
+  customerName   String
+  channel        Channel
+  status         String    @default("PENDING") // PENDING, SENT, FAILED
+  error          String?
+  messageId      String?
+  sentAt         DateTime?
+
+  broadcast Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+
+  @@index([broadcastId])
+  @@map("broadcast_recipients")
 }

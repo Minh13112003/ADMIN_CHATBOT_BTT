@@ -340,6 +340,26 @@ export class ZaloService {
     await this.goiApi(`${OPENAPI}/v3.0/oa/message/cs`, { method: 'POST', body: { recipient: { user_id: zaloUserId }, message: { text } } });
   }
 
+  /** Tải ảnh lên Zalo một lần để dùng cho nhiều tin (gửi đồng loạt). Zalo nhận ảnh JPG/PNG tối đa 1 MB. */
+  async taiAnhLen(data: Buffer, ten: string, mime: string): Promise<string> {
+    return this.taiLenZalo('image', data, ten, mime);
+  }
+
+  /**
+   * Tin truyền thông cá nhân (2026-11-30, gửi quảng cáo đồng loạt): Zalo chỉ cho gửi quảng cáo bằng loại tin này, trong hạn mức gói OA,
+   * cho người đã quan tâm OA. Cấu trúc theo SDK bên thứ ba (template `promotion`: ảnh banner, tiêu đề, nội dung), chưa kiểm chứng khi chạy thật.
+   */
+  async guiTruyenThong(zaloUserId: string, tin: { tieuDe: string; noiDung: string; anhId?: string | null }) {
+    const elements: Record<string, unknown>[] = [];
+    if (tin.anhId) elements.push({ type: 'banner', attachment_id: tin.anhId });
+    elements.push({ type: 'header', content: tin.tieuDe });
+    if (tin.noiDung) elements.push({ type: 'text', align: 'left', content: tin.noiDung });
+    await this.goiApi(`${OPENAPI}/v3.0/oa/message/promotion`, {
+      method: 'POST',
+      body: { recipient: { user_id: zaloUserId }, message: { attachment: { type: 'template', payload: { template_type: 'promotion', language: 'VI', elements } } } },
+    });
+  }
+
   /**
    * OA thả biểu cảm vào một tin (2026-11-26). Theo diễn đàn Zalo for Developers: gửi `sender_action` qua API tin tư vấn,
    * `react_icon` là mã cảm xúc Zalo, `react_message_id` là msg_id của tin. Chưa kiểm chứng khi chạy thật.

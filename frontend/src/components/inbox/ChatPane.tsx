@@ -100,7 +100,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
               <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </button>
           )}
-          <button type="button" className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-brand-button px-3.5 text-sm font-medium text-white hover:bg-brand-dark sm:inline-flex" onClick={() => setCloseNew(true)}>
+          <button type="button" className="btn btn-primary hidden sm:inline-flex" onClick={() => setCloseNew(true)}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
             Chốt tour
           </button>
@@ -123,7 +123,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
 
         {conv.channel === 'ZALO' && <KhungZalo lan={conv.lastCustomerMessageAt ?? null} />}
         {conv.channel === 'FACEBOOK' && <KhungZalo fb lan={conv.lastCustomerMessageAt ?? null} />}
-        {(choNhanVien || donCho) && <div className="flex min-h-12 items-center gap-2 border-b border-amber-line bg-auto-soft px-3 py-1.5 text-sm text-amber-ink"><strong className="shrink-0">Cần làm:</strong><span className="min-w-0 flex-1 truncate">{donCho ? `Gọi khách xác nhận đơn ${donCho.tourName} (${trieu(donCho.amount)})` : conv.assignee ? `Khách chờ nhân viên ${conv.assignee.fullName}` : 'Khách đang chờ nhân viên'}</span>{conv.customer.phone && <a className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" href={`tel:${conv.customer.phone}`}>Gọi khách</a>}{donCho && <button type="button" className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-medium border-brand-button bg-brand-button text-white hover:bg-brand-dark" onClick={() => setXacNhan(donCho)}>Xác nhận đơn</button>}</div>}
+        {(choNhanVien || donCho) && <div className="flex min-h-12 items-center gap-2 border-b border-amber-line bg-auto-soft px-3 py-1.5 text-sm text-amber-ink"><strong className="shrink-0">Cần làm:</strong><span className="min-w-0 flex-1 truncate">{donCho ? `Gọi khách xác nhận đơn ${donCho.tourName} (${trieu(donCho.amount)})` : conv.assignee ? `Khách chờ nhân viên ${conv.assignee.fullName}` : 'Khách đang chờ nhân viên'}</span>{conv.customer.phone && <a className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" href={`tel:${conv.customer.phone}`}>Gọi khách</a>}{donCho && <button type="button" className="btn btn-primary" onClick={() => setXacNhan(donCho)}>Xác nhận đơn</button>}</div>}
 
         {timTin && <TimTinTrongChat id={id} onClose={() => setTimTin(false)} />}
         <MessageList id={id} kenh={conv.channel} seenAt={conv.customerSeenAt} onReply={setReplyTo} onPin={chiXem ? undefined : setGhimTin} focusId={focusId} meId={chiXem ? undefined : me?.id} />
@@ -703,7 +703,7 @@ function Composer({
           onClick={() => chonTep.current?.click()}
           aria-label={conv.channel === 'ZALO' ? 'Đính kèm ảnh JPG/PNG (tối đa 1 MB) hoặc PDF (tối đa 5 MB) gửi qua Zalo' : 'Đính kèm ảnh hoặc PDF'}
           title={conv.channel === 'ZALO' ? 'Zalo: ảnh JPG/PNG tối đa 1 MB, PDF tối đa 5 MB' : undefined}
-          className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-field bg-surface hover:bg-fill"
+          className="btn btn-secondary btn-icon shrink-0"
         >
           <svg
             aria-hidden="true"
