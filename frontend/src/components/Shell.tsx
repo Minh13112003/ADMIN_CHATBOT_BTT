@@ -7,7 +7,7 @@ import { useRealtime, type Ping } from '@/lib/realtime';
 import type { Channel, ConversationList, Me } from '@/lib/types';
 import { AnhNhanVien } from './AnhNhanVien';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
-import { SideMascot, SnowFall } from './Seasonal';
+import { HeaderWalker, SideMascot, SnowFall } from './Seasonal';
 import { Dialog, Switch } from './ui';
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -228,6 +228,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="workspace-header min-h-16 relative z-20 flex items-center gap-2 border-b border-line bg-surface px-4 py-2 md:px-6">
+          <HeaderWalker />
           <div className="min-w-0 flex-1">
             <div className="text-base font-semibold md:text-xl">{NAV.find((n) => pathname.startsWith(n.href))?.label ?? 'BenThanh Tourist'}</div>
             {!connected && <p className="text-xs text-brand-text">Mất kết nối tức thời, tin mới có thể đến chậm</p>}

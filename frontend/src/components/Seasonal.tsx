@@ -133,3 +133,19 @@ export function SideMascot() {
     </div>
   );
 }
+
+/**
+ * Chim cánh cụt đi dạo dọc mép dưới thanh tiêu đề (Mùa đông), như bản thử đã duyệt. Thanh tiêu đề luôn hiện nên ai cũng thấy,
+ * kể cả màn hình thấp hoặc thanh bên thu gọn. Chỉ trên laptop / máy tính (chủ dự án chốt 2026-12-01: điện thoại không cần). Không bắt chuột; tắt khi Giảm chuyển động.
+ */
+export function HeaderWalker() {
+  const t = useThemeSettings();
+  if (t.season !== 'winter' || giamChuyenDong(t)) return null;
+  return (
+    <div aria-hidden="true" className="walker-lane pointer-events-none absolute inset-x-0 -bottom-[15px] z-30 hidden h-[40px] overflow-hidden md:block">
+      <div className="walker">
+        <Penguin className="h-[40px] w-[35px]" />
+      </div>
+    </div>
+  );
+}

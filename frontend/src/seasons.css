@@ -194,6 +194,16 @@
 @keyframes btt-lac { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 :root[data-reduce-motion='true'] .mascot svg { animation: none; }
 
+/* Chim cánh cụt đi dạo dọc mép dưới thanh tiêu đề: đi hết chiều ngang trong 28 giây, nghỉ một quãng rồi đi lại; lắc lư khi bước. */
+.walker-lane { container-type: inline-size; }
+.walker { position: absolute; bottom: 0; left: 0; animation: btt-dibo 40s linear infinite; }
+.walker svg { animation: btt-lach 0.5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes btt-dibo {
+  0% { transform: translateX(-40px); }
+  70%, 100% { transform: translateX(calc(100cqw + 40px)); }
+}
+@keyframes btt-lach { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
 @property --btn-a {
   syntax: '<angle>';
   initial-value: 0deg;
