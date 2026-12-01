@@ -20,14 +20,21 @@ function giamChuyenDong(t: ThemeSettings) {
   return t.reduceMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** Lá phong (khung 24x24, tâm 12,12) vẽ bằng canvas cho hiệu ứng lá rơi Mùa thu. */
+const LA_PHONG = 'M12 2 L13.5 6.5 L17 5 L16 9 L21 9 L18 12 L20 15 L15 14.5 L14 19 L12.6 16 L12.6 22 L11.4 22 L11.4 16 L10 19 L9 14.5 L4 15 L6 12 L3 9 L8 9 L7 5 L10.5 6.5 Z';
+/** Lá thường (hình thoi bầu, khung 24x24). */
+const LA_THUONG = 'M12 2 C18 7 18 16 12 22 C6 16 6 7 12 2 Z';
+const MAU_LA = ['#d9822b', '#c2541a', '#e8a33a', '#a8431a', '#b8862f', '#d8642a'];
+
 /**
- * Tuyết rơi phủ cả trang (Mùa đông). Nhẹ máy: vẽ 1x (không theo độ nét màn hình), 30 khung/giây,
- * tối đa 90 bông, không đổ bóng; dừng khi tab ẩn. Không bắt chuột nên không cản bấm.
- * Tắt được ở Cài đặt hiển thị → "Hiệu ứng tuyết rơi", tự tắt khi bật "Giảm chuyển động".
+ * Hiệu ứng rơi phủ cả trang: tuyết (Mùa đông) hoặc lá (Mùa thu). Nhẹ máy: vẽ 1x (không theo độ nét màn hình), 30 khung/giây,
+ * tối đa 90 bông tuyết / 40 chiếc lá, không đổ bóng; dừng khi tab ẩn. Không bắt chuột nên không cản bấm.
+ * Tắt được ở Cài đặt hiển thị (công tắc hiệu ứng rơi), tự tắt khi bật "Giảm chuyển động".
  */
-export function SnowFall() {
+export function SeasonFall() {
   const t = useThemeSettings();
-  const bat = t.season === 'winter' && t.snow && !giamChuyenDong(t);
+  const loai = t.season === 'winter' ? 'tuyet' : t.season === 'autumn' ? 'la' : null;
+  const bat = !!loai && t.snow && !giamChuyenDong(t);
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -37,26 +44,45 @@ export function SnowFall() {
     if (!ctx) return;
     let w = 0;
     let h = 0;
-    type Bong = { x: number; y: number; r: number; vy: number; pha: number; lac: number; a: number };
-    const tao = (dau: boolean): Bong => ({ x: Math.random() * w, y: dau ? Math.random() * h : -10, r: 0.8 + Math.random() * 2.4, vy: 0.35 + Math.random() * 0.8, pha: Math.random() * 6.28, lac: 0.3 + Math.random() * 0.8, a: 0.5 + Math.random() * 0.45 });
-    let bong: Bong[] = [];
+    type Hat = { x: number; y: number; r: number; vy: number; vx: number; pha: number; lac: number; a: number; goc: number; xoay: number; mau: string; phong: boolean };
+    const tao = (dau: boolean): Hat =>
+      loai === 'la'
+        ? { x: Math.random() * w - (dau ? 0 : w * 0.3), y: dau ? Math.random() * h : -20, r: 7 + Math.random() * 6, vy: 0.6 + Math.random() * 0.7, vx: 0.25 + Math.random() * 0.45, pha: Math.random() * 6.28, lac: 0.6 + Math.random() * 0.8, a: 0.75 + Math.random() * 0.2, goc: Math.random() * 6.28, xoay: (Math.random() - 0.5) * 0.06, mau: MAU_LA[Math.floor(Math.random() * MAU_LA.length)], phong: Math.random() < 0.6 }
+        : { x: Math.random() * w, y: dau ? Math.random() * h : -10, r: 0.8 + Math.random() * 2.4, vy: 0.35 + Math.random() * 0.8, vx: 0, pha: Math.random() * 6.28, lac: 0.3 + Math.random() * 0.8, a: 0.5 + Math.random() * 0.45, goc: 0, xoay: 0, mau: '', phong: false };
+    let hat: Hat[] = [];
     const doiCo = () => {
       w = window.innerWidth;
       h = window.innerHeight;
       cv.width = w;
       cv.height = h;
-      const can = Math.round(Math.min(90, w / 16));
-      if (bong.length !== can) bong = Array.from({ length: can }, () => tao(true));
+      const can = loai === 'la' ? Math.round(Math.min(40, w / 36)) : Math.round(Math.min(90, w / 16));
+      if (hat.length !== can) hat = Array.from({ length: can }, () => tao(true));
     };
     doiCo();
     const toi = document.documentElement.dataset.theme === 'dark';
+    const phong = new Path2D(LA_PHONG);
+    const thuong = new Path2D(LA_THUONG);
     const ve = () => {
       ctx.clearRect(0, 0, w, h);
-      for (const b of bong) {
+      for (const b of hat) {
         b.y += b.vy;
-        b.pha += 0.012;
-        b.x += Math.sin(b.pha) * b.lac * 0.4;
-        if (b.y > h + 6) Object.assign(b, tao(false));
+        b.pha += loai === 'la' ? 0.03 : 0.012;
+        b.x += b.vx + Math.sin(b.pha) * b.lac * 0.4;
+        if (b.y > h + 20 || b.x > w + 30) Object.assign(b, tao(false));
+        if (loai === 'la') {
+          // Lá rơi chéo, xoay và lật nhẹ (co chiều ngang theo sin) cho giống lá thật.
+          b.goc += b.xoay;
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.goc);
+          ctx.scale((b.r / 12) * Math.max(0.25, Math.abs(Math.cos(b.pha))), b.r / 12);
+          ctx.translate(-12, -12);
+          ctx.globalAlpha = b.a;
+          ctx.fillStyle = b.mau;
+          ctx.fill(b.phong ? phong : thuong);
+          ctx.restore();
+          continue;
+        }
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r, 0, 6.283);
         // Nền sáng xanh băng: bông tuyết trắng có viền xanh rất nhạt để vẫn thấy được.
@@ -68,6 +94,7 @@ export function SnowFall() {
           ctx.stroke();
         }
       }
+      ctx.globalAlpha = 1;
     };
     let raf = 0;
     let truoc = 0;
@@ -85,13 +112,13 @@ export function SnowFall() {
       window.removeEventListener('resize', doiCo);
       ctx.clearRect(0, 0, w, h);
     };
-  }, [bat, t.mode]);
+  }, [bat, loai, t.mode]);
 
   if (!bat) return null;
   return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[35] h-full w-full" />;
 }
 
-/** Chim cánh cụt BenThanh: đội mũ len xanh, quàng khăn đỏ thương hiệu. */
+/** Chim cánh cụt BenThanh (Mùa đông): đội mũ len xanh, quàng khăn đỏ thương hiệu. */
 export function Penguin({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 80 92" className={className} role="img" aria-label="Chim cánh cụt đội mũ len, quàng khăn đỏ">
@@ -120,28 +147,69 @@ export function Penguin({ className }: { className?: string }) {
   );
 }
 
-/** Chim cánh cụt + câu chúc ở chân thanh bên, chỉ hiện ở Mùa đông khi thanh bên đang mở rộng và màn hình đủ cao. */
+/** Sóc BenThanh (Mùa thu): đuôi xù cuộn, quàng khăn đỏ thương hiệu, ôm hạt dẻ. Quay mặt sang phải (hướng đi dạo). */
+export function Squirrel({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 80 92" className={className} role="img" aria-label="Chú sóc quàng khăn đỏ, ôm hạt dẻ">
+      <ellipse cx="44" cy="88" rx="22" ry="3.5" fill="#3a2214" opacity=".2" />
+      {/* Đuôi xù cuộn sau lưng */}
+      <path d="M38 80C14 82 2 60 8 40C13 23 30 15 40 24C47 31 44 44 35 45C28 46 26 38 31 36" fill="none" stroke="#b85a1c" strokeWidth="15" strokeLinecap="round" />
+      <path d="M38 80C14 82 2 60 8 40C13 23 30 15 40 24" fill="none" stroke="#e08a3c" strokeWidth="7" strokeLinecap="round" opacity=".7" />
+      {/* Thân, bụng */}
+      <ellipse cx="48" cy="64" rx="15" ry="19" fill="#d9782e" />
+      <ellipse cx="52" cy="68" rx="8.5" ry="12.5" fill="#f6dcb8" />
+      {/* Đầu, tai */}
+      <path d="M48 27 L49 14 L57 25Z" fill="#b85a1c" />
+      <path d="M50 24 L51 18 L55 24Z" fill="#f2b894" />
+      <circle cx="55" cy="38" r="14" fill="#d9782e" />
+      <ellipse cx="64" cy="42" rx="7.5" ry="5.8" fill="#f6dcb8" />
+      <circle cx="70.5" cy="40.5" r="2.1" fill="#3a2214" />
+      <circle cx="59" cy="35" r="2.7" fill="#2a1a10" />
+      <circle cx="60" cy="34" r=".9" fill="#fff" />
+      <circle cx="60" cy="45" r="2.5" fill="#ffb3a0" opacity=".75" />
+      {/* Khăn đỏ BenThanh */}
+      <path d="M42 49C48 54 60 54 65 48L66 54C60 60 47 60 41 55Z" fill="#d0021b" />
+      <path d="M44 55l-4 12 5 1 3-11z" fill="#b30118" />
+      {/* Hạt dẻ ôm trước ngực */}
+      <ellipse cx="66" cy="63" rx="4.3" ry="5.2" fill="#c98a3e" />
+      <path d="M61 60.5C61 57 71 57 71 60.5C71 62 61 62 61 60.5Z" fill="#7a4a22" />
+      <ellipse cx="62" cy="64" rx="3.2" ry="2.6" fill="#b85a1c" />
+      {/* Chân */}
+      <ellipse cx="42" cy="84" rx="6.5" ry="3" fill="#b85a1c" />
+      <ellipse cx="56" cy="84" rx="6.5" ry="3" fill="#b85a1c" />
+    </svg>
+  );
+}
+
+const MASCOT = {
+  winter: { Hinh: Penguin, chu: 'Mùa đông ấm áp, chốt thật nhiều tour nha cả nhà!' },
+  autumn: { Hinh: Squirrel, chu: 'Mùa thu dịu dàng, chốt tour rộn ràng nha cả nhà!' },
+} as const;
+
+/** Linh vật + câu chúc ở chân thanh bên theo mùa, chỉ hiện khi thanh bên đang mở rộng và màn hình đủ cao. */
 export function SideMascot() {
   const t = useThemeSettings();
-  if (t.season !== 'winter') return null;
+  if (t.season !== 'winter' && t.season !== 'autumn') return null;
+  const { Hinh, chu } = MASCOT[t.season];
   return (
     <div className="mascot flex flex-col items-center gap-0.5 px-3 pb-1 pt-2 [@media(max-height:780px)]:hidden">
-      <p className="relative rounded-xl bg-white px-2.5 py-2 text-center text-[0.72rem] leading-snug text-[#0e2742] shadow-[0_4px_14px_rgb(0_0_0/0.18)] after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-white">
-        Mùa đông ấm áp, chốt thật nhiều tour nha cả nhà!
+      <p className="relative rounded-xl bg-white px-2.5 py-2 text-center text-[0.72rem] leading-snug text-[#2e1a0e] shadow-[0_4px_14px_rgb(0_0_0/0.18)] after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-white">
+        {chu}
       </p>
-      <Penguin className="h-[60px] w-[52px]" />
+      <Hinh className="h-[60px] w-[52px]" />
     </div>
   );
 }
 
 /**
- * Bờ tuyết dưới đáy màn hình + chim cánh cụt đi dạo trên đó (Mùa đông), giống bản thử đã duyệt (chủ dự án chốt 2026-12-01).
- * Chỉ trên laptop / máy tính (điện thoại không cần). Bờ tuyết mỏng để không che ô nhập tin; không bắt chuột nên vẫn bấm xuyên qua được.
+ * Bờ tuyết (Mùa đông) hoặc đống lá (Mùa thu) dưới đáy màn hình + linh vật đi dạo trên đó, giống bản thử đã duyệt.
+ * Chỉ trên laptop / máy tính (điện thoại không cần). Dải dưới mỏng để không che ô nhập tin; không bắt chuột nên vẫn bấm xuyên qua được.
  * Tắt khi Giảm chuyển động.
  */
 export function BottomWalker() {
   const t = useThemeSettings();
-  if (t.season !== 'winter' || giamChuyenDong(t)) return null;
+  if ((t.season !== 'winter' && t.season !== 'autumn') || giamChuyenDong(t)) return null;
+  const thu = t.season === 'autumn';
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-[36] hidden h-[48px] md:block">
       <svg className="bo-tuyet absolute inset-x-0 bottom-0 h-[14px] w-full" viewBox="0 0 1200 34" preserveAspectRatio="none">
@@ -149,8 +217,8 @@ export function BottomWalker() {
         <path d="M0 28 C120 18 220 34 340 24 S560 16 680 26 900 34 1020 24 1160 18 1200 24 V34 H0Z" className="bo-tuyet-2" />
       </svg>
       <div className="walker-lane absolute inset-x-0 bottom-[6px] h-[42px] overflow-hidden">
-        <div className="walker">
-          <Penguin className="h-[40px] w-[35px]" />
+        <div className={`walker ${thu ? 'walker-soc' : ''}`}>
+          {thu ? <Squirrel className="h-[40px] w-[35px]" /> : <Penguin className="h-[40px] w-[35px]" />}
         </div>
       </div>
     </div>

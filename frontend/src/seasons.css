@@ -211,6 +211,149 @@
 }
 @keyframes btt-lach { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 
+/* ===== Mùa thu (2026-12-01): nền vàng kem, nút cam đất, thanh bên nâu hạt dẻ, lá phong rơi, sóc đi dạo ===== */
+:root[data-season='autumn'] {
+  --btn-2: #e8902c;
+  --btn-3: #f2c14e;
+  --btn-glow: rgb(214 104 40 / 0.45);
+  --btn-deep: #7a3410;
+  --btn-neon: #f2a93b;
+}
+:root[data-season='autumn'][data-theme='light'] {
+  --color-brand: #c2541a;
+  --color-brand-button: #c2541a;
+  --color-brand-text: #9a3f0f;
+  --color-brand-dark: #8a3a10;
+  --color-brand-soft: #f8dcc4;
+  --color-brand-faint: #fcebdc;
+  --color-ink: #2e1a0e;
+  --color-surface: #fff8ee;
+  --color-strong: #3b1d0e;
+  --color-body: #5a3a22;
+  --color-muted: #75563b;
+  --color-line: #e8d3b4;
+  --color-line-soft: #f0e0c8;
+  --color-field: #d9bb93;
+  --color-page: #f6ead6;
+  --color-fill: #f6e8d2;
+  --color-neutral-soft: #efe1cc;
+  --color-neutral-ink: #5a3a22;
+  /* Màu "gấp" Mùa thu: mận chín (đỏ dễ lẫn với cam đất của nút và hàng đang chọn). */
+  --color-status-contact: #a3195b;
+  --color-alert-ink: #7d1145;
+  --color-alert-line: #efc0d4;
+  --btn-neon-ink: #8a4a06;
+  --color-row-on: #f5cfae;
+  --color-row-on-line: #d98a50;
+  --btn-a-bg: linear-gradient(180deg, #e0742e 0%, #b94a14 100%);
+  --btn-a-bg-hover: linear-gradient(180deg, #e98140 0%, #a9420f 100%);
+  --btn-a-shadow: 0 0 0 1px rgb(150 60 15 / 0.45), 0 6px 18px -6px rgb(190 80 20 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  --btn-a-shadow-hover: 0 0 0 1px rgb(214 104 40 / 0.8), 0 0 18px rgb(232 144 44 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.4);
+  --btn-sec-ink: #9a3f0f;
+  --btn-sec-line: color-mix(in srgb, #c2541a 45%, #fff8ee);
+  --seg-on-bg: #f8dcc4;
+  --seg-on-ink: #9a3f0f;
+  --seg-on-line: #c2541a;
+  --seg-on-shadow: 0 0 10px rgb(214 104 40 / 0.35);
+}
+:root[data-season='autumn'][data-theme='dark'] {
+  --color-brand: #f0904a;
+  --color-brand-button: #c8561a;
+  --color-brand-text: #ffb27a;
+  --color-brand-dark: #8a3a10;
+  --color-brand-soft: #43281a;
+  --color-brand-faint: #2e1f15;
+  --color-surface: #211912;
+  --color-ink: #f6ebdd;
+  --color-strong: #4a3424;
+  --color-on-strong: #ffffff;
+  --color-body: #d9c4ab;
+  --color-muted: #b29a80;
+  --color-line: #3d2e21;
+  --color-line-soft: #30241a;
+  --color-field: #57412d;
+  --color-page: #17110c;
+  --color-fill: #2c2118;
+  --color-neutral-soft: #34271c;
+  --color-neutral-ink: #eadccb;
+  --color-status-contact: #c93a7a;
+  --color-alert-ink: #f6b3cf;
+  --color-alert-line: #5c2440;
+  --btn-neon-ink: #ffc46b;
+  --color-row-on: #4d2e1c;
+  --color-row-on-line: #b0602e;
+  --btn-a-bg: linear-gradient(180deg, #d8692a 0%, #a9440f 100%);
+  --btn-a-bg-hover: linear-gradient(180deg, #e2783a 0%, #b54b12 100%);
+  --btn-a-shadow: 0 0 0 1px rgb(240 144 74 / 0.4), 0 6px 18px -6px rgb(200 86 26 / 0.8);
+  --btn-a-shadow-hover: 0 0 0 1px rgb(240 144 74 / 0.8), 0 0 18px rgb(240 144 74 / 0.45);
+  --btn-sec-ink: #ffb27a;
+  --btn-sec-line: #6b4527;
+  --seg-on-bg: #43281a;
+  --seg-on-ink: #ffffff;
+  --seg-on-line: #f0904a;
+  --seg-on-shadow: 0 0 10px rgb(240 144 74 / 0.35);
+}
+:root[data-season='autumn'][data-theme='light'] body { background: linear-gradient(180deg, #f8e6cc 0%, #fbf1e3 60%, #fdf8f0 100%); }
+:root[data-season='autumn'] .conv-lh {
+  --color-brand: #a3195b;
+  --color-brand-button: #a3195b;
+  --color-brand-text: #7d1145;
+  --color-brand-faint: #fbe9f1;
+}
+:root[data-season='autumn'][data-theme='dark'] .conv-lh {
+  --color-brand: #e0699a;
+  --color-brand-button: #c93a7a;
+  --color-brand-text: #f6b3cf;
+  --color-brand-faint: #2e1822;
+}
+/* Thanh bên nâu hạt dẻ */
+:root[data-season='autumn'] .app-side {
+  background: linear-gradient(180deg, #3b1d0e 0%, #5a2a12 100%);
+  border-right-color: transparent;
+  color: #f3dcc4;
+  --color-surface: transparent;
+  --color-ink: #ffffff;
+  --color-body: #f3dcc4;
+  --color-muted: #c9a07e;
+  --color-fill: rgb(255 190 120 / 0.12);
+  --color-brand-soft: rgb(255 170 90 / 0.2);
+  --color-brand-text: #ffffff;
+  --color-brand-button: #d8692a;
+  --color-line-soft: rgb(255 255 255 / 0.1);
+  --color-line: transparent;
+}
+:root[data-season='autumn'] .app-side a[aria-current='page'] {
+  box-shadow: inset 3px 0 0 #ffb45c, 0 0 16px rgb(255 180 92 / 0.18);
+  outline: 1px solid rgb(255 180 92 / 0.35);
+  outline-offset: -1px;
+}
+:root[data-season='autumn'] .app-side .logo-sang { display: none; }
+:root[data-season='autumn'] .app-side .logo-toi { display: block; }
+/* Dây lá treo dưới thanh tiêu đề */
+:root[data-season='autumn'] .workspace-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -19px;
+  height: 21px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 14'%3E%3Cpath d='M0 2 Q18 6 36 2 T72 2' fill='none' stroke='%237a4a22' stroke-width='1'/%3E%3Cpath d='M9 3 C13 6 13 10 9 13 C5 10 5 6 9 3Z' fill='%23d9822b'/%3E%3Cpath d='M27 3 C31 6 31 10 27 13 C23 10 23 6 27 3Z' fill='%23c2541a'/%3E%3Cpath d='M45 3 C49 6 49 10 45 13 C41 10 41 6 45 3Z' fill='%23e8a33a'/%3E%3Cpath d='M63 3 C67 6 67 10 63 13 C59 10 59 6 63 3Z' fill='%23a8431a'/%3E%3C/svg%3E") 0 0 / 108px 21px repeat-x;
+  filter: drop-shadow(0 1px 1px rgb(90 40 10 / 0.25));
+}
+/* Tin nhân viên: cam đất đổ dần */
+:root[data-season='autumn'] .tin-nv {
+  background: linear-gradient(160deg, #e0742e, #b04512);
+  box-shadow: 0 6px 16px -8px rgb(150 60 15 / 0.7);
+}
+/* Đống lá dưới đáy màn hình (BottomWalker dùng chung khung với bờ tuyết) */
+:root[data-season='autumn'] .bo-tuyet-1 { fill: #d9822b; }
+:root[data-season='autumn'] .bo-tuyet-2 { fill: #a8431a; }
+:root[data-season='autumn'] .bo-tuyet { filter: drop-shadow(0 -1px 2px rgb(120 50 10 / 0.25)); }
+/* Sóc nhảy lon ton thay vì lắc lư như chim cánh cụt */
+.walker-soc svg { animation: btt-nhay 0.42s ease-in-out infinite alternate; }
+@keyframes btt-nhay { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-4px) rotate(3deg); } }
+
 @property --btn-a {
   syntax: '<angle>';
   initial-value: 0deg;
@@ -230,7 +373,26 @@
   :root[data-season='winter'][data-theme='dark'] .btn-danger:not(:disabled):hover { background: #251d3d; border-color: #a78bfa; }
 
   /* Lớp tuyết đọng trên nút chính (mọi kiểu): mép trên lượn sóng, 2 giọt tuyết tan nhỏ xuống thân nút. */
-  :root[data-season='winter'] .btn-primary { position: relative; }
+  :root[data-season='winter'] .btn-primary, :root[data-season='autumn'] .btn-primary { position: relative; }
+  /* Mùa thu: chiếc lá phong nhỏ đậu ở góc trên bên trái nút chính (mọi kiểu nút). */
+  :root[data-season='autumn'] .btn-primary::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: -8px;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+    transform: rotate(-24deg);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 L13.5 6.5 L17 5 L16 9 L21 9 L18 12 L20 15 L15 14.5 L14 19 L12.6 16 L12.6 22 L11.4 22 L11.4 16 L10 19 L9 14.5 L4 15 L6 12 L3 9 L8 9 L7 5 L10.5 6.5 Z' fill='%23e8902c' stroke='%239a3f0f' stroke-width='.8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    filter: drop-shadow(0 1px 1px rgb(90 40 10 / 0.35));
+  }
+  :root[data-season='autumn'] .btn-primary.btn-sm::before { width: 15px; height: 15px; left: -5px; top: -7px; }
+  /* Nút xoá / huỷ ở mùa thu: mận chín. */
+  :root[data-season='autumn'][data-theme='light'] .btn-danger { color: #7d1145; border-color: #efc0d4; }
+  :root[data-season='autumn'][data-theme='light'] .btn-danger:not(:disabled):hover { background: #fbe9f1; border-color: #a3195b; }
+  :root[data-season='autumn'][data-theme='dark'] .btn-danger { color: #f6b3cf; border-color: #5c2440; }
+  :root[data-season='autumn'][data-theme='dark'] .btn-danger:not(:disabled):hover { background: #2e1822; border-color: #e0699a; }
   :root[data-season='winter'] .btn-primary::before {
     content: '';
     position: absolute;

@@ -6,7 +6,7 @@ import { fetcher, patch, post } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { playChime, readNotify, saveNotify } from '@/lib/notify';
 import { applyTheme, DEFAULT_THEME, readTheme, saveTheme, type Accent, type ButtonStyle, type Season, type ThemeSettings } from '@/lib/theme';
-import { Penguin } from '@/components/Seasonal';
+import { Penguin, Squirrel } from '@/components/Seasonal';
 
 const ACCENTS: { key: Accent; label: string; color: string }[] = [
   { key: 'red', label: 'Đỏ BenThanh', color: '#d0021b' },
@@ -18,7 +18,7 @@ const ACCENTS: { key: Accent; label: string; color: string }[] = [
 const SEASONS: { key: Season | 'autumn' | 'tet'; label: string; note: string; colors: string[]; ready: boolean }[] = [
   { key: 'default', label: 'Mặc định', note: 'Trắng kem, đỏ BenThanh', colors: ['#faf9f6', '#ffffff', '#d0021b'], ready: true },
   { key: 'winter', label: 'Mùa đông', note: 'Xanh băng, tuyết rơi, chim cánh cụt', colors: ['#d4e7fa', '#0b1f3b', '#1a7fe8'], ready: true },
-  { key: 'autumn', label: 'Mùa thu', note: 'Lá rụng, cam đất', colors: ['#fbf1e1', '#7a3e12', '#d9741e'], ready: false },
+  { key: 'autumn', label: 'Mùa thu', note: 'Lá phong rơi, cam đất, chú sóc', colors: ['#f6ead6', '#3b1d0e', '#c2541a'], ready: true },
   { key: 'tet', label: 'Tết', note: 'Hoa mai, hoa đào, đỏ vàng', colors: ['#fff4e0', '#8e0b16', '#e0a100'], ready: false },
 ];
 
@@ -103,24 +103,25 @@ export default function SettingsPage() {
                       {m.colors.map((c) => <span key={c} className="size-5 rounded-full border border-line" style={{ backgroundColor: c }} />)}
                     </span>
                     <span className="font-semibold">{m.label}{!m.ready && <span className="ml-1.5 rounded-md bg-fill px-1.5 py-0.5 text-[0.7rem] font-medium text-muted">Sắp có</span>}</span>
-                    <span className={`text-xs text-muted ${m.key === 'winter' ? 'pr-9' : ''}`}>{m.note}</span>
+                    <span className={`text-xs text-muted ${m.key === 'winter' || m.key === 'autumn' ? 'pr-9' : ''}`}>{m.note}</span>
                     {m.key === 'winter' && <Penguin className="pointer-events-none absolute -bottom-1 right-1 h-12 w-10 opacity-90" />}
+                    {m.key === 'autumn' && <Squirrel className="pointer-events-none absolute -bottom-1 right-1 h-12 w-10 opacity-90" />}
                   </button>
                 );
               })}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold">Hiệu ứng tuyết rơi</h3>
-                <p className="text-sm text-muted">{settings.season === 'winter' ? 'Tuyết rơi nhẹ trên cả trang, dùng rất ít bộ nhớ. Tắt nếu máy chậm hoặc thấy rối mắt.' : 'Chỉ có ở chủ đề Mùa đông.'}</p>
+                <h3 className="text-sm font-semibold">{settings.season === 'autumn' ? 'Hiệu ứng lá rơi' : 'Hiệu ứng tuyết rơi'}</h3>
+                <p className="text-sm text-muted">{settings.season === 'winter' ? 'Tuyết rơi nhẹ trên cả trang, dùng rất ít bộ nhớ. Tắt nếu máy chậm hoặc thấy rối mắt.' : settings.season === 'autumn' ? 'Lá phong rơi chéo nhẹ trên cả trang, dùng rất ít bộ nhớ. Tắt nếu máy chậm hoặc thấy rối mắt.' : 'Chỉ có ở chủ đề Mùa đông và Mùa thu.'}</p>
               </div>
-              <Switch label="Hiệu ứng tuyết rơi" checked={settings.snow} disabled={settings.season !== 'winter'} onChange={(snow) => change({ snow })} />
+              <Switch label={settings.season === 'autumn' ? 'Hiệu ứng lá rơi' : 'Hiệu ứng tuyết rơi'} checked={settings.snow} disabled={settings.season === 'default'} onChange={(snow) => change({ snow })} />
             </div>
           </div>
           <div id="settings-buttons" className="space-y-4">
             <div>
               <h2 className="font-semibold">Kiểu nút</h2>
-              <p className="text-sm text-muted">Chọn kiểu bạn thích. Màu nút tự theo chủ đề đang dùng (Mùa đông là xanh bông tuyết). Rê chuột lên thẻ để xem hiệu ứng.</p>
+              <p className="text-sm text-muted">Chọn kiểu bạn thích. Màu nút tự theo chủ đề đang dùng (Mùa đông xanh bông tuyết, Mùa thu cam đất). Rê chuột lên thẻ để xem hiệu ứng.</p>
             </div>
             <div role="group" aria-label="Kiểu nút" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {KIEU_NUT.map((k) => {
