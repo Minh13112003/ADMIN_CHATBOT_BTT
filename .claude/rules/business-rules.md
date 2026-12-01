@@ -64,6 +64,9 @@
 ## Lịch hẹn nhắc (chốt 2026-12-01)
 - Chỉ đặt hẹn trong hội thoại của từng khách (cột thông tin khách → "Hẹn nhắc lại"). Trang Lịch hẹn nhắc chỉ xem, dời, xong hẹn; không còn nút "Thêm lịch hẹn".
 
+## Trang Đơn đặt tour (chốt 2026-12-01)
+- Mỗi cột Chờ xác nhận / Đã chốt / Đã huỷ hiện **5 đơn mới nhất**, nút "Phóng to" xem toàn bộ đơn của cột. "Mở hội thoại" mở **tab mới**.
+
 ## Chia việc
 Không có phân công tay. Khi khách đòi gặp nhân viên: khách cũ về người phụ trách cũ nếu đang trực; không thì người đang giữ ít khách nhất (`CONTACT` + `PENDING`), hoà thì người lâu chưa được chia. Sau `CONTACT_ACCEPT_MINUTES` chưa ai trả lời khách (bot vẫn chạy) thì tự chuyển người khác. Khách có đơn chờ xác nhận mà chưa ai phụ trách cũng được chia. Sale tắt "Đang trực" thì không nhận khách mới.
 

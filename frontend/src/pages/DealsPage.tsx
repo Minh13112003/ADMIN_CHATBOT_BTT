@@ -1,8 +1,7 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { CloseDealDialog } from "@/components/inbox/CloseDealDialog";
-import { ErrorText, Segmented } from "@/components/ui";
+import { ErrorText, Modal, Pager, Segmented, usePaged } from "@/components/ui";
 import { fetcher, loiCua, post } from "@/lib/api";
 import { Icon } from "@/components/icons";
 import { CHANNEL, vnd } from "@/lib/labels";
@@ -13,6 +12,14 @@ type DealRow = Deal & {
   conversation: { assignee: { fullName: string } | null };
 };
 type Period = "today" | "week" | "month" | "all";
+type Tone = "pending" | "confirmed" | "cancelled";
+type Group = { title: string; rows: DealRow[]; tone: Tone };
+
+/** Mỗi cột chỉ hiện ngần này đơn mới nhất; bấm "Phóng to" để xem hết (chủ dự án yêu cầu 2026-12-01). */
+const SO_DON_GON = 5;
+/** Mốc mới nhất của đơn: lúc huỷ, lúc chốt, hoặc lúc tạo. */
+const moc = (d: DealRow) => Math.max(Date.parse(d.createdAt) || 0, Date.parse(d.closedAt) || 0, d.voidedAt ? Date.parse(d.voidedAt) : 0);
+const moiNhat = (rows: DealRow[]) => [...rows].sort((a, b) => moc(b) - moc(a));
 
 export default function DealsPage() {
   const [period, setPeriod] = useState<Period>("month");
@@ -32,23 +39,16 @@ export default function DealsPage() {
   const [query, setQuery] = useState("");
   const [channel, setChannel] = useState<"ALL" | "WEB" | "APP">("ALL");
   const visible = data?.filter((d) => (channel === "ALL" || d.channel === channel) && `${d.customer.name} ${d.customer.phone ?? ""} ${d.tourName} ${d.tourCode ?? ""}`.toLocaleLowerCase("vi").includes(query.trim().toLocaleLowerCase("vi"))) ?? [];
-  const groups = [
-    {
-      title: "Chờ xác nhận",
-      rows: visible.filter((d) => d.status === "PENDING" && !d.voidedAt),
-      tone: "pending",
-    },
-    {
-      title: "Đã chốt",
-      rows: visible.filter((d) => d.status === "CONFIRMED" && !d.voidedAt),
-      tone: "confirmed",
-    },
-    {
-      title: "Đã huỷ",
-      rows: visible.filter((d) => d.status === "CANCELLED" || !!d.voidedAt),
-      tone: "cancelled",
-    },
+  const groups: Group[] = [
+    { title: "Chờ xác nhận", rows: moiNhat(visible.filter((d) => d.status === "PENDING" && !d.voidedAt)), tone: "pending" },
+    { title: "Đã chốt", rows: moiNhat(visible.filter((d) => d.status === "CONFIRMED" && !d.voidedAt)), tone: "confirmed" },
+    { title: "Đã huỷ", rows: moiNhat(visible.filter((d) => d.status === "CANCELLED" || !!d.voidedAt)), tone: "cancelled" },
   ];
+  const [phongTo, setPhongTo] = useState<Tone | null>(null);
+  const nhomMo = groups.find((g) => g.tone === phongTo) ?? null;
+  const theDon = (d: DealRow, tone: Tone) => (
+    <TheDon key={d.id} d={d} tone={tone} onConfirm={() => setSelected(d)} onCancel={() => setCancel(d)} />
+  );
   const cancelDeal = async () => {
     if (!cancel || saving) return;
     setSaving(true);
@@ -109,74 +109,36 @@ export default function DealsPage() {
       {data && (
         <div className="grid grid-cols-3 gap-4 max-[1100px]:grid-cols-1">
           {groups.map((g) => (
-            <section key={g.title} className={`min-w-0 overflow-hidden rounded-[14px] border [&>h2]:flex [&>h2]:justify-between [&>h2]:border-b [&>h2]:border-line [&>h2]:p-4 [&>h2]:font-bold [&>h2_span]:rounded-full [&>h2_span]:bg-surface [&>h2_span]:px-2 ${{"pending":"border-amber-line bg-auto-soft [&>h2]:text-amber-ink","confirmed":"border-green-soft bg-[color-mix(in_srgb,var(--color-green-soft)_35%,var(--color-surface))] [&>h2]:text-green-ink","cancelled":"border-line bg-fill"}[g.tone]}`}>
-              <h2>
-                <span className="flex items-center gap-2"><i className={`size-2.5 rounded-full not-italic ${g.tone === "pending" ? "bg-amber-ink" : g.tone === "confirmed" ? "bg-on" : "bg-off"}`} />{g.title}</span> <span>{g.rows.length} đơn · {vnd(g.rows.reduce((t, r) => t + r.amount, 0))}</span>
-              </h2>
+            <section key={g.title} className={`min-w-0 overflow-hidden rounded-[14px] border ${{"pending":"border-amber-line bg-auto-soft","confirmed":"border-green-soft bg-[color-mix(in_srgb,var(--color-green-soft)_35%,var(--color-surface))]","cancelled":"border-line bg-fill"}[g.tone]}`}>
+              <div className={`flex items-center gap-3 border-b border-line p-4 ${g.tone === "pending" ? "text-amber-ink" : g.tone === "confirmed" ? "text-green-ink" : "text-body"}`}>
+                <div className="min-w-0 flex-1">
+                  <h2 className="flex items-center gap-2 font-bold">
+                    <i aria-hidden="true" className={`size-2.5 shrink-0 rounded-full not-italic ${g.tone === "pending" ? "bg-amber-ink" : g.tone === "confirmed" ? "bg-on" : "bg-off"}`} />
+                    {g.title}
+                    <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">{g.rows.length}</span>
+                  </h2>
+                  <p className="mt-0.5 text-sm font-semibold opacity-90">{vnd(g.rows.reduce((t, r) => t + r.amount, 0))}</p>
+                </div>
+                <button type="button" className="btn btn-secondary btn-sm shrink-0" disabled={g.rows.length === 0} onClick={() => setPhongTo(g.tone)} aria-label={`Phóng to, xem toàn bộ ${g.rows.length} đơn ${g.title.toLowerCase()}`} title="Xem toàn bộ">
+                  <PhongToIcon /> Phóng to
+                </button>
+              </div>
               <div className="flex flex-col gap-3 p-3">
                 {g.rows.length === 0 && (
                   <p className="grid min-h-[150px] place-items-center rounded-lg border border-dashed border-line bg-surface p-4 text-center text-sm text-muted">{query ? "Không có đơn khớp tìm kiếm." : "Chưa có đơn trong kỳ này."}</p>
                 )}
-                {g.rows.map((d) => (
-                  <article key={d.id} className={`min-w-0 rounded-xl border bg-surface p-4 shadow-sm transition-shadow hover:shadow-md ${g.tone === "pending" ? "border-amber-line" : g.tone === "confirmed" ? "border-green-soft" : "border-line"} [&_strong]:[overflow-wrap:anywhere] [&_p]:[overflow-wrap:anywhere]`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <strong className="min-w-0 flex-1">{d.customer.name}</strong>
-                      <span className="shrink-0 rounded bg-blue-soft px-2 py-0.5 text-[0.6875rem] font-bold text-blue-ink">
-                        {CHANNEL[d.channel].label}
-                      </span>
-                    </div>
-                    {d.customer.phone && <p className="text-xs text-muted">{d.customer.phone}</p>}
-                    <div className="mt-3 rounded-lg border border-line-soft bg-page p-2.5">
-                      <p className="text-sm font-semibold leading-snug">{d.tourName}</p>
-                      <p className="mt-1 flex items-center justify-between gap-2 text-xs text-muted">
-                        <span className="font-mono">{d.tourCode ?? "Chưa có mã tour"}</span>
-                        <span>{d.guests} khách</span>
-                      </p>
-                    </div>
-                    <p className="mt-3 text-[0.6875rem] font-bold uppercase tracking-wide text-muted">
-                      {g.tone === "pending" ? "Tổng giá trị đơn" : g.tone === "confirmed" ? "Doanh thu ghi nhận" : "Giá trị huỷ"}
-                    </p>
-                    <p className="text-lg font-bold text-brand-text">
-                      {vnd(d.amount)}
-                    </p>
-                    <p className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
-                      <span className={`rounded px-2 py-0.5 font-semibold ${d.source === "CHATBOT" ? "bg-purple-soft text-purple-ink" : "bg-amber-soft text-amber-ink"}`}>
-                        {d.source === "CHATBOT" ? "Chatbot" : "Sale"}
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <span className="grid size-6 place-items-center rounded-full bg-brand-soft text-[0.625rem] font-bold text-brand-text">
-                          {(d.conversation.assignee?.fullName ?? "?").split(" ").slice(-2).map((w) => w[0]).join("").toUpperCase()}
-                        </span>
-                        {d.conversation.assignee?.fullName ?? "Chưa có"}
-                      </span>
-                    </p>
-                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-soft pt-3">
-                      {d.customer.phone && (
-                        <a className="btn btn-secondary btn-sm" href={`tel:${d.customer.phone}`}>
-                          <Icon name="phone" size={15} /> Gọi khách
-                        </a>
-                      )}
-                      {g.tone === "pending" && (
-                        <button className="btn btn-primary" onClick={() => setSelected(d)}>
-                          <Icon name="checkCircle" size={15} /> Xác nhận đơn
-                        </button>
-                      )}
-                      <Link className="btn btn-secondary btn-sm" to={`/inbox?c=${d.conversationId}`}>
-                        <Icon name="chat" size={15} /> Mở hội thoại
-                      </Link>
-                      {g.tone === "pending" && (
-                        <button className="btn btn-secondary btn-sm" onClick={() => setCancel(d)}>
-                          <Icon name="x" size={15} /> Khách huỷ
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                ))}
+                {g.rows.slice(0, SO_DON_GON).map((d) => theDon(d, g.tone))}
+                {g.rows.length > SO_DON_GON && (
+                  <button type="button" className="btn btn-soft w-full" onClick={() => setPhongTo(g.tone)}>
+                    <PhongToIcon /> Xem toàn bộ {g.rows.length} đơn
+                  </button>
+                )}
               </div>
             </section>
           ))}
         </div>
       )}
+      {nhomMo && <DanhSachDayDu g={nhomMo} onClose={() => setPhongTo(null)} render={theDon} />}
       {selected && conv && (
         <CloseDealDialog
           conv={conv}
@@ -192,41 +154,107 @@ export default function DealsPage() {
         <p role="status">Đang tải thông tin hội thoại...</p>
       )}
       {cancel && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Khách huỷ đơn"
-            className="w-full max-w-md rounded-2xl bg-surface p-6"
-          >
-            <h2 className="text-lg font-semibold">Khách huỷ đơn</h2>
-            <p className="my-3 text-sm text-body">
-              Đơn {cancel.tourName} sẽ không tính doanh thu.
-            </p>
-            <label className="block text-sm">
-              Lý do (không bắt buộc)
-              <input
-                className="mt-2 w-full rounded-lg border border-field p-3"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
-            <ErrorText>{actionError}</ErrorText>
-            <div className="mt-4 flex justify-end gap-3">
-              <button className="btn btn-secondary" onClick={() => setCancel(null)}>
-                Không huỷ
-              </button>
-              <button
-                disabled={saving}
-                className="btn btn-primary"
-                onClick={() => void cancelDeal()}
-              >
-                Huỷ đơn
-              </button>
+        <Modal
+          title="Khách huỷ đơn"
+          onClose={() => setCancel(null)}
+          width={460}
+          footer={
+            <div className="ml-auto flex gap-3">
+              <button type="button" className="btn btn-secondary" onClick={() => setCancel(null)}>Không huỷ</button>
+              <button type="button" disabled={saving} className="btn btn-danger" onClick={() => void cancelDeal()}>Huỷ đơn</button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <p className="text-sm text-body">Đơn {cancel.tourName} sẽ không tính doanh thu.</p>
+          <label className="mt-3 block text-sm">
+            Lý do (không bắt buộc)
+            <input className="mt-2 w-full rounded-lg border border-field bg-surface p-3" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          <ErrorText>{actionError}</ErrorText>
+        </Modal>
       )}
     </main>
+  );
+}
+
+function PhongToIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+    </svg>
+  );
+}
+
+/** Hộp phóng to: mọi đơn của một cột, thẻ xếp lưới, 24 thẻ mỗi trang. */
+function DanhSachDayDu({ g, onClose, render }: { g: Group; onClose: () => void; render: (d: DealRow, tone: Tone) => ReactNode }) {
+  const trang = usePaged(g.rows, 24);
+  return (
+    <Modal
+      title={`${g.title} · ${g.rows.length} đơn`}
+      subtitle={`Tổng ${vnd(g.rows.reduce((t, r) => t + r.amount, 0))} · mới nhất ở đầu`}
+      onClose={onClose}
+      width={1240}
+    >
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3">
+        {trang.rows.map((d) => render(d, g.tone))}
+      </div>
+      <Pager page={trang.page} total={trang.total} pageSize={trang.pageSize} onChange={trang.setPage} />
+    </Modal>
+  );
+}
+
+/** Thẻ một đơn đặt tour (dùng ở cột và ở hộp phóng to). "Mở hội thoại" mở tab mới để không mất trang đơn. */
+function TheDon({ d, tone, onConfirm, onCancel }: { d: DealRow; tone: Tone; onConfirm: () => void; onCancel: () => void }) {
+  return (
+    <article className={`flex min-w-0 flex-col rounded-xl border bg-surface p-4 shadow-sm transition-shadow hover:shadow-md ${tone === "pending" ? "border-amber-line" : tone === "confirmed" ? "border-green-soft" : "border-line"} [&_strong]:[overflow-wrap:anywhere] [&_p]:[overflow-wrap:anywhere]`}>
+      <div className="flex items-center justify-between gap-2">
+        <strong className="min-w-0 flex-1">{d.customer.name}</strong>
+        <span className="shrink-0 rounded bg-blue-soft px-2 py-0.5 text-[0.6875rem] font-bold text-blue-ink">{CHANNEL[d.channel].label}</span>
+      </div>
+      {d.customer.phone && <p className="text-xs text-muted">{d.customer.phone}</p>}
+      <div className="mt-3 rounded-lg border border-line-soft bg-page p-2.5">
+        <p className="text-sm font-semibold leading-snug">{d.tourName}</p>
+        <p className="mt-1 flex items-center justify-between gap-2 text-xs text-muted">
+          <span className="font-mono">{d.tourCode ?? "Chưa có mã tour"}</span>
+          <span>{d.guests} khách</span>
+        </p>
+      </div>
+      <p className="mt-3 text-[0.6875rem] font-bold uppercase tracking-wide text-muted">
+        {tone === "pending" ? "Tổng giá trị đơn" : tone === "confirmed" ? "Doanh thu ghi nhận" : "Giá trị huỷ"}
+      </p>
+      <p className="text-lg font-bold text-brand-text">{vnd(d.amount)}</p>
+      <p className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
+        <span className={`rounded px-2 py-0.5 font-semibold ${d.source === "CHATBOT" ? "bg-purple-soft text-purple-ink" : "bg-amber-soft text-amber-ink"}`}>
+          {d.source === "CHATBOT" ? "Chatbot" : d.source === "APP" ? "App" : "Sale"}
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-[0.625rem] font-bold text-brand-text">
+            {(d.conversation.assignee?.fullName ?? "?").split(" ").slice(-2).map((w) => w[0]).join("").toUpperCase()}
+          </span>
+          <span className="truncate">{d.conversation.assignee?.fullName ?? "Chưa có"}</span>
+        </span>
+      </p>
+      <div className="flex-1" />
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-soft pt-3">
+        {d.customer.phone && (
+          <a className="btn btn-secondary btn-sm" href={`tel:${d.customer.phone}`}>
+            <Icon name="phone" size={15} /> Gọi khách
+          </a>
+        )}
+        {tone === "pending" && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={onConfirm}>
+            <Icon name="checkCircle" size={15} /> Xác nhận đơn
+          </button>
+        )}
+        <a className="btn btn-secondary btn-sm" href={`/inbox?c=${d.conversationId}`} target="_blank" rel="noopener" title="Mở hội thoại ở tab mới">
+          <Icon name="chat" size={15} /> Mở hội thoại
+        </a>
+        {tone === "pending" && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>
+            <Icon name="x" size={15} /> Khách huỷ
+          </button>
+        )}
+      </div>
+    </article>
   );
 }

@@ -1,18 +1,21 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import useSWR from "swr";
-import { Dialog, ErrorText } from "@/components/ui";
+import { AnhKhach, Dialog, ErrorText } from "@/components/ui";
+import { Icon } from "@/components/icons";
 import { fetcher, loiCua, patch } from "@/lib/api";
-import { CHANNEL, gioTin } from "@/lib/labels";
-import type { ConversationList } from "@/lib/types";
+import { CHANNEL } from "@/lib/labels";
+import type { Conversation, ConversationList } from "@/lib/types";
 
+/*
+ * Lịch hẹn nhắc (giao diện mới 2026-12-01, chủ dự án yêu cầu "dễ nhìn"): dải 7 ngày để lọc, 3 ô số liệu có màu,
+ * thẻ hẹn xếp lưới với khối giờ to; hẹn quá hạn viền đỏ + "trễ bao lâu". Chỉ xem, dời, xong hẹn;
+ * đặt hẹn mới làm trong hội thoại của từng khách (chốt 2026-12-01).
+ */
+
+const VN = "Asia/Ho_Chi_Minh";
 const dayKey = (date: Date) => {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: VN, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 };
@@ -20,72 +23,56 @@ const nextMorning = () => {
   const [year, month, day] = dayKey(new Date()).split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + 1, 2));
 };
+const gio = (iso: string) => new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: VN }).format(new Date(iso));
+const ngayNgan = (iso: string) => new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: VN }).format(new Date(iso));
+/** "trễ 25 phút", "trễ 3 giờ", "trễ 2 ngày". */
+function treBaoLau(iso: string) {
+  const phut = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (phut < 60) return `trễ ${phut} phút`;
+  if (phut < 24 * 60) return `trễ ${Math.round(phut / 60)} giờ`;
+  return `trễ ${Math.round(phut / 1440)} ngày`;
+}
+
+type Nhom = { key: string; title: string; hint: string; tone: "red" | "brand" | "blue" | "gray"; rows: Conversation[] };
+const MAU: Record<Nhom["tone"], { dot: string; head: string; card: string; time: string }> = {
+  red: { dot: "bg-status-contact", head: "text-alert-ink", card: "border-alert-line shadow-[inset_4px_0_var(--color-status-contact)]", time: "bg-brand-faint text-alert-ink" },
+  brand: { dot: "bg-amber-ink", head: "text-amber-ink", card: "border-amber-line shadow-[inset_4px_0_var(--color-amber-ink)]", time: "bg-auto-soft text-amber-ink" },
+  blue: { dot: "bg-blue-ink", head: "text-blue-ink", card: "border-line", time: "bg-blue-soft text-blue-ink" },
+  gray: { dot: "bg-off", head: "text-body", card: "border-line", time: "bg-fill text-body" },
+};
 
 export default function RemindersPage() {
-  const { data, error, isLoading, mutate } = useSWR<ConversationList>(
-    "/conversations?followUp=1&take=500",
-    fetcher,
-    { refreshInterval: 60000 },
-  );
+  const { data, error, isLoading, mutate } = useSWR<ConversationList>("/conversations?followUp=1&take=500", fetcher, { refreshInterval: 60000 });
   const [day, setDay] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [reschedule, setReschedule] = useState<string | null>(null);
+  const [reschedule, setReschedule] = useState<Conversation | null>(null);
   const today = dayKey(new Date());
   const tomorrow = dayKey(new Date(Date.now() + 86400_000));
   const week = useMemo(() => {
     const [y, m, d] = dayKey(new Date()).split("-").map(Number);
     const vnToday = new Date(Date.UTC(y, m - 1, d));
-    const monday = new Date(
-      vnToday.getTime() - ((vnToday.getUTCDay() + 6) % 7) * 86400_000,
-    );
-    return Array.from(
-      { length: 7 },
-      (_, i) => new Date(monday.getTime() + i * 86400_000),
-    );
+    const monday = new Date(vnToday.getTime() - ((vnToday.getUTCDay() + 6) % 7) * 86400_000);
+    return Array.from({ length: 7 }, (_, i) => new Date(monday.getTime() + i * 86400_000 + 5 * 3600_000));
   }, []);
-  const items = (data?.items ?? []).filter(
-    (c) => !!c.followUp && (!day || dayKey(new Date(c.followUp.at)) === day),
-  );
-  const allItems = (data?.items ?? []).filter((c) => !!c.followUp);
-  const overdueCount = allItems.filter((c) => new Date(c.followUp!.at).getTime() < Date.now()).length;
+
+  const allItems = (data?.items ?? []).filter((c) => !!c.followUp).sort((a, b) => new Date(a.followUp!.at).getTime() - new Date(b.followUp!.at).getTime());
+  const items = allItems.filter((c) => !day || dayKey(new Date(c.followUp!.at)) === day);
+  const quaHan = (c: Conversation) => new Date(c.followUp!.at).getTime() < Date.now();
+  const overdueCount = allItems.filter(quaHan).length;
   const todayCount = allItems.filter((c) => dayKey(new Date(c.followUp!.at)) === today).length;
-  const groups = [
-    {
-      title: "Quá hạn",
-      rows: items.filter(
-        (c) => c.followUp && new Date(c.followUp.at).getTime() < Date.now(),
-      ),
-    },
-    {
-      title: "Hôm nay",
-      rows: items.filter(
-        (c) =>
-          c.followUp &&
-          new Date(c.followUp.at).getTime() >= Date.now() &&
-          dayKey(new Date(c.followUp.at)) === today,
-      ),
-    },
-    {
-      title: "Ngày mai",
-      rows: items.filter(
-        (c) => c.followUp && dayKey(new Date(c.followUp.at)) === tomorrow,
-      ),
-    },
-    {
-      title: "Tuần này và sau đó",
-      rows: items.filter(
-        (c) => c.followUp && dayKey(new Date(c.followUp.at)) > tomorrow,
-      ),
-    },
+  const groups: Nhom[] = [
+    { key: "late", title: "Quá hạn", hint: "Cần gọi hoặc nhắn khách ngay", tone: "red", rows: items.filter(quaHan) },
+    { key: "today", title: "Hôm nay", hint: "Còn lại trong ngày", tone: "brand", rows: items.filter((c) => !quaHan(c) && dayKey(new Date(c.followUp!.at)) === today) },
+    { key: "tomorrow", title: "Ngày mai", hint: "Chuẩn bị trước", tone: "blue", rows: items.filter((c) => dayKey(new Date(c.followUp!.at)) === tomorrow) },
+    { key: "later", title: "Sắp tới", hint: "Từ ngày kia trở đi", tone: "gray", rows: items.filter((c) => dayKey(new Date(c.followUp!.at)) > tomorrow) },
   ];
+
   const update = async (id: string, at: Date | null) => {
     setBusy(id);
     setActionError("");
     try {
-      await patch(`/conversations/${id}`, {
-        followUpAt: at?.toISOString() ?? null,
-      });
+      await patch(`/conversations/${id}`, { followUpAt: at?.toISOString() ?? null });
       await mutate();
     } catch (err) {
       setActionError(loiCua(err));
@@ -93,145 +80,131 @@ export default function RemindersPage() {
       setBusy(null);
     }
   };
+
   return (
-    <main className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-6 px-8 py-6 max-[1199px]:px-6 max-md:gap-5 max-md:px-4 max-md:py-5 [&_table_thead]:bg-fill [&_table_thead]:text-xs [&_table_th]:whitespace-nowrap [&_table_td]:py-[18px] reminders-page">
-      <header className="flex flex-wrap items-center justify-between gap-5 [&_.eyebrow]:hidden [&_h1]:hidden [&_p]:mt-0 [&_p]:max-w-[660px] [&_p]:text-sm [&_p]:leading-[1.65] [&_p]:text-muted">
+    <main className="reminders-page mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-5 px-8 py-6 max-[1199px]:px-6 max-md:px-4 max-md:py-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">CHĂM SÓC ĐÚNG HẸN</p>
-          <h1>Lịch hẹn nhắc</h1>
-          <p>Những việc cần tiếp tục với khách hàng.</p>
+          <h1 className="text-xl font-bold">Lịch hẹn nhắc</h1>
+          <p className="mt-1 text-sm text-muted">Những khách cần liên hệ lại, xếp theo giờ hẹn.</p>
         </div>
         {/* Đặt hẹn chỉ trong hội thoại của từng khách (chủ dự án chốt 2026-12-01): cột thông tin khách → "Hẹn nhắc lại". */}
-        <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-muted">Muốn thêm lịch hẹn: mở <Link to="/inbox" className="font-medium text-brand-text hover:underline">hội thoại</Link> của khách, bấm biểu tượng thông tin khách, chọn <strong className="font-medium text-ink">Hẹn nhắc lại</strong>.</p>
+        <p className="flex max-w-[520px] items-start gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-muted">
+          <Icon name="calendar" size={18} />
+          <span>Thêm lịch hẹn: mở <Link to="/inbox" className="font-medium text-brand-text hover:underline">hội thoại</Link> của khách, bấm biểu tượng thông tin khách, chọn <strong className="font-medium text-ink">Hẹn nhắc lại</strong>.</span>
+        </p>
       </header>
-      <div className="grid grid-cols-3 gap-3 max-[700px]:grid-cols-1 [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-3 [&>div]:rounded-[11px] [&>div]:border [&>div]:border-line [&>div]:bg-surface [&>div]:shadow-sm [&>div]:px-[18px] [&>div]:py-[15px] [&_span]:text-[0.82rem] [&_span]:text-muted [&_strong]:text-[1.35rem] [&_strong]:text-brand-text"><div><span>Quá hạn cần xử lý</span><strong>{overdueCount}</strong></div><div><span>Lịch hẹn hôm nay</span><strong>{todayCount}</strong></div><div><span>Tổng lịch đang theo dõi</span><strong>{allItems.length}</strong></div></div>
-      <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-5 max-[1100px]:grid-cols-1">
-        <div className="min-w-0">
-          <div className="mb-4 flex gap-2 overflow-x-auto pb-1 md:hidden">
-            <button
-              className="btn btn-secondary"
-              aria-pressed={!day}
-              onClick={() => setDay(null)}
-            >
-              Tất cả
+
+      <div className="grid grid-cols-3 gap-3 max-[700px]:gap-2">
+        {[
+          { label: "Quá hạn cần xử lý", value: overdueCount, icon: "alert" as const, cls: overdueCount ? "border-alert-line bg-brand-faint text-alert-ink" : "border-line bg-surface text-body" },
+          { label: "Hẹn hôm nay", value: todayCount, icon: "clock" as const, cls: "border-amber-line bg-auto-soft text-amber-ink" },
+          { label: "Tổng đang theo dõi", value: allItems.length, icon: "calendar" as const, cls: "border-line bg-surface text-blue-ink" },
+        ].map((o) => (
+          <div key={o.label} className={`flex items-center gap-3.5 rounded-2xl border px-4 py-3.5 shadow-sm max-[700px]:px-3 max-[700px]:py-2.5 ${o.cls}`}>
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface/80 max-[700px]:hidden"><Icon name={o.icon} size={22} /></span>
+            <span className="min-w-0">
+              <strong className="block text-2xl leading-tight">{o.value}</strong>
+              <span className="text-sm text-body max-[700px]:text-xs">{o.label}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <nav aria-label="Lọc theo ngày trong tuần" className="flex gap-2 overflow-x-auto pb-1">
+        <button type="button" className="chip !min-h-[64px] shrink-0 !px-4" aria-pressed={!day} onClick={() => setDay(null)}>
+          <span className="flex flex-col items-center"><span className="text-xs">Tuần này</span><strong className="text-base">Tất cả</strong></span>
+        </button>
+        {week.map((d) => {
+          const k = dayKey(d);
+          const so = allItems.filter((c) => dayKey(new Date(c.followUp!.at)) === k).length;
+          return (
+            <button key={k} type="button" aria-pressed={day === k} onClick={() => setDay(day === k ? null : k)} className={`chip relative !min-h-[64px] min-w-[72px] shrink-0 flex-1 !px-3 ${k === today ? "!border-brand" : ""}`}>
+              <span className="flex flex-col items-center leading-tight">
+                <span className="text-xs">{k === today ? "Hôm nay" : new Intl.DateTimeFormat("vi-VN", { weekday: "short", timeZone: VN }).format(d)}</span>
+                <strong className="text-lg">{new Intl.DateTimeFormat("vi-VN", { day: "numeric", timeZone: VN }).format(d)}</strong>
+              </span>
+              {so > 0 && <span className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-button px-1 text-[0.6875rem] font-bold text-white">{so}</span>}
             </button>
-            {week.map((d) => (
-              <button
-                className="btn btn-secondary whitespace-nowrap"
-                key={dayKey(d)}
-                aria-pressed={day === dayKey(d)}
-                onClick={() => setDay(dayKey(d))}
-              >
-                {new Intl.DateTimeFormat("vi-VN", {
-                  weekday: "short",
-                  day: "numeric",
-                  timeZone: "Asia/Ho_Chi_Minh",
-                }).format(d)}
+          );
+        })}
+      </nav>
+
+      {isLoading && !data && <p role="status" className="text-sm text-muted">Đang tải lịch hẹn...</p>}
+      {error && (
+        <div role="alert">
+          <ErrorText>Không tải được lịch hẹn.</ErrorText>
+          <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={() => void mutate()}>Thử lại</button>
+        </div>
+      )}
+      <ErrorText>{actionError}</ErrorText>
+      {data && items.length === 0 && (
+        <div className="grid place-items-center gap-2 rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
+          <Icon name="calendar" size={28} />
+          <p className="font-medium">{day ? "Không có hẹn nhắc trong ngày đã chọn." : "Chưa có hẹn nhắc nào."}</p>
+          <p className="text-sm text-muted">Đặt hẹn trong hội thoại của khách, mục "Hẹn nhắc lại".</p>
+        </div>
+      )}
+
+      {groups.filter((g) => g.rows.length).map((g) => (
+        <section key={g.key} aria-labelledby={`hen-${g.key}`} className="flex flex-col gap-3">
+          <h2 id={`hen-${g.key}`} className={`flex items-center gap-2.5 text-base font-bold ${MAU[g.tone].head}`}>
+            <span aria-hidden="true" className={`size-2.5 rounded-full ${MAU[g.tone].dot}`} />
+            {g.title}
+            <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold text-body">{g.rows.length}</span>
+            <span className="text-sm font-normal text-muted">{g.hint}</span>
+          </h2>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-3">
+            {g.rows.map((c) => (
+              <article key={c.id} className={`flex min-w-0 flex-col gap-3 rounded-2xl border bg-surface p-4 shadow-sm ${MAU[g.tone].card}`}>
+                <div className="flex items-start gap-3">
+                  <div className={`flex w-[68px] shrink-0 flex-col items-center rounded-xl px-1 py-2 ${MAU[g.tone].time}`}>
+                    <strong className="text-lg leading-tight">{gio(c.followUp!.at)}</strong>
+                    <span className="text-[0.6875rem]">{dayKey(new Date(c.followUp!.at)) === today ? "Hôm nay" : ngayNgan(c.followUp!.at)}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <AnhKhach ten={c.customer.name} anh={c.customer.avatarUrl} className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-soft text-xs font-semibold text-neutral-ink" />
+                      <strong className="min-w-0 truncate">{c.customer.name}</strong>
+                    </div>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                      <span className="rounded bg-blue-soft px-1.5 py-0.5 font-semibold text-blue-ink">{CHANNEL[c.channel].label}</span>
+                      <span>Phụ trách: {c.assignee?.fullName ?? "Chưa có"}</span>
+                      {g.tone === "red" && <span className="font-semibold text-alert-ink">{treBaoLau(c.followUp!.at)}</span>}
+                    </p>
+                  </div>
+                </div>
+                <p className={`rounded-xl border-l-4 border-line bg-fill px-3 py-2 text-sm ${c.followUp?.note ? "text-ink" : "italic text-muted"}`}>
+                  {c.followUp?.note || "Không có ghi chú. Mở hội thoại để xem lại."}
+                </p>
+                <div className="mt-auto grid grid-cols-3 gap-2">
+                  <Link to={`/inbox?c=${c.id}`} className="btn btn-primary btn-sm"><Icon name="chat" size={15} /> Mở</Link>
+                  <button type="button" disabled={busy === c.id} className="btn btn-secondary btn-sm" onClick={() => void update(c.id, null)}><Icon name="check" size={15} /> Xong</button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReschedule(c)}><Icon name="clock" size={15} /> Dời</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {reschedule && (
+        <Dialog title={`Dời hẹn với ${reschedule.customer.name}`} variant="drawer" onClose={() => setReschedule(null)}>
+          <div className="flex flex-col gap-2">
+            {[
+              { label: "Thêm 30 phút", at: new Date(Date.now() + 30 * 60000) },
+              { label: "Thêm 2 giờ", at: new Date(Date.now() + 2 * 3600_000) },
+              { label: "Sáng mai 09:00", at: nextMorning() },
+              { label: "Tuần sau, cùng giờ", at: new Date(new Date(reschedule.followUp!.at).getTime() + 7 * 86400_000) },
+            ].map((option) => (
+              <button key={option.label} type="button" className="btn btn-secondary justify-between" onClick={() => { void update(reschedule.id, option.at); setReschedule(null); }}>
+                <span>{option.label}</span>
+                <span className="text-xs text-muted">{gio(option.at.toISOString())} · {ngayNgan(option.at.toISOString())}</span>
               </button>
             ))}
           </div>
-          {isLoading && !data && <p role="status">Đang tải lịch hẹn...</p>}
-          {error && (
-            <div role="alert">
-              <ErrorText>Không tải được lịch hẹn.</ErrorText>
-              <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={() => void mutate()}>
-                Thử lại
-              </button>
-            </div>
-          )}
-          <ErrorText>{actionError}</ErrorText>
-          {data && items.length === 0 && (
-            <p className="rounded-xl border border-line bg-surface shadow-sm p-8 text-center text-muted">
-              {day ? "Không có hẹn nhắc trong ngày đã chọn." : "Chưa có hẹn nhắc. Bạn có thể đặt lịch từ hồ sơ khách trong Hội thoại."}
-            </p>
-          )}
-          {groups
-            .filter((g) => g.rows.length)
-            .map((g) => (
-              <section key={g.title} className="mb-6">
-                <h2 className={`mb-3 flex items-center justify-between rounded-lg border px-3 py-2 text-sm font-bold uppercase tracking-wide ${g.title === "Quá hạn" ? "border-alert-line bg-brand-faint text-brand-text" : "border-line bg-fill text-body"}`}>
-                  <span>{g.title === "Quá hạn" ? "Hẹn quá hạn cần xử lý gấp" : `Lịch hẹn ${g.title.toLowerCase()}`}</span>
-                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs">{g.rows.length} việc</span>
-                </h2>
-                <div className="space-y-3">
-                  {g.rows.map((c) => (
-                    <article key={c.id} className="min-w-0 rounded-xl border border-line bg-surface shadow-sm p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <strong>{c.customer.name}</strong>
-                          <p className="text-sm text-muted">
-                            {CHANNEL[c.channel].label} · Phụ trách:{" "}
-                            {c.assignee?.fullName ?? "Chưa có"}
-                          </p>
-                        </div>
-                        <time className="text-sm font-semibold text-brand-text">
-                          {gioTin(c.followUp!.at)}
-                        </time>
-                      </div>
-                      {c.followUp?.note && (
-                        <p className="my-3 rounded-lg bg-fill p-3 text-sm">
-                          {c.followUp.note}
-                        </p>
-                      )}
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Link
-                          to={`/inbox?c=${c.id}`}
-                          className="btn btn-primary"
-                        >
-                          Mở hội thoại
-                        </Link>
-                        <button
-                          disabled={busy === c.id}
-                          className="btn btn-secondary"
-                          onClick={() => void update(c.id, null)}
-                        >
-                          Xong
-                        </button>
-                        <button className="btn btn-secondary" onClick={() => setReschedule(c.id)}>Dời hẹn</button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            ))}
-        </div>
-        <aside className="min-w-0 self-start rounded-xl border border-line bg-surface shadow-sm p-4 max-[1100px]:hidden">
-          <h2 className="mb-4 font-semibold">Lịch trong tuần</h2>
-          {week.map((d) => (
-            <button
-              key={dayKey(d)}
-              className="flex w-full justify-between rounded-lg p-3 text-left hover:bg-fill"
-              aria-pressed={day === dayKey(d)}
-              onClick={() => setDay(day === dayKey(d) ? null : dayKey(d))}
-            >
-              <span>
-                {new Intl.DateTimeFormat("vi-VN", {
-                  weekday: "long",
-                  day: "2-digit",
-                  month: "2-digit",
-                  timeZone: "Asia/Ho_Chi_Minh",
-                }).format(d)}
-              </span>
-              <strong>
-                {data?.items.filter(
-                  (c) =>
-                    c.followUp && dayKey(new Date(c.followUp.at)) === dayKey(d),
-                ).length ?? 0}
-              </strong>
-            </button>
-          ))}
-          {day && (
-            <button
-              className="mt-3 text-sm text-brand-text underline"
-              onClick={() => setDay(null)}
-            >
-              Xem tất cả
-            </button>
-          )}
-          <div className="mt-4 border-t border-line pt-4 [&_h3]:mb-3 [&_h3]:text-[0.85rem] [&_h3]:font-bold [&>a]:flex [&>a]:gap-2.5 [&>a]:border-t [&>a]:border-line-soft [&>a]:py-[11px] [&>a]:text-[0.8rem] [&_time]:shrink-0 [&_time]:font-bold [&_time]:text-brand-text [&_small]:block [&_small]:leading-normal [&_small]:text-muted [&>p]:text-[0.8rem] [&>p]:text-muted"><h3>Lịch theo giờ hôm nay</h3>{allItems.filter((c) => dayKey(new Date(c.followUp!.at)) === today).sort((a,b) => new Date(a.followUp!.at).getTime() - new Date(b.followUp!.at).getTime()).map((c) => <Link key={c.id} to={`/inbox?c=${c.id}`}><time>{gioTin(c.followUp!.at)}</time><span>{c.customer.name}<small>{c.followUp?.note || "Mở hội thoại để xem chi tiết"}</small></span></Link>)}{todayCount === 0 && <p>Chưa có lịch hẹn hôm nay.</p>}</div>
-        </aside>
-      </div>
-      {reschedule && <Dialog title="Dời hẹn nhắc" variant="drawer" onClose={() => setReschedule(null)}><div className="flex flex-col gap-2">{[{ label: '+30 phút', at: new Date(Date.now() + 30 * 60000) }, { label: '+2 giờ', at: new Date(Date.now() + 2 * 3600_000) }, { label: 'Sáng mai 09:00', at: nextMorning() }].map((option) => <button key={option.label} className="btn btn-secondary" onClick={() => { void update(reschedule, option.at); setReschedule(null); }}>{option.label}</button>)}</div></Dialog>}
+        </Dialog>
+      )}
     </main>
   );
 }
