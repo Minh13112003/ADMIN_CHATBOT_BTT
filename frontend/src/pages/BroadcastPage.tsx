@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import useSWR from 'swr';
+import useSWRInfinite from 'swr/infinite';
 import { AnhKhach, Dialog, ErrorText, inputClass, primaryClass, secondaryClass, UnderlineTabs } from '@/components/ui';
-import { del, fetcher, linkTep, loiCua, postForm } from '@/lib/api';
+import { api, del, fetcher, linkTep, loiCua, postForm } from '@/lib/api';
 import { CHANNEL, CHANNEL_LIST, dinhDangSo, thoiGianTruoc } from '@/lib/labels';
 import type { Channel } from '@/lib/types';
 
@@ -20,6 +21,9 @@ type Mau = { id: string; createdByName: string; text: string; image: { url: stri
 /** Ảnh đang soạn: ảnh mới chọn từ máy, hoặc ảnh của mẫu đã lưu (gửi lại không cần tải lên lần nữa). */
 type Anh = { kieu: 'file'; file: File; url: string } | { kieu: 'mau'; mauId: string; url: string; name: string };
 type Tab = 'soan' | 'mau' | 'lich-su';
+type TrangKhach = { items: Khach[]; total: number; sendable: number; hasMore: boolean };
+/** Tải dần danh sách khách (chủ dự án chốt 2026-12-01): mỗi lần 30 người, kéo tới cuối thì tải tiếp. */
+const MOI_LAN = 30;
 type DatChon = Dispatch<SetStateAction<Map<string, Khach>>>;
 
 const TOI_DA_CHU = 1000;
@@ -384,16 +388,54 @@ function ChonKhach({ chon, setChon }: { chon: Map<string, Khach>; setChon: DatCh
     return () => clearTimeout(h);
   }, [go]);
   const qs = new URLSearchParams({ ...(kenh ? { channel: kenh } : {}), ...(tim ? { search: tim } : {}) }).toString();
-  const { data: ds, error, isLoading } = useSWR<Khach[]>(`/broadcasts/recipients${qs ? `?${qs}` : ''}`, fetcher);
-  const guiDuoc = (ds ?? []).filter((k) => !k.blockedReason);
-  const tatCaDangHien = guiDuoc.length > 0 && guiDuoc.every((k) => chon.has(k.id));
-  const doiTatCa = () =>
-    setChon((c) => {
-      const m = new Map(c);
-      if (tatCaDangHien) guiDuoc.forEach((k) => m.delete(k.id));
-      else for (const k of guiDuoc) { if (m.size >= TOI_DA_KHACH) break; m.set(k.id, k); }
-      return m;
-    });
+  const { data: trang, error, isLoading, isValidating, size, setSize } = useSWRInfinite<TrangKhach>(
+    (i, truocDo: TrangKhach | null) => (truocDo && !truocDo.hasMore ? null : `/broadcasts/recipients?${qs ? `${qs}&` : ''}skip=${i * MOI_LAN}&take=${MOI_LAN}`),
+    fetcher,
+    { revalidateFirstPage: false },
+  );
+  const ds = trang?.flatMap((t) => t.items);
+  const tong = trang?.[0];
+  const conNua = !!trang?.[trang.length - 1]?.hasMore;
+  const dangTaiThem = isValidating && !!trang && size > trang.length;
+
+  // Ô cuối danh sách: lọt vào khung nhìn thì tải trang tiếp theo.
+  const khung = useRef<HTMLUListElement>(null);
+  const cuoi = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const el = cuoi.current;
+    if (!el || !conNua) return;
+    const ob = new IntersectionObserver((v) => { if (v[0]?.isIntersecting && !isValidating) void setSize((n) => n + 1); }, { root: khung.current, rootMargin: '120px' });
+    ob.observe(el);
+    return () => ob.disconnect();
+  }, [conNua, isValidating, setSize, trang?.length]);
+
+  // "Chọn tất cả" chọn mọi khách gửi được theo bộ lọc (kể cả chưa tải tới), tối đa 500. Nhớ danh sách đã chọn để bỏ chọn đúng nhóm đó.
+  const [tatCa, setTatCa] = useState<{ qs: string; ids: string[] } | null>(null);
+  const [dangChonHet, setDangChonHet] = useState(false);
+  const [loiChon, setLoiChon] = useState('');
+  const tatCaDangHien = !!tatCa && tatCa.qs === qs && tatCa.ids.every((id) => chon.has(id));
+  const doiTatCa = async () => {
+    setLoiChon('');
+    if (tatCaDangHien) {
+      setChon((c) => { const m = new Map(c); tatCa.ids.forEach((id) => m.delete(id)); return m; });
+      setTatCa(null);
+      return;
+    }
+    setDangChonHet(true);
+    try {
+      const r = await api<TrangKhach>(`/broadcasts/recipients?${qs ? `${qs}&` : ''}sendable=1&skip=0&take=${TOI_DA_KHACH}`);
+      setChon((c) => {
+        const m = new Map(c);
+        for (const k of r.items) { if (m.size >= TOI_DA_KHACH) break; m.set(k.id, k); }
+        return m;
+      });
+      setTatCa({ qs, ids: r.items.map((k) => k.id) });
+    } catch (e) {
+      setLoiChon(loiCua(e));
+    } finally {
+      setDangChonHet(false);
+    }
+  };
   const doiMot = (k: Khach) =>
     setChon((c) => {
       const m = new Map(c);
@@ -428,12 +470,15 @@ function ChonKhach({ chon, setChon }: { chon: Map<string, Khach>; setChon: DatCh
         </div>
       </div>
       <div className="flex min-h-12 items-center gap-3 border-b border-line px-4">
-        <input id="chon-tat-ca" type="checkbox" checked={tatCaDangHien} disabled={!guiDuoc.length} onChange={doiTatCa} className="size-[18px] accent-[var(--color-brand-button)]" />
-        <label htmlFor="chon-tat-ca" className="flex-1 text-sm">Chọn tất cả{ds ? ` (${guiDuoc.length})` : ''}</label>
+        <input id="chon-tat-ca" type="checkbox" checked={tatCaDangHien} disabled={!tong?.sendable || dangChonHet} onChange={() => void doiTatCa()} className="size-[18px] accent-[var(--color-brand-button)]" />
+        <label htmlFor="chon-tat-ca" className="flex-1 text-sm">
+          {dangChonHet ? 'Đang chọn...' : `Chọn tất cả${tong ? ` (${Math.min(tong.sendable, TOI_DA_KHACH).toLocaleString('vi-VN')}${tong.sendable > TOI_DA_KHACH ? ` đầu tiên / ${tong.sendable.toLocaleString('vi-VN')}` : ''})` : ''}`}
+          {loiChon && <span className="ml-2 text-brand-text">{loiChon}</span>}
+        </label>
         <span className="text-sm text-muted">Đã chọn <strong className="text-ink">{chon.size}</strong></span>
-        {chon.size > 0 && <button type="button" onClick={() => setChon(new Map())} className="btn btn-ghost btn-sm">Bỏ chọn</button>}
+        {chon.size > 0 && <button type="button" onClick={() => { setChon(new Map()); setTatCa(null); }} className="btn btn-ghost btn-sm">Bỏ chọn</button>}
       </div>
-      <ul className="grid max-h-[26rem] overflow-y-auto md:grid-cols-2 2xl:grid-cols-3" aria-label="Danh sách khách">
+      <ul ref={khung} className="grid max-h-[26rem] overflow-y-auto md:grid-cols-2 2xl:grid-cols-3" aria-label="Danh sách khách">
         {isLoading && <li role="status" className="col-span-full p-6 text-center text-sm text-muted">Đang tải danh sách khách...</li>}
         {error && <li role="alert" className="col-span-full p-6 text-center text-sm text-brand-text">Không tải được danh sách khách.</li>}
         {ds?.length === 0 && <li className="col-span-full p-8 text-center text-sm text-muted">Không có khách nào khớp bộ lọc.</li>}
@@ -457,7 +502,18 @@ function ChonKhach({ chon, setChon }: { chon: Map<string, Khach>; setChon: DatCh
             </li>
           );
         })}
+        {conNua && (
+          <li ref={cuoi} className="col-span-full flex min-h-14 items-center justify-center p-2">
+            {dangTaiThem ? (
+              <span role="status" className="text-sm text-muted">Đang tải thêm khách...</span>
+            ) : (
+              <button type="button" onClick={() => void setSize(size + 1)} className="btn btn-ghost btn-sm">Tải thêm khách</button>
+            )}
+          </li>
+        )}
+        {!!ds?.length && !conNua && tong && tong.total > MOI_LAN && <li className="col-span-full p-3 text-center text-xs text-muted">Đã hiện hết {tong.total.toLocaleString('vi-VN')} khách.</li>}
       </ul>
+      {tong && <p className="border-t border-line px-4 py-2 text-xs text-muted">Đang hiện {ds?.length ?? 0} / {tong.total.toLocaleString('vi-VN')} khách. Kéo xuống cuối danh sách để tải thêm.</p>}
     </section>
   );
 }

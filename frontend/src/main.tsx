@@ -7,6 +7,7 @@ import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './globals.css';
+import './seasons.css';
 import { App } from './App';
 import { applyTheme, readTheme } from './lib/theme';
 

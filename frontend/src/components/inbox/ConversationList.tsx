@@ -155,12 +155,12 @@ export function ConversationList({ selected, onSelect }: { selected: string | nu
                 type="button"
                 onClick={() => onSelect(c.id)}
                 aria-current={dangChon}
-                className={`relative aria-[current=true]:shadow-[inset_3px_0_var(--color-brand)] [:root[data-density=compact]_&]:py-[0.4rem] flex w-full gap-3 border-b border-line-soft px-4 py-4 text-left hover:bg-page ${dangChon ? 'bg-brand-soft' : lh ? 'bg-brand-faint shadow-[inset_4px_0_var(--color-brand)]' : chuaXem ? 'bg-blue-soft/50 shadow-[inset_4px_0_var(--color-blue-ink)]' : 'bg-surface'}`}
+                className={`relative [:root[data-density=compact]_&]:py-[0.4rem] flex w-full gap-3 border-b border-line-soft px-4 py-4 text-left hover:bg-page ${lh ? 'conv-lh ' : ''}${dangChon ? 'conv-on' : lh ? 'bg-brand-faint shadow-[inset_4px_0_var(--color-brand)]' : chuaXem ? 'bg-blue-soft/50 shadow-[inset_4px_0_var(--color-blue-ink)]' : 'bg-surface'}`}
               >
-                <AnhKhach ten={c.customer.name} anh={c.customer.avatarUrl} className={`flex size-11 shrink-0 items-center justify-center rounded-full font-semibold ${lh ? 'ping bg-status-contact text-white' : 'bg-neutral-soft text-neutral-ink'}`} />
+                <AnhKhach ten={c.customer.name} anh={c.customer.avatarUrl} className={`flex size-11 shrink-0 items-center justify-center rounded-full font-semibold ${lh ? 'ping bg-status-contact text-white' : dangChon ? 'bg-brand-button text-white' : 'bg-neutral-soft text-neutral-ink'}`} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-baseline gap-2">
-                    <span className={`min-w-0 flex-1 truncate text-[0.9375rem] ${lh ? 'font-extrabold text-brand-text' : chuaXem ? 'font-extrabold text-ink' : 'font-medium'}`}>
+                    <span className={`conv-name min-w-0 flex-1 truncate text-[0.9375rem] ${lh ? 'font-extrabold text-brand-text' : chuaXem ? 'font-extrabold text-ink' : 'font-medium'}`}>
                       {c.customer.name}
                     </span>
                     {lh && (

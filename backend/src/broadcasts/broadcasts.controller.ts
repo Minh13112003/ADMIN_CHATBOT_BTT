@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Transform } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { AuthUser, CurrentUser } from '../auth/auth.decorators';
 import { DO_DAI_TOI_DA, SO_KHACH_TOI_DA } from '../common/broadcast';
 import { Channel } from '../generated/prisma/client';
@@ -10,6 +10,11 @@ import { BroadcastsService } from './broadcasts.service';
 class KhachQuery {
   @IsOptional() @IsEnum(Channel) channel?: Channel;
   @IsOptional() @IsString() @MaxLength(100) search?: string;
+  /** Tải dần (2026-12-01): mỗi lần 30 khách, kéo xuống thì lấy tiếp từ `skip`. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) skip?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(SO_KHACH_TOI_DA) take?: number;
+  /** "1": chỉ khách gửi được (bỏ Facebook quá 24 giờ), dùng cho nút Chọn tất cả. */
+  @IsOptional() @IsIn(['0', '1']) sendable?: string;
 }
 
 /** Gửi dạng multipart (kèm ảnh) nên danh sách hội thoại đến dưới dạng chuỗi JSON. */

@@ -1,0 +1,353 @@
+/*
+ * Chủ đề theo mùa và 6 kiểu nút (2026-12-01, chủ dự án duyệt từ bản thử https://claude.ai/artifact/XrEwZtmYDEqeTpbvrtkKN8).
+ * - html[data-season]: 'default' | 'winter'. Mùa đông đổi bộ token màu (nên mọi lớp Tailwind bg-surface, text-ink... tự đổi theo),
+ *   thanh bên xanh đêm, băng nhũ dưới thanh tiêu đề, lớp tuyết trên nút chính. Tuyết rơi + chim cánh cụt vẽ ở components/Seasonal.tsx.
+ * - html[data-btn]: 'A'..'F', mỗi người tự chọn ở Cài đặt hiển thị. Ô xem trước trong Cài đặt cũng đặt data-btn riêng;
+ *   @scope (...) to ([data-btn]) giúp kiểu của ô xem trước không bị kiểu của cả trang đè lên (gần hơn thì thắng).
+ * Màu nút lấy từ token (--color-brand-button, --btn-2...), nên kiểu nào cũng tự theo màu của chủ đề.
+ * Nạp sau globals.css (main.tsx).
+ */
+
+/* ===== Token phụ cho nút ===== */
+:root {
+  --btn-2: #ff5a36;
+  --btn-3: #ffb020;
+  --btn-glow: color-mix(in srgb, var(--color-brand-button) 34%, transparent);
+  --btn-deep: color-mix(in oklab, var(--color-brand-button) 68%, #000);
+  --btn-neon: #22d3ee;
+  --btn-neon-ink: #0b7f93;
+  --glass-line: rgb(255 255 255 / 0.85);
+  --glass-ring: rgb(20 40 70 / 0.1);
+  /* Hội thoại đang mở trong danh sách: nền đậm hơn hàng thường + viền, để sale nhìn là biết (góp ý 2026-12-01). */
+  --color-row-on: color-mix(in oklab, var(--color-brand) 17%, var(--color-surface));
+  --color-row-on-line: color-mix(in oklab, var(--color-brand) 45%, var(--color-surface));
+}
+:root[data-theme='dark'] {
+  --btn-neon-ink: #4fe0f5;
+  --glass-line: rgb(255 255 255 / 0.18);
+  --glass-ring: rgb(0 0 0 / 0.3);
+  --color-row-on: color-mix(in oklab, var(--color-brand) 26%, var(--color-surface));
+}
+:root[data-accent='blue'] { --btn-2: #4fb3ff; --btn-3: #a6e3ff; }
+:root[data-accent='green'] { --btn-2: #34c78a; --btn-3: #a7f0c9; }
+:root[data-accent='purple'] { --btn-2: #a07ce0; --btn-3: #e0c8ff; }
+
+/* ===== Mùa đông: chỗ trắng thành xanh băng nhạt, chỗ xanh đậm hơn, nút xanh bông tuyết ===== */
+:root[data-season='winter'] {
+  --btn-2: #4fb3ff;
+  --btn-3: #a6e3ff;
+  --btn-glow: rgb(64 166 255 / 0.5);
+  --btn-deep: #0b4c9c;
+  --btn-neon: #4fc3ff;
+}
+:root[data-season='winter'][data-theme='light'] {
+  --color-brand: #1a7fe8;
+  --color-brand-button: #1a7fe8;
+  --color-brand-text: #0b57b8;
+  --color-brand-dark: #0b4c9c;
+  --color-brand-soft: #c7e0fb;
+  --color-brand-faint: #d8eafc;
+  --color-ink: #0b2340;
+  --color-surface: #e9f3fd;
+  --color-strong: #0b2340;
+  --color-body: #22405f;
+  --color-muted: #48647f;
+  --color-line: #b4d1ec;
+  --color-line-soft: #c9def3;
+  --color-field: #94bde6;
+  --color-page: #d4e7fa;
+  --color-fill: #d9eafa;
+  --color-neutral-soft: #d0e3f6;
+  --color-neutral-ink: #23405f;
+  --btn-neon-ink: #0b62a8;
+  --color-row-on: #b9d8fa;
+  --color-row-on-line: #5f9fe6;
+  /* Nút kiểu A: xanh băng sáng dần lên trên, có quầng sáng nhẹ. */
+  --btn-a-bg: linear-gradient(180deg, #5bb8ff 0%, #1a7fe8 100%);
+  --btn-a-bg-hover: linear-gradient(180deg, #6cc2ff 0%, #1673d6 100%);
+  --btn-a-shadow: 0 0 0 1px rgb(20 98 214 / 0.5), 0 6px 18px -6px rgb(20 98 214 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.5);
+  --btn-a-shadow-hover: 0 0 0 1px rgb(47 149 255 / 0.85), 0 0 20px rgb(47 149 255 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.6);
+  --btn-sec-ink: #0b57b8;
+  --btn-sec-line: color-mix(in srgb, #1a7fe8 45%, #e9f3fd);
+  --seg-on-bg: #c7e0fb;
+  --seg-on-ink: #0b57b8;
+  --seg-on-line: #1a7fe8;
+  --seg-on-shadow: 0 0 10px rgb(64 166 255 / 0.45);
+}
+:root[data-season='winter'][data-theme='dark'] {
+  --color-brand: #5bb8ff;
+  --color-brand-button: #1a7fe8;
+  --color-brand-text: #8fd0ff;
+  --color-brand-dark: #0b4c9c;
+  --color-brand-soft: #163a66;
+  --color-brand-faint: #11284a;
+  --color-surface: #0f2038;
+  --color-ink: #e6f1ff;
+  --color-strong: #24406a;
+  --color-on-strong: #ffffff;
+  --color-body: #bcd3ee;
+  --color-muted: #8fa9c9;
+  --color-line: #23406a;
+  --color-line-soft: #1a3354;
+  --color-field: #2f5283;
+  --color-page: #0a1628;
+  --color-fill: #16304f;
+  --color-neutral-soft: #1c3354;
+  --color-neutral-ink: #d6e6f8;
+  --btn-neon-ink: #7fd6ff;
+  --color-row-on: #1d4677;
+  --color-row-on-line: #3f86d6;
+  --btn-a-bg: linear-gradient(180deg, #3d9cf5 0%, #1567d0 100%);
+  --btn-a-bg-hover: linear-gradient(180deg, #52a9fa 0%, #1a6fdc 100%);
+  --btn-a-shadow: 0 0 0 1px rgb(79 179 255 / 0.45), 0 6px 18px -6px rgb(26 127 232 / 0.8);
+  --btn-a-shadow-hover: 0 0 0 1px rgb(79 179 255 / 0.85), 0 0 20px rgb(79 179 255 / 0.55);
+  --btn-sec-ink: #8fd0ff;
+  --btn-sec-line: #2f5f9a;
+  --seg-on-bg: #163a66;
+  --seg-on-ink: #ffffff;
+  --seg-on-line: #4fb3ff;
+  --seg-on-shadow: 0 0 10px rgb(64 166 255 / 0.4);
+}
+:root[data-season='winter'][data-theme='light'] body { background: linear-gradient(180deg, #cfe6fb 0%, #e9f4fe 60%, #f5faff 100%); }
+
+/* Khách Liên hệ vẫn đỏ ở mùa đông: đỏ là màu "gấp nhất", không đổi theo chủ đề. */
+:root[data-season='winter'] .conv-lh {
+  --color-brand: #d0021b;
+  --color-brand-text: #b30118;
+  --color-brand-faint: #fdecef;
+}
+:root[data-season='winter'][data-theme='dark'] .conv-lh {
+  --color-brand: #f0454f;
+  --color-brand-text: #ff8a8f;
+  --color-brand-faint: #2c1a22;
+}
+
+/* ===== Hội thoại đang mở ===== */
+.conv-on {
+  background: var(--color-row-on);
+  box-shadow: inset 4px 0 0 var(--color-brand), inset 0 0 0 1px var(--color-row-on-line);
+}
+.conv-on .conv-name { color: var(--color-brand-text); font-weight: 700; }
+
+/* ===== Mùa đông: thanh bên xanh đêm (đổi token ngay trên thanh, các lớp bên trong tự theo) ===== */
+:root[data-season='winter'] .app-side {
+  background: linear-gradient(180deg, #0b1f3b 0%, #12345e 100%);
+  border-right-color: transparent;
+  color: #d6e8fb;
+  --color-surface: transparent;
+  --color-ink: #ffffff;
+  --color-body: #d6e8fb;
+  --color-muted: #87a5c6;
+  --color-fill: rgb(120 200 255 / 0.12);
+  --color-brand-soft: rgb(120 200 255 / 0.18);
+  --color-brand-text: #ffffff;
+  --color-line-soft: rgb(255 255 255 / 0.1);
+  --color-line: transparent;
+}
+:root[data-season='winter'] .app-side a[aria-current='page'] {
+  box-shadow: inset 3px 0 0 #6fd0ff, 0 0 16px rgb(111 208 255 / 0.18);
+  outline: 1px solid rgb(120 200 255 / 0.35);
+  outline-offset: -1px;
+}
+:root[data-season='winter'] .app-side .logo-sang { display: none; }
+:root[data-season='winter'] .app-side .logo-toi { display: block; }
+
+/* Băng nhũ dưới thanh tiêu đề */
+:root[data-season='winter'] .workspace-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 10px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(220 240 255 / 0.95), rgb(190 225 250 / 0.55));
+  clip-path: polygon(0 0, 100% 0, 100% 30%, 97% 100%, 94% 30%, 90% 70%, 86% 30%, 81% 100%, 77% 30%, 72% 60%, 68% 30%, 63% 90%, 59% 30%, 54% 70%, 50% 30%, 45% 100%, 41% 30%, 36% 60%, 32% 30%, 27% 90%, 23% 30%, 18% 70%, 14% 30%, 9% 100%, 5% 30%, 2% 60%, 0 30%);
+}
+:root[data-season='winter'][data-theme='dark'] .workspace-header::after {
+  background: linear-gradient(180deg, rgb(120 170 230 / 0.55), rgb(80 130 200 / 0.25));
+}
+
+/* Tin nhân viên: xanh băng đổ dần */
+:root[data-season='winter'] .tin-nv {
+  background: linear-gradient(160deg, #3d9cf5, #1567d0);
+  box-shadow: 0 6px 16px -8px rgb(15 79 184 / 0.8);
+}
+
+/* Chim cánh cụt ở chân thanh bên */
+.mascot svg { animation: btt-lac 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes btt-lac { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+:root[data-reduce-motion='true'] .mascot svg { animation: none; }
+
+@property --btn-a {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes btn-xoay { to { --btn-a: 360deg; } }
+@keyframes btn-lan {
+  0%, 50% { background-position: 160% 0, 0 0; }
+  100% { background-position: -60% 0, 0 0; }
+}
+
+@layer components {
+  /* Nút xoá / huỷ luôn đỏ, kể cả mùa đông. */
+  :root[data-season='winter'][data-theme='light'] .btn-danger { color: #b3142a; border-color: #f0b3bc; }
+  :root[data-season='winter'][data-theme='light'] .btn-danger:not(:disabled):hover { background: #fdecef; border-color: #d0021b; }
+  :root[data-season='winter'][data-theme='dark'] .btn-danger { color: #ff8a8f; border-color: #6a2e30; }
+  :root[data-season='winter'][data-theme='dark'] .btn-danger:not(:disabled):hover { background: #3a1d1e; border-color: #f0454f; }
+
+  /* Lớp tuyết đọng trên nút chính (mọi kiểu): mép trên lượn sóng, 2 giọt tuyết tan nhỏ xuống thân nút. */
+  :root[data-season='winter'] .btn-primary { position: relative; }
+  :root[data-season='winter'] .btn-primary::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: -6px;
+    height: 12px;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' preserveAspectRatio='none'%3E%3Cpath d='M2 10C3 6 8 4 14 5.5C19 2.5 28 2 34 4.5C41 1.5 52 1.8 58 4.2C65 1.6 76 1.6 82 4.3C89 2 99 2.4 104 5C110 3.8 116 5.5 118 10C112 10 104 10 98 10C96.2 10 95.6 11 95.6 12.2C95.6 13.9 92.6 13.9 92.6 12.2C92.6 11 92 10 90 10L40 10C38.2 10 37.6 11.2 37.6 12.6C37.6 14.6 34 14.6 34 12.6C34 11.2 33.4 10 31.5 10Z' fill='white'/%3E%3Cpath d='M14 6.5C19 4 26 3.6 31 5.4' stroke='%23d6ecff' stroke-width='1.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    filter: drop-shadow(0 1px 0.6px rgb(20 90 170 / 0.35));
+  }
+  :root[data-season='winter'] .btn-primary.btn-sm::before { top: -5px; height: 10px; }
+
+  /* ---- B. Neon đặc: nút chính phát sáng, nút lọc bo tròn ---- */
+  @scope ([data-btn='B']) to ([data-btn]) {
+    .btn, .chip { border-radius: 12px; }
+    .chip { border-radius: 999px; }
+    .btn-primary {
+      background: var(--color-brand-button);
+      border-color: transparent;
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-brand-button) 60%, transparent), 0 6px 18px var(--btn-glow);
+    }
+    .btn-primary:not(:disabled):hover {
+      background: var(--color-brand-button);
+      box-shadow: 0 0 0 1px var(--color-brand-button), 0 0 24px var(--btn-glow);
+      transform: translateY(-1px);
+    }
+    :is(.btn-secondary, .btn-ghost, .btn-soft, .chip) { border-color: color-mix(in srgb, var(--color-brand) 42%, transparent); color: var(--color-brand-text); }
+    :is(.btn-secondary, .btn-ghost, .btn-soft, .chip):not(:disabled):hover { border-color: var(--color-brand); box-shadow: 0 0 14px var(--btn-glow); }
+    :is(.btn, .chip):is([aria-pressed='true'], [aria-selected='true'], .is-on),
+    .seg > button:is([aria-pressed='true'], [aria-selected='true']) {
+      background: var(--color-brand-button);
+      border-color: var(--color-brand-button);
+      color: #fff;
+      box-shadow: 0 0 14px var(--btn-glow);
+    }
+  }
+
+  /* ---- C. Neon viền: chỉ có viền phát sáng, rê chuột thì đổ màu ---- */
+  @scope ([data-btn='C']) to ([data-btn]) {
+    .btn, .chip { border-width: 1.5px; }
+    .btn-primary {
+      background: transparent;
+      color: var(--color-brand-text);
+      border-color: var(--color-brand);
+      box-shadow: 0 0 10px var(--btn-glow), inset 0 0 8px color-mix(in srgb, var(--color-brand) 22%, transparent);
+    }
+    .btn-primary:not(:disabled):hover { background: var(--color-brand-button); color: #fff; box-shadow: 0 0 22px var(--btn-glow); }
+    :is(.btn-secondary, .btn-ghost, .btn-soft, .chip) {
+      background: transparent;
+      border-color: var(--btn-neon);
+      color: var(--btn-neon-ink);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--btn-neon) 40%, transparent);
+    }
+    :is(.btn-secondary, .btn-ghost, .btn-soft, .chip):not(:disabled):hover {
+      background: color-mix(in srgb, var(--btn-neon) 16%, transparent);
+      border-color: var(--btn-neon);
+      color: var(--btn-neon-ink);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--btn-neon) 60%, transparent);
+    }
+    :is(.btn, .chip):is([aria-pressed='true'], [aria-selected='true'], .is-on),
+    .seg > button:is([aria-pressed='true'], [aria-selected='true']) {
+      background: var(--btn-neon);
+      border-color: var(--btn-neon);
+      color: #04283a;
+      box-shadow: 0 0 12px color-mix(in srgb, var(--btn-neon) 55%, transparent);
+    }
+  }
+
+  /* ---- D. Viền chạy: viền nhiều sắc của chủ đề xoay vòng, nút chính có vệt sáng lướt qua ---- */
+  @scope ([data-btn='D']) to ([data-btn]) {
+    .btn-primary,
+    .btn-primary:not(:disabled):hover {
+      border-color: transparent;
+      background:
+        linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.4) 50%, transparent 65%) 0 0 / 260% 100% no-repeat,
+        linear-gradient(110deg, var(--color-brand-button), color-mix(in oklab, var(--color-brand-button) 65%, var(--btn-2)));
+      animation: btn-lan 2.8s ease-in-out infinite;
+      box-shadow: none;
+    }
+    .btn-primary:not(:disabled):hover { box-shadow: 0 0 18px var(--btn-glow); }
+    :is(.btn-secondary, .btn-soft, .chip) {
+      border: 2px solid transparent;
+      color: var(--color-brand-text);
+      background:
+        linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+        conic-gradient(from var(--btn-a), var(--color-brand), var(--btn-2), var(--btn-3), var(--color-brand)) border-box;
+    }
+    /* Nút phụ xoay liên tục; nút lọc (nhiều, nằm trong danh sách) chỉ xoay khi rê chuột cho nhẹ máy. */
+    :is(.btn-secondary, .btn-soft) { animation: btn-xoay 3.2s linear infinite; }
+    .chip:not(:disabled):hover { animation: btn-xoay 3.2s linear infinite; }
+    :is(.btn-secondary, .btn-soft, .chip):not(:disabled):hover {
+      color: var(--color-brand-text);
+      box-shadow: 0 0 16px var(--btn-glow);
+      background:
+        linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+        conic-gradient(from var(--btn-a), var(--color-brand), var(--btn-2), var(--btn-3), var(--color-brand)) border-box;
+    }
+    .chip { border-radius: 999px; }
+    :is(.btn, .chip):is([aria-pressed='true'], [aria-selected='true'], .is-on),
+    .seg > button:is([aria-pressed='true'], [aria-selected='true']) {
+      color: #fff;
+      border: 2px solid transparent;
+      background:
+        linear-gradient(110deg, var(--color-brand-button), color-mix(in oklab, var(--color-brand-button) 65%, var(--btn-2))) padding-box,
+        conic-gradient(from var(--btn-a), var(--color-brand), var(--btn-2), var(--btn-3), var(--color-brand)) border-box;
+    }
+  }
+
+  /* ---- E. Kính mờ: nút trong như kính, nhìn xuyên nền ---- */
+  @scope ([data-btn='E']) to ([data-btn]) {
+    .btn { border-radius: 14px; }
+    .chip { border-radius: 12px; }
+    :is(.btn-secondary, .btn-ghost, .btn-soft, .chip) {
+      background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+      border-color: var(--glass-line);
+      color: var(--btn-sec-ink, var(--color-ink));
+      box-shadow: 0 0 0 1px var(--glass-ring), 0 4px 14px var(--glass-ring), inset 0 1px 0 var(--glass-line);
+    }
+    :is(.btn-secondary, .btn-soft) { backdrop-filter: blur(10px); }
+    .btn-primary {
+      background: color-mix(in srgb, var(--color-brand-button) 84%, transparent);
+      border-color: rgb(255 255 255 / 0.55);
+      box-shadow: 0 4px 16px var(--btn-glow), inset 0 1px 0 rgb(255 255 255 / 0.45);
+      backdrop-filter: blur(10px);
+    }
+    .btn-primary:not(:disabled):hover { background: var(--color-brand-button); box-shadow: 0 6px 20px var(--btn-glow), inset 0 1px 0 rgb(255 255 255 / 0.5); }
+    :is(.btn, .chip):not(:disabled):hover { transform: translateY(-1px); }
+    :is(.btn-secondary, .btn-ghost, .btn-soft, .chip):not(:disabled):hover { border-color: var(--color-brand); color: var(--color-brand-text); background: color-mix(in srgb, var(--color-surface) 75%, transparent); }
+    :is(.btn, .chip):is([aria-pressed='true'], [aria-selected='true'], .is-on),
+    .seg > button:is([aria-pressed='true'], [aria-selected='true']) {
+      background: color-mix(in srgb, var(--color-brand) 20%, transparent);
+      border-color: color-mix(in srgb, var(--color-brand) 55%, transparent);
+      color: var(--color-brand-text);
+    }
+  }
+
+  /* ---- F. Nổi 3D: nút có đế, bấm lún xuống như phím thật ---- */
+  @scope ([data-btn='F']) to ([data-btn]) {
+    .btn, .chip { border-radius: 12px; font-weight: 600; }
+    .btn-primary { background: var(--color-brand-button); border-color: transparent; box-shadow: 0 4px 0 var(--btn-deep); --btn-press: translateY(4px); }
+    .btn-primary:not(:disabled):hover { background: var(--color-brand-button); box-shadow: 0 4px 0 var(--btn-deep); filter: brightness(1.08); }
+    .btn-primary:not(:disabled):active { box-shadow: 0 0 0 var(--btn-deep); }
+    :is(.btn-secondary, .btn-soft, .btn-danger, .chip) { box-shadow: 0 3px 0 var(--color-field); --btn-press: translateY(3px); }
+    :is(.btn-secondary, .btn-soft, .btn-danger, .chip):not(:disabled):active { box-shadow: none; }
+    .chip:is([aria-pressed='true'], [aria-selected='true'], .is-on) { box-shadow: 0 3px 0 color-mix(in srgb, var(--color-brand) 50%, transparent); }
+  }
+}
+
+/* Giảm chuyển động: tắt viền chạy, vệt sáng, nút nhích lên. */
+:root[data-reduce-motion='true'] :is(.btn, .chip, .seg > button) { animation: none !important; }
+:root[data-reduce-motion='true'] :is(.btn, .chip):hover { transform: none !important; }

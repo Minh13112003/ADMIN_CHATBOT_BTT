@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import sharp from 'sharp';
 import { AuthUser } from '../auth/auth.decorators';
-import { loiNoiDung, lyDoKhongGui, NGAY_QUAN_TAM, tachTinTruyenThong, tiLeQuanTam, type KenhGui } from '../common/broadcast';
+import { KHUNG_FACEBOOK_MS, loiNoiDung, lyDoKhongGui, NGAY_QUAN_TAM, tachTinTruyenThong, tiLeQuanTam, type KenhGui } from '../common/broadcast';
 import { khoaTimKiem } from '../common/text';
 import { locHoiThoai, phamViPhong } from '../common/scope';
 import { FacebookService } from '../channels/facebook.service';
@@ -43,21 +43,34 @@ export class BroadcastsService implements OnModuleInit {
   }
 
   /** Danh sách khách để chọn: mọi hội thoại còn hiện (trong phạm vi phòng với admin phòng), khách nhắn gần nhất lên đầu. */
-  async khachNhan(user: AuthUser, q: { channel?: Channel; search?: string }) {
+  async khachNhan(user: AuthUser, q: { channel?: Channel; search?: string; skip?: number; take?: number; sendable?: string }) {
     const tu = khoaTimKiem(q.search ?? '');
-    const rows = await this.prisma.conversation.findMany({
-      where: {
-        ...this.pham(user),
-        isAvailable: true,
-        ...(q.channel ? { channel: q.channel } : {}),
-        ...(tu.length ? { customer: { AND: tu.map((t) => ({ searchText: { contains: t } })) } } : {}),
-      },
-      orderBy: [{ lastCustomerMessageAt: { sort: 'desc', nulls: 'last' } }, { lastMessageAt: 'desc' }],
-      take: 1000,
-      select: { id: true, channel: true, lastCustomerMessageAt: true, lastMessageAt: true, customer: { select: { id: true, name: true, phone: true, avatarUrl: true } } },
-    });
     const bayGio = new Date();
-    return rows.map((c) => ({ ...c, blockedReason: lyDoKhongGui(c.channel as KenhGui, c.lastCustomerMessageAt, bayGio) }));
+    const where: Prisma.ConversationWhereInput = {
+      ...this.pham(user),
+      isAvailable: true,
+      ...(q.channel ? { channel: q.channel } : {}),
+      ...(tu.length ? { customer: { AND: tu.map((t) => ({ searchText: { contains: t } })) } } : {}),
+    };
+    // Khách Facebook quá 24 giờ không gửi được (cùng quy tắc với `lyDoKhongGui`).
+    const guiDuoc: Prisma.ConversationWhereInput = {
+      AND: [where, { NOT: { channel: 'FACEBOOK', OR: [{ lastCustomerMessageAt: null }, { lastCustomerMessageAt: { lt: new Date(bayGio.getTime() - KHUNG_FACEBOOK_MS) } }] } }],
+    };
+    const skip = q.skip ?? 0;
+    const take = q.take ?? 30;
+    const [rows, total, sendable] = await Promise.all([
+      this.prisma.conversation.findMany({
+        where: q.sendable === '1' ? guiDuoc : where,
+        orderBy: [{ lastCustomerMessageAt: { sort: 'desc', nulls: 'last' } }, { lastMessageAt: 'desc' }, { id: 'asc' }],
+        skip,
+        take,
+        select: { id: true, channel: true, lastCustomerMessageAt: true, lastMessageAt: true, customer: { select: { id: true, name: true, phone: true, avatarUrl: true } } },
+      }),
+      this.prisma.conversation.count({ where }),
+      this.prisma.conversation.count({ where: guiDuoc }),
+    ]);
+    const items = rows.map((c) => ({ ...c, blockedReason: lyDoKhongGui(c.channel as KenhGui, c.lastCustomerMessageAt, bayGio) }));
+    return { items, total, sendable, hasMore: skip + rows.length < (q.sendable === '1' ? sendable : total) };
   }
 
   /**

@@ -378,7 +378,7 @@ export function MessageBubble({ message: m, onReply, onPin, pinned = false, seen
       </KhungTin>
     );
   }
-  const mau = m.senderType === 'STAFF' ? 'bg-brand-button text-white' : m.senderType === 'AUTO' ? 'bg-auto text-auto-ink' : 'bg-neutral-soft text-ink';
+  const mau = m.senderType === 'STAFF' ? 'tin-nv bg-brand-button text-white' : m.senderType === 'AUTO' ? 'bg-auto text-auto-ink' : 'bg-neutral-soft text-ink';
   const ai = m.senderType === 'STAFF' ? (m.staffLabel ?? 'Nhân viên') : m.senderType === 'AUTO' ? `Tự động · ${m.ruleName}` : CHANNEL.WEB.bot;
   // Thẻ xin số điện thoại đã gửi qua Zalo: vẽ giống thẻ khách thấy trên điện thoại.
   const THE = '[Thẻ xin thông tin] ';

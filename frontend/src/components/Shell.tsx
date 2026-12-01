@@ -7,6 +7,7 @@ import { useRealtime, type Ping } from '@/lib/realtime';
 import type { Channel, ConversationList, Me } from '@/lib/types';
 import { AnhNhanVien } from './AnhNhanVien';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
+import { SideMascot, SnowFall } from './Seasonal';
 import { Dialog, Switch } from './ui';
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -145,7 +146,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="workspace fixed inset-0 flex min-w-0 flex-col overflow-hidden md:flex-row">
       <div className="relative z-30 hidden h-full shrink-0 md:block">
-        <aside className={`flex h-full flex-col overflow-y-auto overflow-x-hidden border-r border-line bg-surface transition-[width] duration-200 ${thu ? 'w-[68px]' : 'w-[232px]'}`}>
+        <aside className={`app-side flex h-full flex-col overflow-y-auto overflow-x-hidden border-r border-line bg-surface transition-[width] duration-200 ${thu ? 'w-[68px]' : 'w-[232px]'}`}>
           <Link to="/inbox" title="BenThanh Tourist" className={`flex h-16 shrink-0 items-center border-b border-line-soft ${thu ? 'justify-center px-0' : 'px-5'}`}>
             {thu ? (
               <img src="/logo.png" alt="BenThanh Tourist" width="32" height="32" className="size-8 shrink-0 object-contain" />
@@ -201,6 +202,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           ))}
           <div className="mt-auto" />
+          {!thu && <SideMascot />}
           <div className={`flex items-center gap-2.5 border-t border-line-soft p-3 ${thu ? 'justify-center' : ''}`} title={me.fullName}>
             <AnhNhanVien ten={me.fullName} anh={me.avatarUrl} className="size-9 shrink-0 rounded-full bg-brand-soft text-sm font-bold text-brand-text" />
             {!thu && (
@@ -368,6 +370,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <nav aria-label="Điều hướng điện thoại" className="z-25 flex h-[calc(56px+env(safe-area-inset-bottom))] shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden [&>a]:relative [&>a]:flex [&>a]:min-h-14 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:flex-col [&>a]:items-center [&>a]:justify-center [&>a]:gap-px [&>a]:text-[0.6875rem] [&>a]:font-medium [&>a]:text-muted [&>button]:relative [&>button]:flex [&>button]:min-h-14 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:flex-col [&>button]:items-center [&>button]:justify-center [&>button]:gap-px [&>button]:text-[0.6875rem] [&>button]:font-medium [&>button]:text-muted [&>a[aria-current=page]]:text-brand-text [&_i]:absolute [&_i]:right-[20%] [&_i]:top-px [&_i]:grid [&_i]:h-[17px] [&_i]:min-w-[17px] [&_i]:place-items-center [&_i]:rounded-lg [&_i]:bg-brand-button [&_i]:text-[0.6rem] [&_i]:not-italic [&_i]:text-white md:hidden hover:bg-brand-dark">{tabDuoi.map((n) => <Link key={n.href} to={n.href} aria-current={pathname.startsWith(n.href) ? 'page' : undefined}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}>{n.icon}</svg><span>{n.href === '/deals' ? 'Đơn tour' : n.href === '/reminders' ? 'Hẹn' : n.label}</span>{n.href === '/inbox' && soCho > 0 && <i>{soCho}</i>}</Link>)}<button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Thêm</span></button></nav>
       {moreOpen && <Dialog title="Thêm" variant="drawer" onClose={() => setMoreOpen(false)}><nav aria-label="Mục khác" className="flex flex-col gap-0.5">{dsNav.filter((n) => !tabDuoi.includes(n)).map((n) => <Link key={n.href} to={n.href} onClick={() => setMoreOpen(false)} aria-current={pathname.startsWith(n.href) ? 'page' : undefined} className="flex min-h-11 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-[0.8125rem] font-medium text-body hover:bg-fill aria-[current=page]:bg-brand-soft aria-[current=page]:font-semibold aria-[current=page]:text-brand-text aria-[current=page]:shadow-[inset_3px_0_var(--color-brand)] [&_svg]:shrink-0"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}>{n.icon}</svg><span>{n.label}</span></Link>)}</nav></Dialog>}
       {doiMk && <ChangePasswordDialog onClose={() => setDoiMk(false)} />}
+      <SnowFall />
     </div>
   );
 }

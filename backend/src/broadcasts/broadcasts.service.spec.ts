@@ -90,4 +90,21 @@ describe('BroadcastsService', () => {
     expect(prisma.broadcastTemplate.delete).toHaveBeenCalledWith({ where: { id: 't1' } });
     expect(tep.xoaTep).not.toHaveBeenCalled();
   });
+
+  it('danh sách khách tải dần 30 người mỗi lần, báo còn nữa; Chọn tất cả chỉ lấy khách gửi được', async () => {
+    const { svc, prisma } = tao([]);
+    const dong = (i: number) => ({ id: `c${i}`, channel: 'WEB', lastCustomerMessageAt: null, lastMessageAt: new Date(), customer: { id: `k${i}`, name: `Khách ${i}`, phone: null, avatarUrl: null } });
+    prisma.conversation.findMany = jest.fn().mockResolvedValue(Array.from({ length: 30 }, (_, i) => dong(i)));
+    (prisma.conversation as Record<string, unknown>).count = jest.fn().mockResolvedValueOnce(75).mockResolvedValueOnce(70);
+    const r = await svc.khachNhan(sale, {});
+    expect(prisma.conversation.findMany.mock.calls[0][0]).toMatchObject({ skip: 0, take: 30 });
+    expect(r).toMatchObject({ total: 75, sendable: 70, hasMore: true });
+    expect(r.items).toHaveLength(30);
+
+    (prisma.conversation as Record<string, unknown>).count = jest.fn().mockResolvedValueOnce(75).mockResolvedValueOnce(70);
+    prisma.conversation.findMany = jest.fn().mockResolvedValue([]);
+    await svc.khachNhan(sale, { sendable: '1', take: 500 });
+    const where = prisma.conversation.findMany.mock.calls[0][0].where;
+    expect(JSON.stringify(where)).toContain('FACEBOOK');
+  });
 });

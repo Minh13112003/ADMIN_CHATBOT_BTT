@@ -2,10 +2,14 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type Accent = 'red' | 'blue' | 'green' | 'purple';
 export type FontSize = 'small' | 'medium' | 'large';
 export type Density = 'comfortable' | 'compact';
-export type ThemeSettings = { mode: ThemeMode; accent: Accent; fontSize: FontSize; density: Density; reduceMotion: boolean | null };
+/** Chủ đề theo mùa (2026-12-01): đổi màu toàn trang và thêm trang trí. Mùa thu, Tết làm sau. */
+export type Season = 'default' | 'winter';
+/** 6 kiểu nút, mỗi người tự chọn; màu nút lấy theo chủ đề nên kiểu nào cũng đổi theo mùa. */
+export type ButtonStyle = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+export type ThemeSettings = { mode: ThemeMode; accent: Accent; fontSize: FontSize; density: Density; reduceMotion: boolean | null; season: Season; buttonStyle: ButtonStyle; snow: boolean };
 
 export const THEME_KEY = 'btt_ui_settings';
-export const DEFAULT_THEME: ThemeSettings = { mode: 'system', accent: 'red', fontSize: 'medium', density: 'comfortable', reduceMotion: null };
+export const DEFAULT_THEME: ThemeSettings = { mode: 'system', accent: 'red', fontSize: 'medium', density: 'comfortable', reduceMotion: null, season: 'default', buttonStyle: 'A', snow: true };
 
 export function readTheme(): ThemeSettings {
   try {
@@ -16,6 +20,9 @@ export function readTheme(): ThemeSettings {
       fontSize: ['small', 'medium', 'large'].includes(value.fontSize ?? '') ? value.fontSize! : 'medium',
       density: ['comfortable', 'compact'].includes(value.density ?? '') ? value.density! : 'comfortable',
       reduceMotion: typeof value.reduceMotion === 'boolean' ? value.reduceMotion : null,
+      season: value.season === 'winter' ? 'winter' : 'default',
+      buttonStyle: /^[A-F]$/.test(value.buttonStyle ?? '') ? value.buttonStyle! : 'A',
+      snow: typeof value.snow === 'boolean' ? value.snow : true,
     };
   } catch { return { ...DEFAULT_THEME }; }
 }
@@ -29,10 +36,17 @@ export function applyTheme(settings: ThemeSettings) {
   root.dataset.reduceMotion = settings.reduceMotion === null
     ? (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'true' : 'false')
     : String(settings.reduceMotion);
+  root.dataset.season = settings.season;
+  root.dataset.btn = settings.buttonStyle;
+  root.dataset.snow = String(settings.snow);
   root.style.fontSize = { small: '14px', medium: '16px', large: '18px' }[settings.fontSize];
 }
 
 export function saveTheme(settings: ThemeSettings) {
   try { localStorage.setItem(THEME_KEY, JSON.stringify(settings)); } catch { /* Trình duyệt riêng tư có thể chặn lưu. */ }
   applyTheme(settings);
+  window.dispatchEvent(new Event(THEME_EVENT));
 }
+
+/** Phát khi cài đặt giao diện đổi, để tuyết rơi, chim cánh cụt... bật tắt ngay không cần tải lại trang. */
+export const THEME_EVENT = 'btt-theme-change';

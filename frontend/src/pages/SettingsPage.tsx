@@ -5,13 +5,30 @@ import { Link } from 'react-router';
 import { fetcher, patch, post } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { playChime, readNotify, saveNotify } from '@/lib/notify';
-import { applyTheme, DEFAULT_THEME, readTheme, saveTheme, type Accent, type ThemeSettings } from '@/lib/theme';
+import { applyTheme, DEFAULT_THEME, readTheme, saveTheme, type Accent, type ButtonStyle, type Season, type ThemeSettings } from '@/lib/theme';
+import { Penguin } from '@/components/Seasonal';
 
 const ACCENTS: { key: Accent; label: string; color: string }[] = [
   { key: 'red', label: 'Đỏ BenThanh', color: '#d0021b' },
   { key: 'blue', label: 'Xanh dương', color: '#185abc' },
   { key: 'green', label: 'Xanh lá', color: '#14784d' },
   { key: 'purple', label: 'Tím', color: '#7044aa' },
+];
+
+const SEASONS: { key: Season | 'autumn' | 'tet'; label: string; note: string; colors: string[]; ready: boolean }[] = [
+  { key: 'default', label: 'Mặc định', note: 'Trắng kem, đỏ BenThanh', colors: ['#faf9f6', '#ffffff', '#d0021b'], ready: true },
+  { key: 'winter', label: 'Mùa đông', note: 'Xanh băng, tuyết rơi, chim cánh cụt', colors: ['#d4e7fa', '#0b1f3b', '#1a7fe8'], ready: true },
+  { key: 'autumn', label: 'Mùa thu', note: 'Lá rụng, cam đất', colors: ['#fbf1e1', '#7a3e12', '#d9741e'], ready: false },
+  { key: 'tet', label: 'Tết', note: 'Hoa mai, hoa đào, đỏ vàng', colors: ['#fff4e0', '#8e0b16', '#e0a100'], ready: false },
+];
+
+const KIEU_NUT: { key: ButtonStyle; label: string; note: string }[] = [
+  { key: 'A', label: 'Viền', note: 'Gọn, dễ đọc (mặc định)' },
+  { key: 'B', label: 'Neon đặc', note: 'Nút chính có quầng sáng' },
+  { key: 'C', label: 'Neon viền', note: 'Chỉ có viền phát sáng' },
+  { key: 'D', label: 'Viền chạy', note: 'Viền nhiều màu xoay vòng' },
+  { key: 'E', label: 'Kính mờ', note: 'Trong như kính' },
+  { key: 'F', label: 'Nổi 3D', note: 'Bấm lún như phím thật' },
 ];
 
 export default function SettingsPage() {
@@ -53,8 +70,10 @@ export default function SettingsPage() {
       <div className="grid grid-cols-[200px_minmax(0,1fr)] items-start gap-5 max-[1199px]:grid-cols-1">
         <aside className="sticky top-[18px] flex flex-col gap-[5px] rounded-[14px] border border-line bg-surface shadow-sm p-[15px] max-[1199px]:hidden [&_p]:px-2.5 [&_p]:py-[7px] [&_p]:text-[0.7rem] [&_p]:font-bold [&_p]:tracking-[0.08em] [&_p]:text-muted [&_a]:flex [&_a]:min-h-[42px] [&_a]:items-center [&_a]:rounded-lg [&_a]:px-2.5 [&_a]:py-2 [&_a]:text-[0.8rem] [&_a:hover]:bg-brand-soft [&_a:hover]:text-brand-text [&_a:focus-visible]:bg-brand-soft [&_a:focus-visible]:text-brand-text [&_small]:mx-2.5 [&_small]:mb-1 [&_small]:mt-[18px] [&_small]:text-[0.73rem] [&_small]:leading-normal [&_small]:text-muted" aria-label="Mục cài đặt">
           <p>MỤC CÀI ĐẶT</p>
+          <a href="#settings-season">Chủ đề theo mùa</a>
+          <a href="#settings-buttons">Kiểu nút</a>
           <a href="#settings-mode">Giao diện & hiển thị</a>
-          <a href="#settings-accent">Chủ đề màu</a>
+          <a href="#settings-accent">Màu điểm nhấn</a>
           <a href="#settings-reading">Cỡ chữ & mật độ</a>
           <a href="#settings-account">Tài khoản của tôi</a>
           <a href="#settings-notify">Thông báo & Chuông</a>
@@ -62,9 +81,80 @@ export default function SettingsPage() {
           <small>Thay đổi được lưu tự động trên trình duyệt này.</small>
         </aside>
         <div className="min-w-0 space-y-6">
+        <section className="[&>div+div]:border-t [&>div+div]:border-line-soft [&>div+div]:pt-6 space-y-6 rounded-2xl border border-line bg-surface shadow-sm p-4 sm:p-6" aria-label="Chủ đề và kiểu nút">
+          <div id="settings-season" className="space-y-4">
+            <div>
+              <h2 className="font-semibold">Chủ đề theo mùa</h2>
+              <p className="text-sm text-muted">Đổi màu nền, khung, nút và trang trí của toàn trang. Mỗi người chọn riêng trên máy của mình.</p>
+            </div>
+            <div role="group" aria-label="Chủ đề theo mùa" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {SEASONS.map((m) => {
+                const dangChon = m.ready && settings.season === m.key;
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    disabled={!m.ready}
+                    aria-pressed={dangChon}
+                    onClick={() => change({ season: m.key as Season })}
+                    className={`relative flex min-h-[112px] min-w-0 flex-col gap-2 overflow-hidden rounded-xl border p-3 text-left text-sm disabled:opacity-60 ${dangChon ? 'border-2 border-brand bg-brand-faint' : 'border-field bg-surface enabled:hover:border-brand'}`}
+                  >
+                    <span className="flex gap-1" aria-hidden="true">
+                      {m.colors.map((c) => <span key={c} className="size-5 rounded-full border border-line" style={{ backgroundColor: c }} />)}
+                    </span>
+                    <span className="font-semibold">{m.label}{!m.ready && <span className="ml-1.5 rounded-md bg-fill px-1.5 py-0.5 text-[0.7rem] font-medium text-muted">Sắp có</span>}</span>
+                    <span className={`text-xs text-muted ${m.key === 'winter' ? 'pr-9' : ''}`}>{m.note}</span>
+                    {m.key === 'winter' && <Penguin className="pointer-events-none absolute -bottom-1 right-1 h-12 w-10 opacity-90" />}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold">Hiệu ứng tuyết rơi</h3>
+                <p className="text-sm text-muted">{settings.season === 'winter' ? 'Tuyết rơi nhẹ trên cả trang, dùng rất ít bộ nhớ. Tắt nếu máy chậm hoặc thấy rối mắt.' : 'Chỉ có ở chủ đề Mùa đông.'}</p>
+              </div>
+              <Switch label="Hiệu ứng tuyết rơi" checked={settings.snow} disabled={settings.season !== 'winter'} onChange={(snow) => change({ snow })} />
+            </div>
+          </div>
+          <div id="settings-buttons" className="space-y-4">
+            <div>
+              <h2 className="font-semibold">Kiểu nút</h2>
+              <p className="text-sm text-muted">Chọn kiểu bạn thích. Màu nút tự theo chủ đề đang dùng (Mùa đông là xanh bông tuyết). Rê chuột lên thẻ để xem hiệu ứng.</p>
+            </div>
+            <div role="group" aria-label="Kiểu nút" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {KIEU_NUT.map((k) => {
+                const dangChon = settings.buttonStyle === k.key;
+                return (
+                  <button
+                    key={k.key}
+                    type="button"
+                    data-btn={k.key}
+                    aria-pressed={dangChon}
+                    aria-label={`Kiểu nút ${k.key}, ${k.label}: ${k.note}`}
+                    onClick={() => change({ buttonStyle: k.key })}
+                    className={`flex min-w-0 flex-col gap-3 rounded-xl border p-3.5 text-left ${dangChon ? 'border-2 border-brand bg-brand-faint' : 'border-field bg-fill hover:border-brand'}`}
+                  >
+                    <span className="flex items-baseline gap-2">
+                      <strong className="text-base text-brand-text">{k.key}</strong>
+                      <span className="text-sm font-semibold">{k.label}</span>
+                      <span className="ml-auto text-xs text-muted">{dangChon ? 'Đang dùng' : k.note}</span>
+                    </span>
+                    <span aria-hidden="true" className="flex flex-wrap items-center gap-2 pt-1.5">
+                      <span className="btn btn-primary btn-sm">Tạo chiến dịch</span>
+                      <span className="btn btn-secondary btn-sm">Làm lại</span>
+                      <span className="chip is-on">Tất cả</span>
+                      <span className="chip">Zalo</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
         <section className="[&>div+div]:border-t [&>div+div]:border-line-soft [&>div+div]:pt-6 space-y-6 rounded-2xl border border-line bg-surface shadow-sm p-4 sm:p-6" aria-label="Tùy chọn hiển thị">
           <div id="settings-mode" className="space-y-4">
-            <div><h2 className="font-semibold">1. Chế độ hiển thị</h2><p className="text-sm text-muted">Chọn giao diện phù hợp với ánh sáng nơi làm việc.</p></div>
+            <div><h2 className="font-semibold">Chế độ hiển thị</h2><p className="text-sm text-muted">Chọn giao diện phù hợp với ánh sáng nơi làm việc.</p></div>
             <Segmented
               label="Chế độ hiển thị"
               value={settings.mode}
@@ -81,8 +171,8 @@ export default function SettingsPage() {
             </div>
           </div>
           <div id="settings-accent" className="space-y-3">
-            <h2 className="font-semibold">2. Chủ đề màu điểm nhấn</h2>
-            <p className="text-sm text-muted">Màu dùng cho nút chính, trạng thái được chọn và biểu đồ.</p>
+            <h2 className="font-semibold">Màu điểm nhấn</h2>
+            <p className="text-sm text-muted">{settings.season === 'default' ? 'Màu dùng cho nút chính, trạng thái được chọn và biểu đồ.' : 'Chủ đề theo mùa đang dùng màu riêng. Màu điểm nhấn áp dụng khi chọn chủ đề Mặc định.'}</p>
             <div role="group" aria-label="Chủ đề màu" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {ACCENTS.map((accent) => (
                 <button
@@ -99,7 +189,7 @@ export default function SettingsPage() {
             </div>
           </div>
           <div id="settings-reading" className="space-y-2">
-            <h2 className="font-semibold">3. Cỡ chữ</h2>
+            <h2 className="font-semibold">Cỡ chữ</h2>
             <Segmented
               label="Cỡ chữ"
               value={settings.fontSize}
@@ -112,7 +202,7 @@ export default function SettingsPage() {
             />
           </div>
           <div className="space-y-2">
-            <h2 className="font-semibold">4. Mật độ danh sách hội thoại</h2>
+            <h2 className="font-semibold">Mật độ danh sách hội thoại</h2>
             <Segmented
               label="Mật độ danh sách hội thoại"
               value={settings.density}
@@ -126,7 +216,7 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
             <div>
               <h2 className="font-semibold">Giảm chuyển động</h2>
-              <p className="text-sm text-muted">Tắt hiệu ứng nhấp nháy ở hội thoại cần liên hệ.</p>
+              <p className="text-sm text-muted">Tắt hiệu ứng nhấp nháy ở hội thoại cần liên hệ, tuyết rơi và viền nút chạy.</p>
             </div>
             <Switch label="Giảm chuyển động" checked={settings.reduceMotion ?? systemReduce} onChange={(reduceMotion) => change({ reduceMotion })} />
           </div>

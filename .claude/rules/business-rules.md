@@ -58,7 +58,11 @@
 - Zalo gửi dạng **tin truyền thông** (Zalo cấm quảng cáo trong tin tư vấn): dòng đầu là tiêu đề. Facebook chỉ gửi được trong 24 giờ từ tin cuối của khách, khách quá hạn thì từ chối cả lần gửi. Web/App là tin nhân viên `Tên · Quảng cáo`.
 - Trang 3 tab (chủ dự án chốt 2026-11-30): Soạn (nội dung + xem trước cùng màn hình, chọn khách bên dưới, mặc định không chọn ai; không chọn khách thì nút là **Lưu mẫu**), Mẫu đã lưu, Lịch sử. Mẫu **dùng chung cả công ty**; gửi xong **luôn tự lưu** nội dung thành mẫu. Người tạo, admin toàn quyền, admin phòng xoá được mẫu.
 - **Khách quan tâm** một lần gửi (2026-11-30): khách nhắn lại trong `NGAY_QUAN_TAM` = 3 ngày sau khi nhận (Zalo/Facebook không báo đã đọc / bấm). Hiện ở tab Lịch sử (số khách, % trên tin gửi thành công) và chi tiết từng khách (lần nhắn đầu + câu khách nói).
+- Danh sách chọn khách **tải dần 30 người mỗi lần** (2026-12-01, `GET /broadcasts/recipients?skip&take`, trả `items/total/sendable/hasMore`), kéo tới cuối thì tải tiếp. "Chọn tất cả" chọn mọi khách gửi được theo bộ lọc kể cả chưa tải tới (`sendable=1`, tối đa 500).
 - Gửi không đổi người phụ trách, chế độ bot, không đẩy hội thoại lên đầu hộp thư. Mỗi tin vẫn ghi vào hội thoại; khách lỗi ghi lý do riêng.
+
+## Lịch hẹn nhắc (chốt 2026-12-01)
+- Chỉ đặt hẹn trong hội thoại của từng khách (cột thông tin khách → "Hẹn nhắc lại"). Trang Lịch hẹn nhắc chỉ xem, dời, xong hẹn; không còn nút "Thêm lịch hẹn".
 
 ## Chia việc
 Không có phân công tay. Khi khách đòi gặp nhân viên: khách cũ về người phụ trách cũ nếu đang trực; không thì người đang giữ ít khách nhất (`CONTACT` + `PENDING`), hoà thì người lâu chưa được chia. Sau `CONTACT_ACCEPT_MINUTES` chưa ai trả lời khách (bot vẫn chạy) thì tự chuyển người khác. Khách có đơn chờ xác nhận mà chưa ai phụ trách cũng được chia. Sale tắt "Đang trực" thì không nhận khách mới.
