@@ -194,7 +194,14 @@
 @keyframes btt-lac { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 :root[data-reduce-motion='true'] .mascot svg { animation: none; }
 
-/* Chim cánh cụt đi dạo dọc mép dưới thanh tiêu đề: đi hết chiều ngang trong 28 giây, nghỉ một quãng rồi đi lại; lắc lư khi bước. */
+/* Bờ tuyết dưới đáy màn hình (BottomWalker); nền tối thì tuyết hơi xanh cho đỡ chói. */
+.bo-tuyet-1 { fill: #ffffff; }
+.bo-tuyet-2 { fill: #e6f3ff; }
+:root[data-theme='dark'] .bo-tuyet-1 { fill: #c9dcf2; }
+:root[data-theme='dark'] .bo-tuyet-2 { fill: #9fbbe0; }
+.bo-tuyet { filter: drop-shadow(0 -1px 2px rgb(20 90 170 / 0.18)); }
+
+/* Chim cánh cụt đi dạo trên bờ tuyết: đi hết chiều ngang trong 28 giây, nghỉ một quãng rồi đi lại; lắc lư khi bước. */
 .walker-lane { container-type: inline-size; }
 .walker { position: absolute; bottom: 0; left: 0; animation: btt-dibo 40s linear infinite; }
 .walker svg { animation: btt-lach 0.5s ease-in-out infinite alternate; transform-origin: 50% 100%; }

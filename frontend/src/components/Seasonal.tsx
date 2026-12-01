@@ -135,16 +135,23 @@ export function SideMascot() {
 }
 
 /**
- * Chim cánh cụt đi dạo dọc mép dưới thanh tiêu đề (Mùa đông), như bản thử đã duyệt. Thanh tiêu đề luôn hiện nên ai cũng thấy,
- * kể cả màn hình thấp hoặc thanh bên thu gọn. Chỉ trên laptop / máy tính (chủ dự án chốt 2026-12-01: điện thoại không cần). Không bắt chuột; tắt khi Giảm chuyển động.
+ * Bờ tuyết dưới đáy màn hình + chim cánh cụt đi dạo trên đó (Mùa đông), giống bản thử đã duyệt (chủ dự án chốt 2026-12-01).
+ * Chỉ trên laptop / máy tính (điện thoại không cần). Bờ tuyết mỏng để không che ô nhập tin; không bắt chuột nên vẫn bấm xuyên qua được.
+ * Tắt khi Giảm chuyển động.
  */
-export function HeaderWalker() {
+export function BottomWalker() {
   const t = useThemeSettings();
   if (t.season !== 'winter' || giamChuyenDong(t)) return null;
   return (
-    <div aria-hidden="true" className="walker-lane pointer-events-none absolute inset-x-0 -bottom-[15px] z-30 hidden h-[40px] overflow-hidden md:block">
-      <div className="walker">
-        <Penguin className="h-[40px] w-[35px]" />
+    <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-[36] hidden h-[48px] md:block">
+      <svg className="bo-tuyet absolute inset-x-0 bottom-0 h-[14px] w-full" viewBox="0 0 1200 34" preserveAspectRatio="none">
+        <path d="M0 22 C80 6 150 30 240 16 S400 4 480 18 620 30 720 14 880 4 960 18 1120 30 1200 12 V34 H0Z" className="bo-tuyet-1" />
+        <path d="M0 28 C120 18 220 34 340 24 S560 16 680 26 900 34 1020 24 1160 18 1200 24 V34 H0Z" className="bo-tuyet-2" />
+      </svg>
+      <div className="walker-lane absolute inset-x-0 bottom-[6px] h-[42px] overflow-hidden">
+        <div className="walker">
+          <Penguin className="h-[40px] w-[35px]" />
+        </div>
       </div>
     </div>
   );

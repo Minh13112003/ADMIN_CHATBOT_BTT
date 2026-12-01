@@ -7,7 +7,7 @@ import { useRealtime, type Ping } from '@/lib/realtime';
 import type { Channel, ConversationList, Me } from '@/lib/types';
 import { AnhNhanVien } from './AnhNhanVien';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
-import { HeaderWalker, SideMascot, SnowFall } from './Seasonal';
+import { BottomWalker, SideMascot, SnowFall } from './Seasonal';
 import { Dialog, Switch } from './ui';
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -228,7 +228,6 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="workspace-header min-h-16 relative z-20 flex items-center gap-2 border-b border-line bg-surface px-4 py-2 md:px-6">
-          <HeaderWalker />
           <div className="min-w-0 flex-1">
             <div className="text-base font-semibold md:text-xl">{NAV.find((n) => pathname.startsWith(n.href))?.label ?? 'BenThanh Tourist'}</div>
             {!connected && <p className="text-xs text-brand-text">Mất kết nối tức thời, tin mới có thể đến chậm</p>}
@@ -372,6 +371,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {moreOpen && <Dialog title="Thêm" variant="drawer" onClose={() => setMoreOpen(false)}><nav aria-label="Mục khác" className="flex flex-col gap-0.5">{dsNav.filter((n) => !tabDuoi.includes(n)).map((n) => <Link key={n.href} to={n.href} onClick={() => setMoreOpen(false)} aria-current={pathname.startsWith(n.href) ? 'page' : undefined} className="flex min-h-11 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-[0.8125rem] font-medium text-body hover:bg-fill aria-[current=page]:bg-brand-soft aria-[current=page]:font-semibold aria-[current=page]:text-brand-text aria-[current=page]:shadow-[inset_3px_0_var(--color-brand)] [&_svg]:shrink-0"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}>{n.icon}</svg><span>{n.label}</span></Link>)}</nav></Dialog>}
       {doiMk && <ChangePasswordDialog onClose={() => setDoiMk(false)} />}
       <SnowFall />
+      <BottomWalker />
     </div>
   );
 }

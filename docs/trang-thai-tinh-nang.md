@@ -176,3 +176,4 @@ docker compose restart backend
 - 2026-12-01 (sửa tiếp): bản trên chưa sửa được tin link cũ trên VPS (chủ dự án báo). Đọc link rộng hơn (`timLinkTrang`: `links` là chuỗi, mảng hoặc đối tượng; url/href/link; bỏ ảnh thu nhỏ), tin cũ được sửa chữ thì đếm và báo "sửa lại N tin cũ" trong hộp Đồng bộ, đặt `changedAt` để web/app thấy. Log "Lịch sử Zalo tin liên kết: links …" cho biết dạng thật của `links` (chưa kiểm chứng).
 - 2026-12-01: hộp "Đồng bộ tin cũ từ Zalo" có vòng chờ khi đang chạy, xong thì tự đóng và báo kết quả ở góc dưới 6 giây (thêm / sửa bao nhiêu tin); lỗi thì giữ hộp, nút "Thử lại".
 - 2026-12-01: Mùa đông thêm chim cánh cụt đi dạo dọc mép dưới thanh tiêu đề (`HeaderWalker`, 40 giây một vòng), vì chim ở chân thanh bên bị ẩn khi màn hình thấp hơn 780px. Tắt khi Giảm chuyển động.
+- 2026-12-01: chim cánh cụt đi dạo chuyển xuống bờ tuyết ở đáy màn hình như bản thử (`BottomWalker`, chủ dự án yêu cầu), chỉ laptop; bờ tuyết cao 14px, không bắt chuột.
