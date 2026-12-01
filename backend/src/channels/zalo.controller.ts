@@ -1,7 +1,7 @@
 import { Controller, Get, Headers, HttpCode, Logger, Post, Query, Req, Res, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Public, Roles } from '../auth/auth.decorators';
-import { chuKyHopLe, MA_STICKER_ZALO, layDinhKem, layTrich, phanTichChiaSe, phanTichOa, phanTichPhanUng, phanTichSuKien, thuCongThuc, truongLa, type DinhKemZalo } from '../common/zalo';
+import { chuKyHopLe, chuLienKet, MA_STICKER_ZALO, layDinhKem, layTrich, phanTichChiaSe, phanTichOa, phanTichPhanUng, phanTichSuKien, thuCongThuc, truongLa, type DinhKemZalo } from '../common/zalo';
 import type { TepDaLuu } from '../storage/attachments.service';
 import { Role } from '../generated/prisma/client';
 import { IngestService } from '../ingest/ingest.service';
@@ -60,7 +60,14 @@ export class ZaloWebhookController {
       // Sticker có sẵn của Zalo: ghi mã vào tin để admin chép vào Kho sticker (gắn mã thì gửi sang Zalo được ảnh động).
       if (d.maSticker) this.log.log(`Sticker Zalo, mã: ${d.maSticker}`);
       const chu = `${i === 0 ? caption : ''}${d.maSticker ? ` ${MA_STICKER_ZALO} ${d.maSticker}]` : ''}`.trim();
-      const duocLuu = /^(image|photo|sticker|gif|file)$/i.test(d.loai) ? await this.zalo.taiTep(d.url, d.ten) : null;
+      // Liên kết: chỉ ghi chữ + link một lần (trước đây lặp link 2 lần, chủ dự án báo 2026-12-01).
+      if (/^link$/i.test(d.loai)) {
+        ra.push({ text: chuLienKet(i === 0 ? caption : '', d) });
+        continue;
+      }
+      const taiDuoc = /^(image|photo|sticker|gif|file)$/i.test(d.loai);
+      // Tải link chính lỗi thì thử ảnh thu nhỏ; vẫn lỗi thì ghi link gốc (giao diện vẫn hiện thành ảnh từ link đó).
+      const duocLuu = taiDuoc ? ((await this.zalo.taiTep(d.url, d.ten)) ?? (d.phu ? await this.zalo.taiTep(d.phu, d.ten) : null)) : null;
       if (duocLuu) ra.push({ text: chu, file: duocLuu });
       else ra.push({ text: `${chu ? `${chu} ` : ''}[${ai} gửi ${TEN_DINH_KEM[d.loai] ?? 'tệp'}${d.ten ? ` "${d.ten}"` : ''}: ${d.url}]`.slice(0, 4000) });
     }

@@ -1,4 +1,4 @@
-import { laTinSticker, phanTichChiaSe, layDinhKem, layTrich, phanTichOa, phanTichPhanUng, chuanHoaChatGanDay, chuanHoaLichSu, chuKyHopLe, chuKyZalo, phanTichSuKien, taoPkce, thuCongThuc, daQuaMoc, mocNgayGanDay } from './zalo';
+import { chuLienKet, laTinSticker, phanTichChiaSe, layDinhKem, layTrich, phanTichOa, phanTichPhanUng, chuanHoaChatGanDay, chuanHoaLichSu, chuKyHopLe, chuKyZalo, phanTichSuKien, taoPkce, thuCongThuc, daQuaMoc, mocNgayGanDay } from './zalo';
 import { createHash } from 'crypto';
 
 describe('zalo', () => {
@@ -94,6 +94,9 @@ describe('zalo', () => {
   it('tệp đính kèm và trích dẫn: đọc đúng, thiếu dữ liệu thì rỗng', () => {
     expect(layDinhKem({ message: { attachments: [{ type: 'image', payload: { url: 'https://z/a.jpg' } }, { type: 'file', payload: { url: 'http://x', name: 'a.pdf' } }, null] } })).toEqual([{ loai: 'image', url: 'https://z/a.jpg', ten: null }]);
     expect(layDinhKem({ message: { attachments: [{ type: 'sticker', payload: { url: 'https://z/s.png', id: 'st123' } }] } })).toEqual([{ loai: 'sticker', url: 'https://z/s.png', ten: null, maSticker: 'st123' }]);
+    // Ảnh có cả link chính lẫn ảnh thu nhỏ: giữ ảnh thu nhỏ làm dự phòng.
+    expect(layDinhKem({ message: { attachments: [{ type: 'image', payload: { url: 'https://z/big.jpg', thumbnail: 'https://z/nho.jpg' } }] } })).toEqual([{ loai: 'image', url: 'https://z/big.jpg', ten: null, phu: 'https://z/nho.jpg' }]);
+    expect(layDinhKem({ message: { attachments: [{ type: 'link', payload: { url: 'https://btt.vn/tour/a', title: 'Tour Thượng Hải' } }] } })).toEqual([{ loai: 'link', url: 'https://btt.vn/tour/a', ten: null, tieuDe: 'Tour Thượng Hải' }]);
     expect(layDinhKem({})).toEqual([]);
     expect(layTrich({ message: { quote_msg_id: 'q1' } })).toEqual({ msgId: 'q1', text: null });
     expect(layTrich({ message: {} })).toEqual({ msgId: null, text: null });
@@ -149,5 +152,21 @@ describe('zalo', () => {
     expect(daQuaMoc([new Date('2026-11-01T00:00:00Z')], moc)).toBe(false);
     expect(daQuaMoc([new Date('2026-11-01T00:00:00Z'), new Date('2026-10-10T00:00:00Z')], moc)).toBe(true);
     expect(daQuaMoc([new Date('2020-01-01T00:00:00Z')], undefined)).toBe(false);
+  });
+});
+
+describe('chuLienKet', () => {
+  const url = 'https://benthanhtourist.com/tour/thuong-hai?item=06f1';
+  it('chữ kèm theo là chính link thì không lặp link', () => {
+    expect(chuLienKet(url, { url })).toBe(url);
+  });
+  it('không có chữ kèm theo thì ghi link', () => {
+    expect(chuLienKet('', { url })).toBe(url);
+  });
+  it('có tiêu đề trang thì tiêu đề ở dòng đầu', () => {
+    expect(chuLienKet(url, { url, tieuDe: 'Tour Thượng Hải 1 ngày' })).toBe(`Tour Thượng Hải 1 ngày\n${url}`);
+  });
+  it('chữ kèm theo khác link thì giữ chữ rồi thêm link', () => {
+    expect(chuLienKet('Tour này còn chỗ không?', { url })).toBe(`Tour này còn chỗ không?\n${url}`);
   });
 });

@@ -43,7 +43,10 @@
 :root {
   --font-app: 'Be Vietnam Pro';
   color-scheme: light;
+  /* Màu link trong tin nhắn, giống xanh của Zalo (2026-12-01). */
+  --lien-ket: #0068ff;
 }
+:root[data-theme='dark'] { --lien-ket: #6fb1ff; }
 :root[data-theme='dark'] {
   /* Đổi 2026-11-13: bỏ tông xanh tím và đỏ hồng nhạt (trông "AI"), dùng than ấm trung tính, đỏ thương hiệu giữ độ đậm. */
   color-scheme: dark;

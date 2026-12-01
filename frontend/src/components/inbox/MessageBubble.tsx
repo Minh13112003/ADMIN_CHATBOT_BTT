@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { linkTep } from '@/lib/api';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import useSWR from 'swr';
+import { fetcher, linkTep } from '@/lib/api';
 import { CHANNEL } from '@/lib/labels';
+import { rutGonLink, tachLink, tachTinZalo } from '@/lib/zalo-tin';
 import type { Attachment, Channel, Message, ReactionKey, TourCard } from '@/lib/types';
 
 /** 6 biểu cảm như Zalo / Messenger (chủ dự án yêu cầu 2026-11-26). */
@@ -255,15 +257,15 @@ function boDau(t: string) {
 }
 
 /** Chữ tin nhắn, bôi vàng các từ đang tìm (không phân biệt hoa thường và dấu). */
-function VanBan({ text, tuKhoa }: { text: string; tuKhoa?: string }) {
-  const tu = (tuKhoa ?? '').split(/\s+/).map(boDau).filter(Boolean);
-  if (!tu.length) return <>{text}</>;
+/** Tô vàng từ khoá tìm kiếm trong một đoạn chữ. */
+function toSang(text: string, tu: string[], k: number): ReactNode {
+  if (!tu.length) return text;
   const goc = boDau(text);
   const doan: [number, number][] = [];
   for (const t of tu) {
     for (let i = goc.indexOf(t); i !== -1; i = goc.indexOf(t, i + t.length)) doan.push([i, i + t.length]);
   }
-  if (!doan.length) return <>{text}</>;
+  if (!doan.length) return text;
   doan.sort((a, b) => a[0] - b[0]);
   const gop: [number, number][] = [];
   for (const d of doan) {
@@ -275,11 +277,77 @@ function VanBan({ text, tuKhoa }: { text: string; tuKhoa?: string }) {
   let tu0 = 0;
   gop.forEach(([a, b], i) => {
     if (a > tu0) ra.push(text.slice(tu0, a));
-    ra.push(<mark key={i} className="rounded-sm bg-yellow-300/70 px-0.5 text-inherit">{text.slice(a, b)}</mark>);
+    ra.push(<mark key={`${k}-${i}`} className="rounded-sm bg-yellow-300/70 px-0.5 text-inherit">{text.slice(a, b)}</mark>);
     tu0 = b;
   });
   if (tu0 < text.length) ra.push(text.slice(tu0));
-  return <>{ra}</>;
+  return ra;
+}
+
+/** Ảnh Zalo máy chủ chưa tải về được: hiện thẳng từ link Zalo; link hết hạn thì báo xem trên Zalo OA. */
+function AnhZalo({ url, tren }: { url: string; tren: boolean }) {
+  const [loi, setLoi] = useState(false);
+  if (loi) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`block text-xs underline underline-offset-2 ${tren ? 'mt-2' : ''}`}>
+        Ảnh từ Zalo không còn xem được (link đã hết hạn), xem trên Zalo OA
+      </a>
+    );
+  }
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`block ${tren ? 'mt-2' : ''}`}>
+      <img src={url} alt="Ảnh gửi qua Zalo" loading="lazy" referrerPolicy="no-referrer" onError={() => setLoi(true)} className="max-h-72 max-w-full rounded-lg object-contain" />
+    </a>
+  );
+}
+
+/**
+ * Chữ của tin: link bấm được (mở tab mới), tô từ khoá tìm kiếm, ảnh Zalo chưa lưu được thì hiện thành ảnh,
+ * link lặp 2 lần ở tin Zalo cũ được gộp lại (lib/zalo-tin.ts).
+ */
+type TheLink = { url: string; site: string; title: string | null; description: string | null; image: string | null };
+
+/** Thẻ xem trước dưới link (như Zalo): ảnh, tiêu đề, mô tả, tên trang. Máy chủ đọc thẻ og của trang (GET /link-preview). */
+function TheXemTruoc({ url }: { url: string }) {
+  const { data } = useSWR<TheLink>(`/link-preview?url=${encodeURIComponent(url)}`, fetcher, { revalidateOnFocus: false, dedupingInterval: 3600_000, shouldRetryOnError: false });
+  const [anhLoi, setAnhLoi] = useState(false);
+  if (!data || (!data.title && !data.image)) return null;
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mt-2 block w-[280px] max-w-full overflow-hidden whitespace-normal rounded-xl border border-line bg-surface text-ink hover:border-[var(--lien-ket)]">
+      {data.image && !anhLoi && (
+        <img src={data.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setAnhLoi(true)} className="aspect-[1.91/1] w-full bg-fill object-cover" />
+      )}
+      <span className="block px-3 py-2">
+        {data.title && <span className="line-clamp-2 block text-[0.8125rem] font-semibold leading-snug">{data.title}</span>}
+        {data.description && <span className="mt-0.5 line-clamp-2 block text-xs text-muted">{data.description}</span>}
+        <span className="mt-1 block truncate text-[0.6875rem] text-[var(--lien-ket)]">{data.site}</span>
+      </span>
+    </a>
+  );
+}
+
+function VanBan({ text, tuKhoa, nenDam = false }: { text: string | null; tuKhoa?: string; nenDam?: boolean }) {
+  if (!text) return null;
+  const tu = (tuKhoa ?? '').split(/\s+/).map(boDau).filter(Boolean);
+  const { text: chu, anh } = tachTinZalo(text);
+  const doan = tachLink(chu);
+  const linkDau = doan.find((d) => d.link)?.s;
+  return (
+    <>
+      {doan.map((d, i) =>
+        d.link ? (
+          // Link màu xanh như Zalo; trên bong bóng nhân viên nền đậm thì giữ chữ trắng, gạch chân.
+          <a key={i} href={d.s} title={d.s} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`[overflow-wrap:anywhere] hover:underline ${nenDam ? 'underline underline-offset-2' : 'text-[var(--lien-ket)]'}`}>
+            {toSang(rutGonLink(d.s), tu, i)}
+          </a>
+        ) : (
+          <Fragment key={i}>{toSang(d.s, tu, i)}</Fragment>
+        ),
+      )}
+      {anh.map((u) => <AnhZalo key={u} url={u} tren={!!chu} />)}
+      {linkDau && !anh.length && <TheXemTruoc url={linkDau} />}
+    </>
+  );
 }
 
 /** Ngày giờ đầy đủ khi bấm vào tin: "16:36 · 13/11/2026". */
@@ -414,7 +482,7 @@ export function MessageBubble({ message: m, onReply, onPin, pinned = false, seen
       <div className={tron ? 'rounded-lg' : `whitespace-pre-line break-words rounded-[14px_14px_4px_14px] px-3 py-2 text-sm leading-normal ${mau}`}>
         {m.replyTo && <Trich m={m.replyTo} light={m.senderType === 'STAFF'} />}
         {m.attachment && <DinhKem a={m.attachment} tren={!!m.text} tron={tron} />}
-        <VanBan text={m.text} tuKhoa={tuKhoa} />
+        <VanBan text={m.text} tuKhoa={tuKhoa} nenDam={m.senderType === 'STAFF'} />
         {m.tours?.map((t, i) => {
           const the = thongTinThe(t);
           return (

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { StickersController } from './stickers/stickers.controller';
+import { LinkPreviewController } from './link-preview/link-preview.controller';
 import { StickersService } from './stickers/stickers.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -75,6 +76,7 @@ import { AppNotificationsService } from './app-mobile/app-notifications.service'
   ],
   controllers: [
     StickersController,
+    LinkPreviewController,
     HealthController,
     AuthController,
     UsersController,

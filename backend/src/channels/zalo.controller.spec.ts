@@ -118,6 +118,21 @@ describe('ZaloWebhookController', () => {
     expect(t.ingest.inbound).toHaveBeenNthCalledWith(1, expect.objectContaining({ text: '', externalMessageId: 'zalo:i1' }), file, undefined);
     expect(t.ingest.inbound).toHaveBeenNthCalledWith(2, expect.objectContaining({ text: expect.stringContaining('https://z/2.jpg'), externalMessageId: 'zalo:i1:1' }), undefined, undefined);
   });
+  it('ảnh tải link chính lỗi thì thử ảnh thu nhỏ', async () => {
+    const t = tao();
+    const file = { path: 'a/c.jpg', type: 'image/jpeg', name: 'anh.jpg', size: 10 };
+    const taiTep = jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(file);
+    (t.zalo as Record<string, unknown>).taiTep = taiTep;
+    await goi(t.ctl, { ...tinGia, event_name: 'user_send_image', message: { msg_id: 'i2', attachments: [{ type: 'image', payload: { url: 'https://z/lon.jpg', thumbnail: 'https://z/nho.jpg' } }] } });
+    expect(taiTep).toHaveBeenNthCalledWith(2, 'https://z/nho.jpg', null);
+    expect(t.ingest.inbound).toHaveBeenCalledWith(expect.objectContaining({ text: '' }), file, undefined);
+  });
+  it('khách gửi liên kết: chỉ ghi link một lần, không thêm dòng "[Khách gửi liên kết: ...]"', async () => {
+    const t = tao();
+    const url = 'https://benthanhtourist.com/tour/thuong-hai?item=06f1';
+    await goi(t.ctl, { ...tinGia, event_name: 'user_send_link', message: { msg_id: 'l1', text: url, attachments: [{ type: 'link', payload: { url } }] } });
+    expect(t.ingest.inbound).toHaveBeenCalledWith(expect.objectContaining({ text: url, externalMessageId: 'zalo:l1' }), undefined, undefined);
+  });
   it('khách đòi gặp nhân viên: gửi lại câu báo qua Zalo; tin trùng thì không gửi lại', async () => {
     const a = tao(true, { conversationId: 'c1', action: 'CONTACT', reply: 'Đã báo nhân viên' });
     await goi(a.ctl, tinGia);

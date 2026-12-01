@@ -18,3 +18,4 @@
 - Prisma trên Windows: tắt server đang chạy trước khi `prisma generate`, nếu không sẽ lỗi `EPERM`.
 - Supabase: `DATABASE_URL` là Session pooler cổng 5432 (Transaction pooler 6543 không chạy được migrate). Database phải là UTF-8.
 - Thông tin kết nối Zalo/Facebook (đổi ngày 2026-11-12): admin nhập ở trang Kênh kết nối, lưu bảng `channel_secrets`, mã hoá AES-256-GCM bằng `ENCRYPTION_KEY` trong .env (`common/secret-box.ts`). API `/channel-settings/:channel` chỉ ADMIN, không bao giờ trả giá trị bí mật (chỉ đuôi 4 ký tự). Đổi `ENCRYPTION_KEY` thì giá trị cũ không đọc được, phải nhập lại. Webhook Zalo ở `channels/zalo.controller.ts`, Facebook ở `channels/facebook.controller.ts` (xem `integrations.md`).
+- Xem trước link (`GET /link-preview`, 2026-12-01): máy chủ tự tải trang người khác gửi nên **phải giữ chống SSRF** (`common/link-preview.ts`: chỉ https 443, phân giải DNS rồi từ chối IP nội bộ, kiểm tra lại mỗi lần chuyển hướng). Không nới các điều kiện này.

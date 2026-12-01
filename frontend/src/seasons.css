@@ -110,16 +110,31 @@
 }
 :root[data-season='winter'][data-theme='light'] body { background: linear-gradient(180deg, #cfe6fb 0%, #e9f4fe 60%, #f5faff 100%); }
 
-/* Khách Liên hệ vẫn đỏ ở mùa đông: đỏ là màu "gấp nhất", không đổi theo chủ đề. */
+/*
+ * Màu "gấp" của Mùa đông là tím cực quang thay cho đỏ (chủ dự án yêu cầu 2026-12-01: mùa đông không dùng màu đỏ).
+ * Áp cho khách Liên hệ, hẹn quá hạn, nhãn trạng thái Liên hệ, nút xoá. Khác hẳn màu xanh của hàng đang chọn.
+ */
+:root[data-season='winter'][data-theme='light'] {
+  --color-status-contact: #7c3aed;
+  --color-alert-ink: #5b21b6;
+  --color-alert-line: #d4c2fb;
+}
+:root[data-season='winter'][data-theme='dark'] {
+  --color-status-contact: #8b5cf6;
+  --color-alert-ink: #d6c6ff;
+  --color-alert-line: #4c3a7a;
+}
 :root[data-season='winter'] .conv-lh {
-  --color-brand: #d0021b;
-  --color-brand-text: #b30118;
-  --color-brand-faint: #fdecef;
+  --color-brand: #7c3aed;
+  --color-brand-button: #7c3aed;
+  --color-brand-text: #5b21b6;
+  --color-brand-faint: #efe7fe;
 }
 :root[data-season='winter'][data-theme='dark'] .conv-lh {
-  --color-brand: #f0454f;
-  --color-brand-text: #ff8a8f;
-  --color-brand-faint: #2c1a22;
+  --color-brand: #a78bfa;
+  --color-brand-button: #8b5cf6;
+  --color-brand-text: #cbb8ff;
+  --color-brand-faint: #251d3d;
 }
 
 /* ===== Hội thoại đang mở ===== */
@@ -191,11 +206,11 @@
 }
 
 @layer components {
-  /* Nút xoá / huỷ luôn đỏ, kể cả mùa đông. */
-  :root[data-season='winter'][data-theme='light'] .btn-danger { color: #b3142a; border-color: #f0b3bc; }
-  :root[data-season='winter'][data-theme='light'] .btn-danger:not(:disabled):hover { background: #fdecef; border-color: #d0021b; }
-  :root[data-season='winter'][data-theme='dark'] .btn-danger { color: #ff8a8f; border-color: #6a2e30; }
-  :root[data-season='winter'][data-theme='dark'] .btn-danger:not(:disabled):hover { background: #3a1d1e; border-color: #f0454f; }
+  /* Nút xoá / huỷ ở mùa đông: tím cực quang (màu "gấp" của chủ đề), vẫn khác nút thường màu xanh. */
+  :root[data-season='winter'][data-theme='light'] .btn-danger { color: #5b21b6; border-color: #d4c2fb; }
+  :root[data-season='winter'][data-theme='light'] .btn-danger:not(:disabled):hover { background: #efe7fe; border-color: #7c3aed; }
+  :root[data-season='winter'][data-theme='dark'] .btn-danger { color: #cbb8ff; border-color: #4c3a7a; }
+  :root[data-season='winter'][data-theme='dark'] .btn-danger:not(:disabled):hover { background: #251d3d; border-color: #a78bfa; }
 
   /* Lớp tuyết đọng trên nút chính (mọi kiểu): mép trên lượn sóng, 2 giọt tuyết tan nhỏ xuống thân nút. */
   :root[data-season='winter'] .btn-primary { position: relative; }

@@ -41,7 +41,8 @@ export class ZaloService {
    */
   async taiTep(url: string, ten?: string | null): Promise<TepDaLuu | null> {
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      // Một số máy chủ ảnh của Zalo từ chối yêu cầu không giống trình duyệt: gửi kèm User-Agent và Accept.
+      const r = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BTTChatAdmin/1.0)', Accept: 'image/*,application/pdf,*/*;q=0.8' } });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const lon = Number(r.headers.get('content-length') ?? 0);
       if (lon > GIOI_HAN_TEP_TOI_DA) throw new Error('quá lớn');
@@ -50,7 +51,7 @@ export class ZaloService {
       // Tệp từ Zalo (sticker, ảnh động) có thể là GIF: nhận luôn.
       return await this.tep.luu({ buffer, originalname: ten ?? undefined }, { choGif: true });
     } catch (e) {
-      this.log.warn(`Không lưu được tệp từ Zalo: ${(e as Error).message}`);
+      this.log.warn(`Không lưu được tệp từ Zalo (${new URL(url).hostname}): ${(e as Error).message}`);
       return null;
     }
   }

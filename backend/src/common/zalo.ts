@@ -66,7 +66,8 @@ export function phanTichSuKien(body: unknown): SuKienZalo | null {
 export const MA_STICKER_ZALO = '[Mã sticker Zalo:';
 export const laTinSticker = (text: string) => text.includes(MA_STICKER_ZALO);
 
-export type DinhKemZalo = { loai: string; url: string; ten: string | null; maSticker?: string };
+/** `phu`: link dự phòng (ảnh thu nhỏ) khi tải link chính lỗi. `tieuDe`: tiêu đề trang khi khách gửi liên kết. */
+export type DinhKemZalo = { loai: string; url: string; ten: string | null; maSticker?: string; phu?: string; tieuDe?: string };
 
 const https = (x: unknown): x is string => typeof x === 'string' && /^https:\/\//.test(x) && x.length <= 2000;
 
@@ -84,10 +85,23 @@ export function layDinhKem(body: unknown): DinhKemZalo[] {
     const url = [p.url, p.thumbnail, p.href].find(https);
     if (!url) continue;
     const ma = [p.id, p.sticker_id].find((x) => (typeof x === 'string' || typeof x === 'number') && String(x).length <= 100);
+    const phu = [p.thumbnail, p.url].find((x) => https(x) && x !== url);
+    const tieuDe = typeof p.title === 'string' && p.title.trim() ? p.title.trim().slice(0, 200) : undefined;
     ra.push({ loai: typeof a.type === 'string' ? a.type : 'file', url, ten: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 200) : null,
-      ...(a.type === 'sticker' && ma !== undefined ? { maSticker: String(ma) } : {}) });
+      ...(a.type === 'sticker' && ma !== undefined ? { maSticker: String(ma) } : {}), ...(phu ? { phu } : {}), ...(tieuDe ? { tieuDe } : {}) });
   }
   return ra;
+}
+
+/**
+ * Chữ ghi lại cho tin khách gửi liên kết (2026-12-01): Zalo gửi chữ kèm theo thường chính là link, nên không lặp link;
+ * có tiêu đề trang thì thêm tiêu đề ở dòng đầu. Kết quả chỉ là chữ + link (giao diện tự biến link thành chỗ bấm được).
+ */
+export function chuLienKet(caption: string, d: Pick<DinhKemZalo, 'url' | 'tieuDe'>): string {
+  const chu = caption.trim();
+  const coLink = chu.includes(d.url);
+  const tieuDe = d.tieuDe && !chu.includes(d.tieuDe) ? d.tieuDe : '';
+  return [tieuDe, chu, coLink ? '' : d.url].filter(Boolean).join('\n').slice(0, 4000);
 }
 
 /** Khách trả lời (trích) một tin: mã tin được trích nếu Zalo gửi kèm (chưa kiểm chứng tên trường), thiếu thì null. */
