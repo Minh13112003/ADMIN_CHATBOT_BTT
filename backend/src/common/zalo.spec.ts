@@ -1,4 +1,4 @@
-import { chuLienKet, laTinSticker, phanTichChiaSe, layDinhKem, layTrich, phanTichOa, phanTichPhanUng, chuanHoaChatGanDay, chuanHoaLichSu, chuKyHopLe, chuKyZalo, phanTichSuKien, taoPkce, thuCongThuc, daQuaMoc, mocNgayGanDay } from './zalo';
+import { chuLienKet, timLinkTrang, laTinSticker, phanTichChiaSe, layDinhKem, layTrich, phanTichOa, phanTichPhanUng, chuanHoaChatGanDay, chuanHoaLichSu, chuKyHopLe, chuKyZalo, phanTichSuKien, taoPkce, thuCongThuc, daQuaMoc, mocNgayGanDay } from './zalo';
 import { createHash } from 'crypto';
 
 describe('zalo', () => {
@@ -74,6 +74,17 @@ describe('zalo', () => {
     expect(t.chu).toBe(t.text);
     const [chiLink] = chuanHoaLichSu([{ message_id: 'l2', from_id: 'u1', time: 1, type: 'link', links: [{ url }] }], 'u1');
     expect(chiLink.text).toBe(url);
+  });
+  it('lịch sử: link nằm ở nhiều dạng khác nhau của `links` vẫn đọc được, bỏ qua ảnh thu nhỏ', () => {
+    const url = 'https://benthanhtourist.com/tour/legoland';
+    const doc = (x: Record<string, unknown>) => chuanHoaLichSu([{ message_id: 'l', from_id: 'u1', time: 1, type: 'link', ...x }], 'u1')[0].text;
+    expect(doc({ links: [url] })).toBe(url);
+    expect(doc({ links: [{ thumb: 'https://z/thumb.jpg', href: url }] })).toBe(url);
+    expect(doc({ links: [{ thumb: 'https://z/thumb.jpg', data: { link_url: url } }] })).toBe(url);
+    expect(doc({ links: { title: 'Tour', url } })).toBe(url);
+    expect(doc({ href: url })).toBe(url);
+    expect(doc({ links: [{ thumb: 'https://z/thumb.jpg' }] })).toContain('xem trên Zalo OA');
+    expect(timLinkTrang(undefined, { avatar: 'https://z/a.jpg' })).toBeNull();
   });
   it('lịch sử: không có from_id thì dùng src (1 = khách)', () => {
     const kq = chuanHoaLichSu([{ message_id: 'a', src: 1, time: 1, message: 'x' }, { message_id: 'b', src: 0, time: 2, message: 'y' }], 'u1');

@@ -29,6 +29,13 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
   const [capSdt, setCapSdt] = useState(false);
   const [taiKhoanApp, setTaiKhoanApp] = useState(false);
   const [dongBoZalo, setDongBoZalo] = useState(false);
+  // Thông báo sau khi đồng bộ tin cũ Zalo xong (hộp tự đóng, báo ở góc dưới vài giây).
+  const [baoDongBo, setBaoDongBo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!baoDongBo) return;
+    const h = setTimeout(() => setBaoDongBo(null), 6000);
+    return () => clearTimeout(h);
+  }, [baoDongBo]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [ghimTin, setGhimTin] = useState<Message | null>(null);
   const [timTin, setTimTin] = useState(false);
@@ -132,7 +139,18 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
       {panelOpen && <InfoPanel conv={conv} deals={deals} onChange={refresh} onClose={() => setPanelOpen(false)} />}
       {xacNhan && <CloseDealDialog conv={conv} deal={xacNhan} pending={donChoTatCa} onClose={() => setXacNhan(null)} onDone={refresh} />}
       {closeNew && <CloseDealDialog conv={conv} deal={null} pending={donChoTatCa} onClose={() => setCloseNew(false)} onDone={refresh} />}
-      {dongBoZalo && <DongBoZaloDialog id={id} onClose={() => setDongBoZalo(false)} />}
+      {dongBoZalo && <DongBoZaloDialog id={id} onClose={() => setDongBoZalo(false)} onDone={(chu) => { setDongBoZalo(false); setBaoDongBo(chu); }} />}
+      {baoDongBo && (
+        <div role="status" className="fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-32px)] -translate-x-1/2 items-start gap-3 rounded-xl border border-green-soft bg-surface px-4 py-3 text-sm text-ink shadow-xl max-md:bottom-20">
+          <span aria-hidden="true" className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-on text-white">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4.5 4.5L19 7" /></svg>
+          </span>
+          <span><strong className="block font-semibold">Đã đồng bộ tin cũ từ Zalo</strong>{baoDongBo}</span>
+          <button type="button" onClick={() => setBaoDongBo(null)} aria-label="Đóng thông báo" className="btn btn-ghost btn-icon btn-sm -my-1 -mr-2 shrink-0">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M6 18 18 6" /></svg>
+          </button>
+        </div>
+      )}
       {capSdt && <SoDienThoaiDialog conv={conv} onClose={() => setCapSdt(false)} />}
       {taiKhoanApp && <TaiKhoanAppDialog id={id} onClose={() => setTaiKhoanApp(false)} onNeedPhone={() => { setTaiKhoanApp(false); setCapSdt(true); }} />}
       {xoaHoiThoai && <XoaHoiThoaiDialog id={id} ten={conv.customer.name} onClose={() => setXoaHoiThoai(false)} onXong={() => { setXoaHoiThoai(false); onBack(); void globalMutate((k) => typeof k === 'string' && (k.startsWith('/conversations') || k.startsWith('/customers') || k.startsWith('/stats')), undefined, { revalidate: true }); }} />}
@@ -865,32 +883,49 @@ function XoaHoiThoaiDialog({ id, ten, onClose, onXong }: { id: string; ten: stri
   );
 }
 
-/** Admin kéo tin cũ của khách Zalo từ Zalo về hội thoại (chỉ ghi lại, không báo nhân viên, không trả lời tự động). */
-function DongBoZaloDialog({ id, onClose }: { id: string; onClose: () => void }) {
+type KetQuaDongBo = { them: number; tong: number; sua?: number; cuNhat?: string | null };
+
+/** Câu báo kết quả đồng bộ, ví dụ "Thêm 3 tin mới, sửa lại 1 tin cũ (ảnh, link). Zalo trả 42 tin, cũ nhất ngày 13/11/2026." */
+function cauKetQua(kq: KetQuaDongBo) {
+  if (kq.tong === 0) return 'Zalo không trả tin nào trong 30 ngày gần đây.';
+  const viec = [kq.them ? `thêm ${kq.them} tin mới` : '', kq.sua ? `sửa lại ${kq.sua} tin cũ (ảnh, link)` : ''].filter(Boolean).join(', ');
+  const dau = viec ? `${viec[0].toUpperCase()}${viec.slice(1)}.` : 'Không có tin mới, mọi tin đã có sẵn.';
+  return `${dau} Zalo trả ${kq.tong} tin${kq.cuNhat ? `, cũ nhất ngày ${new Date(kq.cuNhat).toLocaleDateString('vi-VN')}` : ''}.`;
+}
+
+/**
+ * Admin kéo tin cũ của khách Zalo từ Zalo về hội thoại (chỉ ghi lại, không báo nhân viên, không trả lời tự động).
+ * Xong thì đóng hộp và báo kết quả ở góc dưới (chủ dự án yêu cầu 2026-12-01: trước đây đồng bộ xong không thấy báo gì); lỗi thì giữ hộp, báo lỗi.
+ */
+function DongBoZaloDialog({ id, onClose, onDone }: { id: string; onClose: () => void; onDone: (chu: string) => void }) {
   const [dang, setDang] = useState(false);
-  const [kq, setKq] = useState<{ them: number; tong: number; cuNhat?: string | null } | null>(null);
   const [loi, setLoi] = useState('');
   const chay = async () => {
     setDang(true);
     setLoi('');
     try {
-      setKq(await post<{ them: number; tong: number; cuNhat?: string | null }>(`/conversations/${id}/zalo-history`));
+      const kq = await post<KetQuaDongBo>(`/conversations/${id}/zalo-history`);
       await globalMutate((k) => typeof k === 'string' && k.startsWith(`/conversations/${id}`), undefined, { revalidate: true });
+      onDone(cauKetQua(kq));
     } catch (e) {
       setLoi(loiCua(e));
-    } finally {
       setDang(false);
     }
   };
   return (
-    <Dialog title="Đồng bộ tin cũ từ Zalo" onClose={onClose}>
+    <Dialog title="Đồng bộ tin cũ từ Zalo" onClose={dang ? () => undefined : onClose}>
       <div className="flex flex-col gap-4">
-        <p className="text-sm">Lấy lại toàn bộ tin giữa OA và khách này trong 30 ngày gần đây từ Zalo. Tin đã có trong hệ thống được bỏ qua, địa điểm khách hỏi được tự nhận diện theo ngày của từng tin. Việc này chỉ ghi lại lịch sử, không gửi gì cho khách và không báo nhân viên.</p>
-        {kq && <p role="status" className="rounded-lg border border-green-soft bg-green-soft/40 px-3 py-2 text-sm text-green-ink">{kq.tong === 0 ? 'Zalo không trả tin nào trong 30 ngày gần đây.' : `Zalo trả ${kq.tong} tin${kq.cuNhat ? ` (cũ nhất ngày ${new Date(kq.cuNhat).toLocaleDateString('vi-VN')})` : ''}: thêm ${kq.them} tin mới, ${kq.tong - kq.them} tin đã có sẵn.`}</p>}
+        <p className="text-sm">Lấy lại toàn bộ tin giữa OA và khách này trong 30 ngày gần đây từ Zalo. Tin đã có trong hệ thống được bỏ qua, tin ảnh / link cũ được sửa lại cho đúng, địa điểm khách hỏi được tự nhận diện theo ngày của từng tin. Việc này chỉ ghi lại lịch sử, không gửi gì cho khách và không báo nhân viên.</p>
+        {dang && (
+          <p role="status" className="flex items-center gap-2.5 rounded-lg border border-line bg-fill px-3 py-2 text-sm">
+            <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+            Đang lấy tin từ Zalo, có thể mất vài chục giây. Xong sẽ tự đóng và báo kết quả.
+          </p>
+        )}
         <ErrorText>{loi}</ErrorText>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={secondaryClass}>Đóng</button>
-          <button type="button" disabled={dang} onClick={() => void chay()} className={primaryClass}>{dang ? 'Đang lấy...' : kq ? 'Lấy lại' : 'Đồng bộ'}</button>
+          <button type="button" disabled={dang} onClick={onClose} className={secondaryClass}>Đóng</button>
+          <button type="button" disabled={dang} onClick={() => void chay()} className={primaryClass}>{dang ? 'Đang đồng bộ...' : loi ? 'Thử lại' : 'Đồng bộ'}</button>
         </div>
       </div>
     </Dialog>

@@ -227,6 +227,28 @@ export function timLink(x: unknown, sau = 0): string | null {
   return null;
 }
 
+/**
+ * Link trang web của tin liên kết trong lịch sử Zalo (dạng `links` chưa kiểm chứng): `links[0]` là chuỗi, hoặc có url / href / link;
+ * không thấy thì tìm mọi link https trong `links[0]` rồi trong cả tin, trừ ảnh thu nhỏ / ảnh đại diện / biểu tượng.
+ */
+export function timLinkTrang(lk: unknown, tin: Record<string, unknown>): string | null {
+  if (https(lk)) return lk;
+  const o = lk && typeof lk === 'object' ? (lk as Record<string, unknown>) : {};
+  const truoc = [o.url, o.href, o.link, o.src, tin.url, tin.href, tin.link].find(https);
+  if (truoc) return truoc;
+  const tim = (x: unknown, sau = 0): string | null => {
+    if (sau > 3 || !x || typeof x !== 'object') return null;
+    for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
+      if (/avatar|thumb|image|img|icon|photo/i.test(k)) continue;
+      if (https(v)) return v;
+      const con = tim(v, sau + 1);
+      if (con) return con;
+    }
+    return null;
+  };
+  return tim(lk) ?? tim(tin);
+}
+
 /** `url`: link tệp của Zalo nếu là ảnh/tệp; `chu`: chữ gốc kèm theo (có thể rỗng). */
 export type TinLichSu = { msgId: string; tuKhach: boolean; text: string; thoiGian: Date; loai?: string; url?: string | null; ten?: string | null; chu?: string; trichMa?: string | null };
 
@@ -251,10 +273,11 @@ export function chuanHoaLichSu(raw: unknown, zaloUserId: string): TinLichSu[] {
     const chu = [m.message, m.description].find((x) => typeof x === 'string' && x.trim())?.trim() ?? '';
     const loai = typeof m.type === 'string' ? m.type : 'khac';
     const ai = tuKhach ? 'Khách' : 'OA';
-    const lk = Array.isArray(m.links) ? (m.links[0] as Record<string, unknown> | undefined) : undefined;
+    const lk0: unknown = Array.isArray(m.links) ? m.links[0] : m.links && typeof m.links === 'object' ? m.links : undefined;
+    const lk = lk0 && typeof lk0 === 'object' ? (lk0 as Record<string, unknown>) : undefined;
     // Liên kết (2026-12-01, chủ dự án báo tin link cũ chỉ hiện "xem trên Zalo OA"): link nằm ở `links[0].url`, tiêu đề trang ở `links[0].title`.
     // Ghi câu khách gõ kèm + link như tin chữ; `description` của link là mô tả trang, không phải chữ khách gõ nên không dùng.
-    const linkUrl = loai === 'link' ? [lk?.url, m.url, m.href].find(https) : undefined;
+    const linkUrl = loai === 'link' ? timLinkTrang(lk0, m) ?? undefined : undefined;
     const text =
       linkUrl
         ? chuLienKet(typeof m.message === 'string' ? m.message : '', { url: linkUrl })

@@ -406,6 +406,14 @@ export class ZaloService {
       if (khac) this.log.log(`Lịch sử Zalo có tin loại ${String(khac.type)}; trường: ${Object.keys(khac).join(',')}; đọc được link: ${mang.some((t) => t.url) ? 'có' : 'không'}`);
       // Tin không có chữ (ảnh/tệp/trích dẫn có thể nằm ở đây): ghi loại, tên trường và cấu trúc trường lồng nhau (chỉ tên, không ghi nội dung).
       const rong = Array.isArray(j?.data) ? (j.data as Record<string, unknown>[]).filter((x) => x && typeof x === 'object' && !(typeof x.message === 'string' && x.message.trim())) : [];
+      // Tin liên kết: ghi cấu trúc `links` (chỉ tên trường / kiểu, không ghi link) và có đọc ra link không.
+      for (const x of (Array.isArray(j?.data) ? (j.data as Record<string, unknown>[]) : []).filter((x) => x && x.type === 'link').slice(0, 3)) {
+        const l = x.links as unknown;
+        const dau = Array.isArray(l) ? l[0] : l;
+        const moTa = Array.isArray(l) ? `mảng ${l.length}, phần tử đầu ${dau && typeof dau === 'object' ? `{${Object.keys(dau).join('|')}}` : typeof dau}` : l && typeof l === 'object' ? `{${Object.keys(l).join('|')}}` : typeof l;
+        const doc = mang.find((t) => t.msgId === (x.message_id ?? x.msg_id));
+        this.log.log(`Lịch sử Zalo tin liên kết: links ${moTa}; đọc được link: ${doc && !doc.text.includes('xem trên Zalo OA') ? 'có' : 'không'}`);
+      }
       for (const x of rong.slice(0, 3)) {
         const cauTruc = Object.entries(x).map(([k, v]) => (v && typeof v === 'object' ? `${k}{${Object.keys(v).join('|')}}` : `${k}:${typeof v}`)).join(',');
         this.log.log(`Lịch sử Zalo tin không chữ, loại ${String(x.type)}; ${cauTruc}`);

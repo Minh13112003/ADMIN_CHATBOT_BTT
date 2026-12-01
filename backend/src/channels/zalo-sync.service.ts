@@ -154,7 +154,7 @@ export class ZaloSyncService implements OnApplicationBootstrap {
   }
 
   /** Kéo tin cũ của một khách Zalo trong khoảng từ tuNgay (mặc định 30 ngày gần đây) tới nay. */
-  async dongBo(conversationId: string, toiDa = TOI_DA_TIN_MOI_KHACH, tuNgay: Date = mocNgayGanDay(SO_NGAY_TIN_CU)): Promise<{ them: number; tong: number; cuNhat?: string | null }> {
+  async dongBo(conversationId: string, toiDa = TOI_DA_TIN_MOI_KHACH, tuNgay: Date = mocNgayGanDay(SO_NGAY_TIN_CU)): Promise<{ them: number; tong: number; sua?: number; cuNhat?: string | null }> {
     const c = await this.prisma.conversation.findUnique({ where: { id: conversationId }, select: { channel: true, customerId: true } });
     if (!c || c.channel !== 'ZALO') throw new BadRequestException('Chỉ dùng được cho hội thoại Zalo');
     const danhTinh = await this.prisma.customerIdentity.findFirst({ where: { customerId: c.customerId, channel: 'ZALO' }, select: { externalId: true } });
@@ -174,7 +174,11 @@ export class ZaloSyncService implements OnApplicationBootstrap {
       const tep = t?.url ? await this.zalo.taiTep(t.url, t.ten) : null;
       if (!tep) {
         // Không có tệp: cập nhật dòng chữ thay thế cho đúng loại tin (bản cũ ghi chung "OA gửi tin nhắn").
-        if (t && t.text !== cu.text) await this.prisma.message.update({ where: { id: cu.id }, data: { text: t.text } });
+        // Đếm vào số tin được sửa để màn hình làm mới và hộp thoại báo lại (trước đây sửa chữ mà không báo).
+        if (t && t.text !== cu.text) {
+          await this.prisma.message.update({ where: { id: cu.id }, data: { text: t.text, changedAt: new Date() } });
+          nangCap++;
+        }
         continue;
       }
       await this.prisma.message.update({ where: { id: cu.id }, data: { text: t!.chu ?? '', attachmentPath: tep.path, attachmentType: tep.type, attachmentName: tep.name, attachmentSize: tep.size } });
@@ -189,7 +193,7 @@ export class ZaloSyncService implements OnApplicationBootstrap {
     if (!moi.length) {
       if (nangCap) this.realtime.emit('message:new', { conversationId });
       await this.quetDiaDiem(conversationId);
-      return { them: 0, tong: tin.length, cuNhat: tin[0].thoiGian.toISOString() };
+      return { them: 0, tong: tin.length, sua: nangCap, cuNhat: tin[0].thoiGian.toISOString() };
     }
 
     const data = [];
@@ -215,7 +219,7 @@ export class ZaloSyncService implements OnApplicationBootstrap {
     this.realtime.emit('conversation:update', { id: conversationId });
     this.realtime.emit('message:new', { conversationId });
     await this.quetDiaDiem(conversationId);
-    return { them: moi.length, tong: tin.length, cuNhat: tin[0].thoiGian.toISOString() };
+    return { them: moi.length, tong: tin.length, sua: nangCap, cuNhat: tin[0].thoiGian.toISOString() };
   }
 }
 
