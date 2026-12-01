@@ -66,6 +66,15 @@ describe('zalo', () => {
     expect(kq[2].text).toContain('photo');
     expect(chuanHoaLichSu('rac', 'u1')).toEqual([]);
   });
+  it('lịch sử: tin liên kết ghi câu khách gõ + link, không tải tệp', () => {
+    const url = 'https://benthanhtourist.com/tour/du-lich-malaysia-singapore-legoland';
+    const [t] = chuanHoaLichSu([{ message_id: 'l1', from_id: 'u1', time: 1, type: 'link', message: 'Mình có tour này?', description: 'Du Lịch Malaysia - Singapore - BenThanh Tourist...', links: [{ url, title: 'Du Lịch Malaysia - Singapore: Công Viên Legoland', thumb: 'https://z/thumb.jpg' }] }], 'u1');
+    expect(t.text).toBe(`Mình có tour này?\n${url}`);
+    expect(t.url).toBeNull();
+    expect(t.chu).toBe(t.text);
+    const [chiLink] = chuanHoaLichSu([{ message_id: 'l2', from_id: 'u1', time: 1, type: 'link', links: [{ url }] }], 'u1');
+    expect(chiLink.text).toBe(url);
+  });
   it('lịch sử: không có from_id thì dùng src (1 = khách)', () => {
     const kq = chuanHoaLichSu([{ message_id: 'a', src: 1, time: 1, message: 'x' }, { message_id: 'b', src: 0, time: 2, message: 'y' }], 'u1');
     expect(kq.map((t) => t.tuKhach)).toEqual([true, false]);

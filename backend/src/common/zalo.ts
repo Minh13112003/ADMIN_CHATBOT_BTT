@@ -251,8 +251,14 @@ export function chuanHoaLichSu(raw: unknown, zaloUserId: string): TinLichSu[] {
     const chu = [m.message, m.description].find((x) => typeof x === 'string' && x.trim())?.trim() ?? '';
     const loai = typeof m.type === 'string' ? m.type : 'khac';
     const ai = tuKhach ? 'Khách' : 'OA';
+    const lk = Array.isArray(m.links) ? (m.links[0] as Record<string, unknown> | undefined) : undefined;
+    // Liên kết (2026-12-01, chủ dự án báo tin link cũ chỉ hiện "xem trên Zalo OA"): link nằm ở `links[0].url`, tiêu đề trang ở `links[0].title`.
+    // Ghi câu khách gõ kèm + link như tin chữ; `description` của link là mô tả trang, không phải chữ khách gõ nên không dùng.
+    const linkUrl = loai === 'link' ? [lk?.url, m.url, m.href].find(https) : undefined;
     const text =
-      loai === 'text' && chu
+      linkUrl
+        ? chuLienKet(typeof m.message === 'string' ? m.message : '', { url: linkUrl })
+        : loai === 'text' && chu
         ? chu
         : loai === 'nosupport' || loai === 'khac' || (loai === 'text' && !chu)
           ? tuKhach
@@ -262,10 +268,9 @@ export function chuanHoaLichSu(raw: unknown, zaloUserId: string): TinLichSu[] {
           : `${chu ? `${chu} ` : ''}[${ai} gửi ${loai} qua Zalo, xem trên Zalo OA]`;
     // Ảnh, sticker, tệp: link nằm ở `url`, `thumb` hoặc `links[0].url` (chưa kiểm chứng tài liệu, đọc phòng thủ).
     // Có tin ảnh Zalo trả loại "text" mà không có chữ, nên tin không có chữ cũng tìm link (mọi trường, trừ ảnh đại diện).
-    const lk = Array.isArray(m.links) ? (m.links[0] as Record<string, unknown> | undefined) : undefined;
-    const url = loai === 'text' && chu ? null : ([m.url, m.thumb, m.href, lk?.url, lk?.thumb].find(https) ?? timLink(m));
+    const url = linkUrl ? null : loai === 'text' && chu ? null : ([m.url, m.thumb, m.href, lk?.url, lk?.thumb].find(https) ?? timLink(m));
     const ten = [m.name, m.file_name, lk?.title].find((x) => typeof x === 'string' && x.trim()) as string | undefined;
-    ra.push({ msgId, tuKhach, text: text.slice(0, 4000), thoiGian: gio, loai, url, ten: ten?.trim().slice(0, 200) ?? null, chu, trichMa: layTrich({ message: m }).msgId });
+    ra.push({ msgId, tuKhach, text: text.slice(0, 4000), thoiGian: gio, loai, url, ten: ten?.trim().slice(0, 200) ?? null, chu: linkUrl ? text : chu, trichMa: layTrich({ message: m }).msgId });
   }
   return ra.sort((a, b) => a.thoiGian.getTime() - b.thoiGian.getTime());
 }
