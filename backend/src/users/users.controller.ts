@@ -4,6 +4,7 @@ import * as bcrypt from 'bcryptjs';
 import { Transform } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { AuthUser, CurrentUser, Roles } from '../auth/auth.decorators';
+import { linkAnhNhanVien } from '../auth/profile.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { canChangeActive, canResetPassword } from '../common/accounts';
@@ -40,9 +41,9 @@ export class UsersController {
   @Get()
   async list(@CurrentUser() me: AuthUser) {
     const phong = me.role === Role.ADMIN ? null : phamViPhong(me);
-    const users = await this.prisma.user.findMany({ where: phong === null ? {} : { departmentId: { in: phong } }, select: COT, orderBy: { createdAt: 'desc' } });
+    const users = await this.prisma.user.findMany({ where: phong === null ? {} : { departmentId: { in: phong } }, select: { ...COT, avatarPath: true }, orderBy: { createdAt: 'desc' } });
     const giu = await this.prisma.conversation.groupBy({ by: ['assigneeId'], where: { assigneeId: { not: null }, status: { in: ['CONTACT', 'PENDING'] } }, _count: { _all: true } });
-    return users.map((x) => ({ ...x, holding: giu.find((g) => g.assigneeId === x.id)?._count._all ?? 0 }));
+    return users.map(({ avatarPath, ...x }) => ({ ...x, avatarUrl: linkAnhNhanVien(x.id, avatarPath), holding: giu.find((g) => g.assigneeId === x.id)?._count._all ?? 0 }));
   }
 
   /** Không có đăng ký công khai. Admin toàn quyền tạo mọi tài khoản (kể cả admin toàn quyền khác, không thuộc phòng); admin phòng chỉ tạo sale trong phòng mình. */

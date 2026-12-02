@@ -159,6 +159,7 @@ export type CostSource = { source: 'AI' | 'ZALO' | 'FACEBOOK'; costVnd: number; 
 export type Account = {
   id: string;
   email: string;
+  avatarUrl?: string | null;
   fullName: string;
   employeeCode: string | null;
   position: string | null;
