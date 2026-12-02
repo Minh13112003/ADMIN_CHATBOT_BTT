@@ -203,15 +203,7 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
           <div className="mt-auto" />
           {!thu && <SideMascot />}
-          <div className={`flex items-center gap-2.5 border-t border-line-soft p-3 ${thu ? 'justify-center' : ''}`} title={me.fullName}>
-            <AnhNhanVien ten={me.fullName} anh={me.avatarUrl} className="size-9 shrink-0 rounded-full bg-brand-soft text-sm font-bold text-brand-text" />
-            {!thu && (
-              <div className="min-w-0">
-                <strong className="block truncate text-sm">{me.fullName}</strong>
-                <small className="text-xs text-muted">{tenVaiTro(me)}</small>
-              </div>
-            )}
-          </div>
+          <div className="h-3 shrink-0" />
         </aside>
         <button
           type="button"

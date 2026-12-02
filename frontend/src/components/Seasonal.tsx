@@ -24,7 +24,8 @@ function giamChuyenDong(t: ThemeSettings) {
 const LA_PHONG = 'M12 2 L13.5 6.5 L17 5 L16 9 L21 9 L18 12 L20 15 L15 14.5 L14 19 L12.6 16 L12.6 22 L11.4 22 L11.4 16 L10 19 L9 14.5 L4 15 L6 12 L3 9 L8 9 L7 5 L10.5 6.5 Z';
 /** Lá thường (hình thoi bầu, khung 24x24). */
 const LA_THUONG = 'M12 2 C18 7 18 16 12 22 C6 16 6 7 12 2 Z';
-const MAU_LA = ['#d9822b', '#c2541a', '#e8a33a', '#a8431a', '#b8862f', '#d8642a'];
+// Màu lá dịu (bản đầu quá rực, chủ dự án báo chói 2026-12-01).
+const MAU_LA = ['#c98a52', '#b5653a', '#d4a15e', '#9c5a33', '#b38a55', '#c47547'];
 
 /**
  * Hiệu ứng rơi phủ cả trang: tuyết (Mùa đông) hoặc lá (Mùa thu). Nhẹ máy: vẽ 1x (không theo độ nét màn hình), 30 khung/giây,
@@ -47,7 +48,7 @@ export function SeasonFall() {
     type Hat = { x: number; y: number; r: number; vy: number; vx: number; pha: number; lac: number; a: number; goc: number; xoay: number; mau: string; phong: boolean };
     const tao = (dau: boolean): Hat =>
       loai === 'la'
-        ? { x: Math.random() * w - (dau ? 0 : w * 0.3), y: dau ? Math.random() * h : -20, r: 7 + Math.random() * 6, vy: 0.6 + Math.random() * 0.7, vx: 0.25 + Math.random() * 0.45, pha: Math.random() * 6.28, lac: 0.6 + Math.random() * 0.8, a: 0.75 + Math.random() * 0.2, goc: Math.random() * 6.28, xoay: (Math.random() - 0.5) * 0.06, mau: MAU_LA[Math.floor(Math.random() * MAU_LA.length)], phong: Math.random() < 0.6 }
+        ? { x: Math.random() * w - (dau ? 0 : w * 0.3), y: dau ? Math.random() * h : -20, r: 7 + Math.random() * 6, vy: 0.6 + Math.random() * 0.7, vx: 0.25 + Math.random() * 0.45, pha: Math.random() * 6.28, lac: 0.6 + Math.random() * 0.8, a: 0.55 + Math.random() * 0.25, goc: Math.random() * 6.28, xoay: (Math.random() - 0.5) * 0.06, mau: MAU_LA[Math.floor(Math.random() * MAU_LA.length)], phong: Math.random() < 0.6 }
         : { x: Math.random() * w, y: dau ? Math.random() * h : -10, r: 0.8 + Math.random() * 2.4, vy: 0.35 + Math.random() * 0.8, vx: 0, pha: Math.random() * 6.28, lac: 0.3 + Math.random() * 0.8, a: 0.5 + Math.random() * 0.45, goc: 0, xoay: 0, mau: '', phong: false };
     let hat: Hat[] = [];
     const doiCo = () => {
@@ -153,16 +154,16 @@ export function Squirrel({ className }: { className?: string }) {
     <svg viewBox="0 0 80 92" className={className} role="img" aria-label="Chú sóc quàng khăn đỏ, ôm hạt dẻ">
       <ellipse cx="44" cy="88" rx="22" ry="3.5" fill="#3a2214" opacity=".2" />
       {/* Đuôi xù cuộn sau lưng */}
-      <path d="M38 80C14 82 2 60 8 40C13 23 30 15 40 24C47 31 44 44 35 45C28 46 26 38 31 36" fill="none" stroke="#b85a1c" strokeWidth="15" strokeLinecap="round" />
-      <path d="M38 80C14 82 2 60 8 40C13 23 30 15 40 24" fill="none" stroke="#e08a3c" strokeWidth="7" strokeLinecap="round" opacity=".7" />
+      <path d="M38 80C14 82 2 60 8 40C13 23 30 15 40 24C47 31 44 44 35 45C28 46 26 38 31 36" fill="none" stroke="#a8714c" strokeWidth="15" strokeLinecap="round" />
+      <path d="M38 80C14 82 2 60 8 40C13 23 30 15 40 24" fill="none" stroke="#d9a273" strokeWidth="7" strokeLinecap="round" opacity=".7" />
       {/* Thân, bụng */}
-      <ellipse cx="48" cy="64" rx="15" ry="19" fill="#d9782e" />
-      <ellipse cx="52" cy="68" rx="8.5" ry="12.5" fill="#f6dcb8" />
+      <ellipse cx="48" cy="64" rx="15" ry="19" fill="#c98a5a" />
+      <ellipse cx="52" cy="68" rx="8.5" ry="12.5" fill="#f5e3cc" />
       {/* Đầu, tai */}
-      <path d="M48 27 L49 14 L57 25Z" fill="#b85a1c" />
-      <path d="M50 24 L51 18 L55 24Z" fill="#f2b894" />
-      <circle cx="55" cy="38" r="14" fill="#d9782e" />
-      <ellipse cx="64" cy="42" rx="7.5" ry="5.8" fill="#f6dcb8" />
+      <path d="M48 27 L49 14 L57 25Z" fill="#a8714c" />
+      <path d="M50 24 L51 18 L55 24Z" fill="#ecc6a8" />
+      <circle cx="55" cy="38" r="14" fill="#c98a5a" />
+      <ellipse cx="64" cy="42" rx="7.5" ry="5.8" fill="#f5e3cc" />
       <circle cx="70.5" cy="40.5" r="2.1" fill="#3a2214" />
       <circle cx="59" cy="35" r="2.7" fill="#2a1a10" />
       <circle cx="60" cy="34" r=".9" fill="#fff" />
@@ -171,12 +172,12 @@ export function Squirrel({ className }: { className?: string }) {
       <path d="M42 49C48 54 60 54 65 48L66 54C60 60 47 60 41 55Z" fill="#d0021b" />
       <path d="M44 55l-4 12 5 1 3-11z" fill="#b30118" />
       {/* Hạt dẻ ôm trước ngực */}
-      <ellipse cx="66" cy="63" rx="4.3" ry="5.2" fill="#c98a3e" />
-      <path d="M61 60.5C61 57 71 57 71 60.5C71 62 61 62 61 60.5Z" fill="#7a4a22" />
-      <ellipse cx="62" cy="64" rx="3.2" ry="2.6" fill="#b85a1c" />
+      <ellipse cx="66" cy="63" rx="4.3" ry="5.2" fill="#c49a62" />
+      <path d="M61 60.5C61 57 71 57 71 60.5C71 62 61 62 61 60.5Z" fill="#6e4a30" />
+      <ellipse cx="62" cy="64" rx="3.2" ry="2.6" fill="#a8714c" />
       {/* Chân */}
-      <ellipse cx="42" cy="84" rx="6.5" ry="3" fill="#b85a1c" />
-      <ellipse cx="56" cy="84" rx="6.5" ry="3" fill="#b85a1c" />
+      <ellipse cx="42" cy="84" rx="6.5" ry="3" fill="#a8714c" />
+      <ellipse cx="56" cy="84" rx="6.5" ry="3" fill="#a8714c" />
     </svg>
   );
 }
@@ -192,7 +193,7 @@ export function SideMascot() {
   if (t.season !== 'winter' && t.season !== 'autumn') return null;
   const { Hinh, chu } = MASCOT[t.season];
   return (
-    <div className="mascot flex flex-col items-center gap-0.5 px-3 pb-1 pt-2 [@media(max-height:780px)]:hidden">
+    <div className="mascot flex flex-col items-center gap-0.5 px-3 pb-12 pt-2 [@media(max-height:780px)]:hidden">
       <p className="relative rounded-xl bg-white px-2.5 py-2 text-center text-[0.72rem] leading-snug text-[#2e1a0e] shadow-[0_4px_14px_rgb(0_0_0/0.18)] after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-white">
         {chu}
       </p>

@@ -18,7 +18,7 @@ const ACCENTS: { key: Accent; label: string; color: string }[] = [
 const SEASONS: { key: Season | 'autumn' | 'tet'; label: string; note: string; colors: string[]; ready: boolean }[] = [
   { key: 'default', label: 'Mặc định', note: 'Trắng kem, đỏ BenThanh', colors: ['#faf9f6', '#ffffff', '#d0021b'], ready: true },
   { key: 'winter', label: 'Mùa đông', note: 'Xanh băng, tuyết rơi, chim cánh cụt', colors: ['#d4e7fa', '#0b1f3b', '#1a7fe8'], ready: true },
-  { key: 'autumn', label: 'Mùa thu', note: 'Lá phong rơi, cam đất, chú sóc', colors: ['#f6ead6', '#3b1d0e', '#c2541a'], ready: true },
+  { key: 'autumn', label: 'Mùa thu', note: 'Lá phong rơi, cam đất, chú sóc', colors: ['#f5efe6', '#45322a', '#b5653a'], ready: true },
   { key: 'tet', label: 'Tết', note: 'Hoa mai, hoa đào, đỏ vàng', colors: ['#fff4e0', '#8e0b16', '#e0a100'], ready: false },
 ];
 
