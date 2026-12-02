@@ -232,7 +232,7 @@ export function SideMascot() {
   const { Hinh, chu } = MASCOT[t.season];
   return (
     <div className="mascot flex shrink-0 flex-col items-center gap-0.5 px-3 pb-[7px] pt-2">
-      <p className={`mascot-chu relative rounded-xl px-2.5 py-2 text-center text-[0.72rem] leading-snug text-[#2e1a0e] shadow-[0_4px_14px_rgb(0_0_0/0.18)] after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-white ${t.season === 'default' ? 'border border-line bg-fill after:border-b after:border-r after:border-line after:!bg-fill' : 'bg-white'}`}>
+      <p className={`mascot-chu relative rounded-xl px-2.5 py-2 text-center text-[0.72rem] leading-snug ${t.season === 'default' ? 'text-ink' : 'text-[#2e1a0e]'} shadow-[0_4px_14px_rgb(0_0_0/0.18)] after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-white ${t.season === 'default' ? 'border border-line bg-fill after:border-b after:border-r after:border-line after:!bg-fill' : 'bg-white'}`}>
         {chu}
       </p>
       <Hinh className="h-[60px] w-[52px]" />

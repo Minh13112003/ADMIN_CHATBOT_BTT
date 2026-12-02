@@ -173,15 +173,16 @@ export default function SettingsPage() {
           </div>
           <div id="settings-accent" className="space-y-3">
             <h2 className="font-semibold">Màu điểm nhấn</h2>
-            <p className="text-sm text-muted">{settings.season === 'default' ? 'Màu dùng cho nút chính, trạng thái được chọn và biểu đồ.' : 'Chủ đề theo mùa đang dùng màu riêng. Màu điểm nhấn áp dụng khi chọn chủ đề Mặc định.'}</p>
-            <div role="group" aria-label="Chủ đề màu" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <p className="text-sm text-muted">{settings.season === 'default' ? 'Màu dùng cho nút chính, trạng thái được chọn và biểu đồ.' : 'Chủ đề theo mùa đang dùng màu riêng nên không chọn được. Chuyển về chủ đề Mặc định để đổi màu điểm nhấn.'}</p>
+            <div role="group" aria-label="Chủ đề màu" aria-disabled={settings.season !== 'default'} className={`grid grid-cols-2 gap-2 sm:grid-cols-4 ${settings.season !== 'default' ? 'opacity-50' : ''}`}>
               {ACCENTS.map((accent) => (
                 <button
                   key={accent.key}
                   type="button"
                   aria-pressed={settings.accent === accent.key}
+                  disabled={settings.season !== 'default'}
                   onClick={() => change({ accent: accent.key })}
-                  className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 text-left text-sm ${settings.accent === accent.key ? 'border-brand-text bg-brand-soft font-semibold' : 'border-field bg-surface hover:bg-fill'}`}
+                  className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 text-left text-sm disabled:cursor-not-allowed ${settings.accent === accent.key ? 'border-brand-text bg-brand-soft font-semibold' : 'border-field bg-surface hover:bg-fill disabled:hover:bg-surface'}`}
                 >
                   <span aria-hidden="true" className="size-5 shrink-0 rounded-full border border-line" style={{ backgroundColor: accent.color }} />
                   {accent.label}
