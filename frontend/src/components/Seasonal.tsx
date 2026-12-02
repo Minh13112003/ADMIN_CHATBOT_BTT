@@ -193,7 +193,7 @@ export function SideMascot() {
   if (t.season !== 'winter' && t.season !== 'autumn') return null;
   const { Hinh, chu } = MASCOT[t.season];
   return (
-    <div className="mascot flex flex-col items-center gap-0.5 px-3 pb-12 pt-2 [@media(max-height:780px)]:hidden">
+    <div className="mascot flex shrink-0 flex-col items-center gap-0.5 px-3 pb-12 pt-2">
       <p className="relative rounded-xl bg-white px-2.5 py-2 text-center text-[0.72rem] leading-snug text-[#2e1a0e] shadow-[0_4px_14px_rgb(0_0_0/0.18)] after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-white">
         {chu}
       </p>

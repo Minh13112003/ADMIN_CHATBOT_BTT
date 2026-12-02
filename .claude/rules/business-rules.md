@@ -45,7 +45,7 @@
 - **Điểm thưởng** chỉ xét bậc, không trừ tiền: 1.000 đ = 1 điểm, cộng một lần khi Hoàn thành. 6 bậc Đồng 0, Bạc 10.000, Vàng 50.000, Bạch Kim 100.000, Kim Cương 200.000, Ruby 500.000. Bỏ mã giới thiệu. Thông báo đẩy để sau.
 
 ## Xoá hội thoại, xoá tin, tab Khôi phục (chốt 2026-11-12, đổi 2026-11-26)
-- **Xoá mềm** (chủ dự án yêu cầu 2026-11-26): xoá hội thoại / tin chỉ đặt `isAvailable = false`. Chỉ `ADMIN` toàn quyền vào tab **Khôi phục** (`/trash`) thấy lại, khôi phục, hoặc **xoá hẳn** khỏi database. Xoá hẳn hội thoại: tin nhắn, đơn, nhãn tour, file đính kèm; khách không còn hội thoại nào thì xoá luôn khách; có đơn đã chốt thì xác nhận thêm vì doanh thu giảm.
+- **Xoá mềm** (chủ dự án yêu cầu 2026-11-26): xoá hội thoại / tin chỉ đặt `isAvailable = false`. Chỉ `ADMIN` toàn quyền vào tab **Khôi phục** (cùng mục "Nhật ký & Khôi phục" ở `/activity?tab=trash`) thấy lại, khôi phục, hoặc **xoá hẳn** khỏi database. Xoá hẳn hội thoại: tin nhắn, đơn, nhãn tour, file đính kèm; khách không còn hội thoại nào thì xoá luôn khách; có đơn đã chốt thì xác nhận thêm vì doanh thu giảm.
 - Xoá hội thoại: chỉ `ADMIN` toàn quyền (menu ⋯ khung chat). Khách nhắn tin mới thì hội thoại tự hiện lại với tin mới.
 - Xoá tin: **ai cũng xoá được mọi tin** (sale, admin, admin phòng trong phạm vi; Digital chỉ xem), menu "⋯" cạnh tin. Không xoá dòng nhật ký nội bộ. Khách web/app thấy "Tin nhắn đã được thu hồi"; **Zalo OA không có API thu hồi tin** (đã tra danh sách tài liệu Zalo 2026-11-26), Facebook cũng không, nên khách 2 kênh này vẫn thấy tin, giao diện báo trước.
 - Sửa tin: chỉ người gửi, chỉ tin nhân viên có chữ, chỉ kênh WEB/APP (khách thấy bản sửa kèm "Đã chỉnh sửa"). Zalo/Facebook không cho sửa nên ẩn nút.

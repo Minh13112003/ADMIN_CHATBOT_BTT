@@ -29,7 +29,8 @@ const NAV = [
   { href: '/reminders', label: 'Lịch hẹn nhắc', icon: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M8 15h8" /></> },
   { href: '/broadcast', label: 'Gửi quảng cáo', icon: <><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></> },
   { href: '/templates', label: 'Thư viện trả lời', icon: <path d="M13 2 4 14h7l-1 8 9-12h-7z" /> },
-  { href: '/stickers', label: 'Kho sticker', admin: true, icon: <><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M8 14s1 3 4 3 4-3 4-3M8 8h1M15 8h1" /></> },
+  // Kho sticker tạm ẩn khỏi menu (chủ dự án yêu cầu 2026-12-02), đường dẫn /stickers vẫn còn. Cần mở lại thì khôi phục dòng này:
+  // { href: '/stickers', label: 'Kho sticker', admin: true, icon: <><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M8 14s1 3 4 3 4-3 4-3M8 8h1M15 8h1" /></> },
   { href: '/settings', label: 'Cài đặt hiển thị', icon: <><circle cx="12" cy="12" r="3" /><path d="M4 7h4M16 7h4M4 17h4M16 17h4" /></> },
   {
     href: '/stats',
@@ -59,8 +60,7 @@ const NAV = [
   },
   { href: '/vouchers', label: 'Voucher', admin: true, dept: true, icon: <><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" /><circle cx="7.5" cy="7.5" r="1.5" /></> },
   { href: '/tour-interest', label: 'Nhu cầu tour', admin: true, dept: true, icon: <><path d="M3 20h18" /><path d="M6 20V10M12 20V4M18 20v-8" /></> },
-  { href: '/activity', label: 'Nhật ký thao tác', admin: true, icon: <><path d="M12 8v4l3 2" /><circle cx="12" cy="12" r="9" /></> },
-  { href: '/trash', label: 'Khôi phục', admin: true, icon: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></> },
+  { href: '/activity', label: 'Nhật ký & Khôi phục', admin: true, icon: <><path d="M12 8v4l3 2" /><circle cx="12" cy="12" r="9" /></> },
 ] as { href: string; label: string; icon: ReactNode; admin?: boolean; dept?: boolean }[];
 
 type NavItem = (typeof NAV)[number];
@@ -146,7 +146,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="workspace fixed inset-0 flex min-w-0 flex-col overflow-hidden md:flex-row">
       <div className="relative z-30 hidden h-full shrink-0 md:block">
-        <aside className={`app-side flex h-full flex-col overflow-y-auto overflow-x-hidden border-r border-line bg-surface transition-[width] duration-200 ${thu ? 'w-[68px]' : 'w-[232px]'}`}>
+        <aside className={`app-side flex h-full flex-col overflow-hidden border-r border-line bg-surface transition-[width] duration-200 ${thu ? 'w-[68px]' : 'w-[232px]'}`}>
           <Link to="/inbox" title="BenThanh Tourist" className={`flex h-16 shrink-0 items-center border-b border-line-soft ${thu ? 'justify-center px-0' : 'px-5'}`}>
             {thu ? (
               <img src="/logo.png" alt="BenThanh Tourist" width="32" height="32" className="size-8 shrink-0 object-contain" />
@@ -158,6 +158,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </>
             )}
           </Link>
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-2">
           {[{ caption: 'Làm việc', label: 'Điều hướng', items: dsNav.filter((n) => !n.admin) }, ...(dsNav.some((n) => n.admin) ? [{ caption: me.role === 'ADMIN' ? 'Quản trị' : me.role === 'DEPT_ADMIN' ? 'Quản trị phòng' : 'Báo cáo', label: 'Quản trị', items: dsNav.filter((n) => n.admin) }] : [])].map((group) => (
             <div key={group.caption} className="px-2.5 pt-3">
               {thu ? <div className="mb-2 h-px bg-line-soft" /> : <p className="px-3 pb-1.5 text-[0.6875rem] font-semibold text-muted">{group.caption}</p>}
@@ -201,7 +202,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </nav>
             </div>
           ))}
-          <div className="mt-auto" />
+          </div>
           {!thu && <SideMascot />}
           <div className="h-3 shrink-0" />
         </aside>
