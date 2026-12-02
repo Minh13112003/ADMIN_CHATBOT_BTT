@@ -204,7 +204,6 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
           </div>
           {!thu && <SideMascot />}
-          <div className="h-3 shrink-0" />
         </aside>
         <button
           type="button"

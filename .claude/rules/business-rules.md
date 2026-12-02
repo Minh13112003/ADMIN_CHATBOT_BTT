@@ -62,7 +62,7 @@
 - Gửi không đổi người phụ trách, chế độ bot, không đẩy hội thoại lên đầu hộp thư. Mỗi tin vẫn ghi vào hội thoại; khách lỗi ghi lý do riêng.
 
 ## Lịch hẹn nhắc (chốt 2026-12-01)
-- Chỉ đặt hẹn trong hội thoại của từng khách (cột thông tin khách → "Hẹn nhắc lại"). Trang Lịch hẹn nhắc chỉ xem, dời, xong hẹn; không còn nút "Thêm lịch hẹn".
+- Chỉ đặt hẹn trong hội thoại của từng khách (cột thông tin khách → "Hẹn nhắc lại"). Trang Lịch hẹn nhắc chỉ xem (theo Tuần hoặc Tháng, có mũi tên sang kỳ khác), dời, xong hẹn; không còn nút "Thêm lịch hẹn".
 
 ## Trang Đơn đặt tour (chốt 2026-12-01)
 - Mỗi cột Chờ xác nhận / Đã chốt / Đã huỷ hiện **5 đơn mới nhất**, nút "Phóng to" xem toàn bộ đơn của cột. "Mở hội thoại" mở **tab mới**.

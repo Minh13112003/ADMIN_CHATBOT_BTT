@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import useSWR from "swr";
-import { AnhKhach, Dialog, ErrorText } from "@/components/ui";
+import { AnhKhach, Dialog, ErrorText, Segmented } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { fetcher, loiCua, patch } from "@/lib/api";
 import { CHANNEL } from "@/lib/labels";
@@ -49,15 +49,40 @@ export default function RemindersPage() {
   const [reschedule, setReschedule] = useState<Conversation | null>(null);
   const today = dayKey(new Date());
   const tomorrow = dayKey(new Date(Date.now() + 86400_000));
-  const week = useMemo(() => {
-    const [y, m, d] = dayKey(new Date()).split("-").map(Number);
-    const vnToday = new Date(Date.UTC(y, m - 1, d));
-    const monday = new Date(vnToday.getTime() - ((vnToday.getUTCDay() + 6) % 7) * 86400_000);
-    return Array.from({ length: 7 }, (_, i) => new Date(monday.getTime() + i * 86400_000 + 5 * 3600_000));
-  }, []);
+  const [mode, setMode] = useState<"week" | "month">("week");
+  const [off, setOff] = useState(0); // số tuần (hoặc tháng) lệch so với hiện tại: 0 = nay, 1 = kế tiếp, -1 = trước
+  const dongKy = (m: "week" | "month", o: number) => { setMode(m); setOff(o); setDay(null); };
+  /** Các ngày của kỳ đang xem (tuần: 7 ngày; tháng: lưới 5-6 hàng, kể cả ngày thừa của tháng kề bên). Toàn bộ tính theo lịch Việt Nam. */
+  const ky = useMemo(() => {
+    const [y, m, d] = today.split("-").map(Number);
+    const ngay = (t: number) => new Date(t);
+    const key = (t: Date) => t.toISOString().slice(0, 10);
+    if (mode === "week") {
+      const homNay = Date.UTC(y, m - 1, d);
+      const thuHai = homNay - ((new Date(homNay).getUTCDay() + 6) % 7) * 86400_000 + off * 7 * 86400_000;
+      const days = Array.from({ length: 7 }, (_, i) => ngay(thuHai + i * 86400_000));
+      const dd = (t: Date) => `${String(t.getUTCDate()).padStart(2, "0")}/${String(t.getUTCMonth() + 1).padStart(2, "0")}`;
+      return { days, first: key(days[0]), last: key(days[6]), thang: -1, nhan: off === 0 ? "Tuần này" : off === 1 ? "Tuần sau" : off === -1 ? "Tuần trước" : `Tuần ${dd(days[0])} - ${dd(days[6])}` };
+    }
+    const dauThang = Date.UTC(y, m - 1 + off, 1);
+    const soNgay = new Date(Date.UTC(y, m + off, 0)).getUTCDate();
+    const lech = (new Date(dauThang).getUTCDay() + 6) % 7;
+    const soO = Math.ceil((lech + soNgay) / 7) * 7;
+    const days = Array.from({ length: soO }, (_, i) => ngay(dauThang - lech * 86400_000 + i * 86400_000));
+    const t = new Date(dauThang);
+    return { days, first: key(ngay(dauThang)), last: key(ngay(dauThang + (soNgay - 1) * 86400_000)), thang: t.getUTCMonth(), nhan: `Tháng ${t.getUTCMonth() + 1}/${t.getUTCFullYear()}` };
+  }, [mode, off, today]);
+  const keyNgay = (t: Date) => t.toISOString().slice(0, 10);
 
   const allItems = (data?.items ?? []).filter((c) => !!c.followUp).sort((a, b) => new Date(a.followUp!.at).getTime() - new Date(b.followUp!.at).getTime());
-  const items = allItems.filter((c) => !day || dayKey(new Date(c.followUp!.at)) === day);
+  const trongKy = (c: Conversation) => {
+    const k = dayKey(new Date(c.followUp!.at));
+    if (mode === "week") return off === 0 || (k >= ky.first && k <= ky.last); // tuần này: xem tất cả như trước
+    return k <= ky.last && (off === 0 || k >= ky.first); // tháng này: kèm hẹn trễ của các tháng trước
+  };
+  const items = allItems.filter((c) => (day ? dayKey(new Date(c.followUp!.at)) === day : trongKy(c)));
+  const soTheoNgay = new Map<string, number>();
+  for (const c of allItems) soTheoNgay.set(dayKey(new Date(c.followUp!.at)), (soTheoNgay.get(dayKey(new Date(c.followUp!.at))) ?? 0) + 1);
   const quaHan = (c: Conversation) => new Date(c.followUp!.at).getTime() < Date.now();
   const overdueCount = allItems.filter(quaHan).length;
   const todayCount = allItems.filter((c) => dayKey(new Date(c.followUp!.at)) === today).length;
@@ -111,24 +136,64 @@ export default function RemindersPage() {
         ))}
       </div>
 
-      <nav aria-label="Lọc theo ngày trong tuần" className="flex gap-2 overflow-x-auto pb-1">
-        <button type="button" className="chip !min-h-[64px] shrink-0 !px-4" aria-pressed={!day} onClick={() => setDay(null)}>
-          <span className="flex flex-col items-center"><span className="text-xs">Tuần này</span><strong className="text-base">Tất cả</strong></span>
-        </button>
-        {week.map((d) => {
-          const k = dayKey(d);
-          const so = allItems.filter((c) => dayKey(new Date(c.followUp!.at)) === k).length;
-          return (
-            <button key={k} type="button" aria-pressed={day === k} onClick={() => setDay(day === k ? null : k)} className={`chip relative !min-h-[64px] min-w-[72px] shrink-0 flex-1 !px-3 ${k === today ? "!border-brand" : ""}`}>
-              <span className="flex flex-col items-center leading-tight">
-                <span className="text-xs">{k === today ? "Hôm nay" : new Intl.DateTimeFormat("vi-VN", { weekday: "short", timeZone: VN }).format(d)}</span>
-                <strong className="text-lg">{new Intl.DateTimeFormat("vi-VN", { day: "numeric", timeZone: VN }).format(d)}</strong>
-              </span>
-              {so > 0 && <span className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-button px-1 text-[0.6875rem] font-bold text-white">{so}</span>}
+      <section aria-label="Chọn kỳ xem lịch" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented<"week" | "month"> label="Xem theo" value={mode} onChange={(v) => dongKy(v, 0)} items={[{ key: "week", label: "Tuần" }, { key: "month", label: "Tháng" }]} />
+          <div className="ml-auto flex items-center gap-1.5">
+            <button type="button" className="btn btn-secondary btn-sm" aria-label={mode === "week" ? "Tuần trước" : "Tháng trước"} onClick={() => dongKy(mode, off - 1)}>&lsaquo;</button>
+            <strong className="min-w-[120px] text-center text-sm">{ky.nhan}</strong>
+            <button type="button" className="btn btn-secondary btn-sm" aria-label={mode === "week" ? "Tuần sau" : "Tháng sau"} onClick={() => dongKy(mode, off + 1)}>&rsaquo;</button>
+            {off !== 0 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => dongKy(mode, 0)}>Về hôm nay</button>}
+          </div>
+        </div>
+
+        {mode === "week" ? (
+          <nav aria-label="Lọc theo ngày trong tuần" className="flex gap-2 overflow-x-auto pb-1">
+            <button type="button" className="chip !min-h-[64px] shrink-0 !px-4" aria-pressed={!day} onClick={() => setDay(null)}>
+              <span className="flex flex-col items-center"><span className="text-xs">{off === 0 ? "Tuần này" : "Cả tuần"}</span><strong className="text-base">Tất cả</strong></span>
             </button>
-          );
-        })}
-      </nav>
+            {ky.days.map((d) => {
+              const k = keyNgay(d);
+              const so = soTheoNgay.get(k) ?? 0;
+              return (
+                <button key={k} type="button" aria-pressed={day === k} onClick={() => setDay(day === k ? null : k)} className={`chip relative !min-h-[64px] min-w-[72px] shrink-0 flex-1 !px-3 ${k === today ? "!border-brand" : ""}`}>
+                  <span className="flex flex-col items-center leading-tight">
+                    <span className="text-xs">{k === today ? "Hôm nay" : new Intl.DateTimeFormat("vi-VN", { weekday: "short", timeZone: "UTC" }).format(d)}</span>
+                    <strong className="text-lg">{d.getUTCDate()}</strong>
+                  </span>
+                  {so > 0 && <span className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-button px-1 text-[0.6875rem] font-bold text-white">{so}</span>}
+                </button>
+              );
+            })}
+          </nav>
+        ) : (
+          <div className="rounded-2xl border border-line bg-surface p-3 shadow-sm">
+            <div className="mb-1 grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-muted">
+              {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((t) => <span key={t}>{t}</span>)}
+            </div>
+            <div className="grid grid-cols-7 gap-1.5">
+              {ky.days.map((d) => {
+                const k = keyNgay(d);
+                const so = soTheoNgay.get(k) ?? 0;
+                const ngoai = d.getUTCMonth() !== ky.thang;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={day === k}
+                    aria-label={`Ngày ${d.getUTCDate()}/${d.getUTCMonth() + 1}${so ? `, ${so} hẹn` : ""}`}
+                    onClick={() => setDay(day === k ? null : k)}
+                    className={`relative flex min-h-[52px] flex-col items-center justify-center rounded-xl border text-sm transition-colors hover:bg-fill max-md:min-h-11 ${day === k ? "border-brand bg-brand-soft font-bold text-brand-text" : k === today ? "border-brand font-semibold" : "border-line-soft"} ${ngoai ? "opacity-40" : ""}`}
+                  >
+                    <span>{d.getUTCDate()}</span>
+                    {so > 0 && <span className="mt-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-button px-1 text-[0.6875rem] font-bold leading-none text-white">{so}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
 
       {isLoading && !data && <p role="status" className="text-sm text-muted">Đang tải lịch hẹn...</p>}
       {error && (
@@ -141,7 +206,7 @@ export default function RemindersPage() {
       {data && items.length === 0 && (
         <div className="grid place-items-center gap-2 rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
           <Icon name="calendar" size={28} />
-          <p className="font-medium">{day ? "Không có hẹn nhắc trong ngày đã chọn." : "Chưa có hẹn nhắc nào."}</p>
+          <p className="font-medium">{day ? "Không có hẹn nhắc trong ngày đã chọn." : off !== 0 || mode === "month" ? "Không có hẹn nhắc nào trong kỳ này." : "Chưa có hẹn nhắc nào."}</p>
           <p className="text-sm text-muted">Đặt hẹn trong hội thoại của khách, mục "Hẹn nhắc lại".</p>
         </div>
       )}

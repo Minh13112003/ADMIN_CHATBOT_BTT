@@ -192,7 +192,7 @@
 /* Chim cánh cụt ở chân thanh bên */
 .mascot svg { animation: btt-lac 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes btt-lac { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
-:root[data-reduce-motion='true'] .mascot svg { animation: none; }
+:root[data-reduce-motion='true'] .mascot svg, :root[data-reduce-motion='true'] .chan { animation: none; }
 
 /* Bờ tuyết dưới đáy màn hình (BottomWalker); nền tối thì tuyết hơi xanh cho đỡ chói. */
 .bo-tuyet-1 { fill: #ffffff; }
@@ -204,7 +204,19 @@
 /* Chim cánh cụt đi dạo trên bờ tuyết: đi hết chiều ngang trong 28 giây, nghỉ một quãng rồi đi lại; lắc lư khi bước. */
 .walker-lane { container-type: inline-size; }
 .walker { position: absolute; bottom: 0; left: 0; animation: btt-dibo 40s linear infinite; }
-.walker svg { animation: btt-lach 0.5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.walker svg { animation: btt-nhun 0.5s ease-in-out infinite; transform-origin: 50% 100%; }
+/* Bước chân thật: hai chân thay nhau nhấc lên, bước tới rồi chạm đất; cả người nhún nhẹ theo nhịp bước (đổi 2026-12-02, trước là lắc qua lắc lại). */
+.chan { transform-box: fill-box; transform-origin: center; animation: btt-buoc 0.5s linear infinite; }
+.chan-b { animation-delay: -0.25s; }
+.mascot .chan { animation-duration: 1.6s; }
+.mascot .chan-b { animation-delay: -0.8s; }
+@keyframes btt-buoc {
+  0% { transform: translate(-4px, 0); }
+  35% { transform: translate(2px, -4px); }
+  65% { transform: translate(5px, 0); }
+  100% { transform: translate(-4px, 0); }
+}
+@keyframes btt-nhun { 0%, 50%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-1.5px) rotate(2deg); } 75% { transform: translateY(-1.5px) rotate(-2deg); } }
 @keyframes btt-dibo {
   0% { transform: translateX(-40px); }
   70%, 100% { transform: translateX(calc(100cqw + 40px)); }
@@ -546,3 +558,18 @@
 /* Giảm chuyển động: tắt viền chạy, vệt sáng, nút nhích lên. */
 :root[data-reduce-motion='true'] :is(.btn, .chip, .seg > button) { animation: none !important; }
 :root[data-reduce-motion='true'] :is(.btn, .chip):hover { transform: none !important; }
+
+/* ===== Linh vật mặc định (Bông Hoa Du Lịch, 2026-12-02): cánh hoa xoay chậm; mặt đứng yên ===== */
+.hoa-canh { animation: btt-quay-hoa 14s linear infinite; }
+@keyframes btt-quay-hoa { to { transform: rotate(360deg); } }
+:root[data-reduce-motion='true'] .hoa-canh { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hoa-canh { animation: none; } }
+
+/* Thanh bên theo chiều cao màn hình: màn thấp thì mục menu gọn lại và ẩn bong bóng chúc để mọi mục + linh vật vẫn hiện đủ (menu vẫn cuộn nếu thiếu chỗ). */
+@media (max-height: 800px) {
+  .app-side nav > div > a { height: 2.25rem; }
+}
+@media (max-height: 720px) {
+  .app-side nav > div > a { height: 2rem; }
+  .mascot .mascot-chu { display: none; }
+}

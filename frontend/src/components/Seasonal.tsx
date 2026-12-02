@@ -142,8 +142,8 @@ export function Penguin({ className }: { className?: string }) {
       <circle cx="40" cy="5" r="5" fill="#ffffff" />
       <path d="M22 46c6 4 30 4 36 0v7c-6 4-30 4-36 0z" fill="#d0021b" />
       <path d="M50 50l7 15-6 1-5-14z" fill="#b30118" />
-      <ellipse cx="31" cy="86" rx="7" ry="3" fill="#ff9f1c" />
-      <ellipse cx="49" cy="86" rx="7" ry="3" fill="#ff9f1c" />
+      <g className="chan chan-a"><ellipse cx="31" cy="86" rx="7" ry="3" fill="#ff9f1c" /></g>
+      <g className="chan chan-b"><ellipse cx="49" cy="86" rx="7" ry="3" fill="#ff9f1c" /></g>
     </svg>
   );
 }
@@ -176,13 +176,52 @@ export function Squirrel({ className }: { className?: string }) {
       <path d="M61 60.5C61 57 71 57 71 60.5C71 62 61 62 61 60.5Z" fill="#6e4a30" />
       <ellipse cx="62" cy="64" rx="3.2" ry="2.6" fill="#a8714c" />
       {/* Chân */}
-      <ellipse cx="42" cy="84" rx="6.5" ry="3" fill="#a8714c" />
-      <ellipse cx="56" cy="84" rx="6.5" ry="3" fill="#a8714c" />
+      <g className="chan chan-a"><ellipse cx="42" cy="84" rx="6.5" ry="3" fill="#a8714c" /></g>
+      <g className="chan chan-b"><ellipse cx="56" cy="84" rx="6.5" ry="3" fill="#a8714c" /></g>
+    </svg>
+  );
+}
+
+const MAU_CANH = ['#e8242c', '#f7a21b', '#fcc419', '#8dc63f', '#2e9e48', '#1f4fa0', '#6b3fa0', '#d6218f'];
+
+/**
+ * Linh vật mặc định "Bông Hoa Du Lịch": thân là 8 cánh hoa đúng màu logo BenThanh Tourist (đỏ, cam, vàng, xanh lá, xanh dương, tím, hồng),
+ * giữa là khuôn mặt cười, một tay vẫy lá cờ nhỏ. Cánh hoa xoay chậm, mặt đứng yên.
+ */
+export function HoaLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 80 92" className={className} role="img" aria-label="Linh vật bông hoa nhiều màu của BenThanh Tourist">
+      <ellipse cx="40" cy="88" rx="20" ry="3.2" fill="#000" opacity=".14" />
+      <g className="chan chan-a">
+        <path d="M34 66v15" stroke="#1f4fa0" strokeWidth="3.4" strokeLinecap="round" />
+        <ellipse cx="32.5" cy="84" rx="6" ry="3.2" fill="#f7a21b" />
+      </g>
+      <g className="chan chan-b">
+        <path d="M46 66v15" stroke="#1f4fa0" strokeWidth="3.4" strokeLinecap="round" />
+        <ellipse cx="47.5" cy="84" rx="6" ry="3.2" fill="#f7a21b" />
+      </g>
+      <g className="hoa-canh" style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
+        {MAU_CANH.map((m, i) => (
+          <path key={m} transform={`translate(40 38) rotate(${i * 45})`} d="M0 0C-11-7-12-24 0-31 12-24 11-7 0 0Z" fill={m} stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+        ))}
+      </g>
+      <circle cx="40" cy="38" r="14.5" fill="#fff" />
+      <circle cx="34.5" cy="36" r="2" fill="#2b2b36" />
+      <circle cx="45.5" cy="36" r="2" fill="#2b2b36" />
+      <circle cx="35.1" cy="35.3" r=".7" fill="#fff" />
+      <circle cx="46.1" cy="35.3" r=".7" fill="#fff" />
+      <path d="M35 42c2.6 3.6 7.4 3.6 10 0" fill="none" stroke="#2b2b36" strokeWidth="1.8" strokeLinecap="round" />
+      <ellipse cx="30.5" cy="41" rx="2.6" ry="1.7" fill="#ff8aa8" opacity=".55" />
+      <ellipse cx="49.5" cy="41" rx="2.6" ry="1.7" fill="#ff8aa8" opacity=".55" />
+      <path d="M68 50c4-2 5-6 5-10" fill="none" stroke="#1f4fa0" strokeWidth="3" strokeLinecap="round" />
+      <path d="M73 40V25" stroke="#1f4fa0" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M73 25l6.5 2.6L73 30.2z" fill="#e8242c" />
     </svg>
   );
 }
 
 const MASCOT = {
+  default: { Hinh: HoaLogo, chu: 'Chào cả nhà, chốt thật nhiều tour nha!' },
   winter: { Hinh: Penguin, chu: 'Mùa đông ấm áp, chốt thật nhiều tour nha cả nhà!' },
   autumn: { Hinh: Squirrel, chu: 'Mùa thu dịu dàng, chốt tour rộn ràng nha cả nhà!' },
 } as const;
@@ -190,11 +229,10 @@ const MASCOT = {
 /** Linh vật + câu chúc ở chân thanh bên theo mùa, chỉ hiện khi thanh bên đang mở rộng và màn hình đủ cao. */
 export function SideMascot() {
   const t = useThemeSettings();
-  if (t.season !== 'winter' && t.season !== 'autumn') return null;
   const { Hinh, chu } = MASCOT[t.season];
   return (
-    <div className="mascot flex shrink-0 flex-col items-center gap-0.5 px-3 pb-12 pt-2">
-      <p className="relative rounded-xl bg-white px-2.5 py-2 text-center text-[0.72rem] leading-snug text-[#2e1a0e] shadow-[0_4px_14px_rgb(0_0_0/0.18)] after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-white">
+    <div className="mascot flex shrink-0 flex-col items-center gap-0.5 px-3 pb-[7px] pt-2">
+      <p className={`mascot-chu relative rounded-xl px-2.5 py-2 text-center text-[0.72rem] leading-snug text-[#2e1a0e] shadow-[0_4px_14px_rgb(0_0_0/0.18)] after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-white ${t.season === 'default' ? 'border border-line bg-fill after:border-b after:border-r after:border-line after:!bg-fill' : 'bg-white'}`}>
         {chu}
       </p>
       <Hinh className="h-[60px] w-[52px]" />
@@ -209,17 +247,20 @@ export function SideMascot() {
  */
 export function BottomWalker() {
   const t = useThemeSettings();
-  if ((t.season !== 'winter' && t.season !== 'autumn') || giamChuyenDong(t)) return null;
+  if (giamChuyenDong(t)) return null;
+  const mua = t.season !== 'default';
   const thu = t.season === 'autumn';
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-[36] hidden h-[48px] md:block">
-      <svg className="bo-tuyet absolute inset-x-0 bottom-0 h-[14px] w-full" viewBox="0 0 1200 34" preserveAspectRatio="none">
-        <path d="M0 22 C80 6 150 30 240 16 S400 4 480 18 620 30 720 14 880 4 960 18 1120 30 1200 12 V34 H0Z" className="bo-tuyet-1" />
-        <path d="M0 28 C120 18 220 34 340 24 S560 16 680 26 900 34 1020 24 1160 18 1200 24 V34 H0Z" className="bo-tuyet-2" />
-      </svg>
-      <div className="walker-lane absolute inset-x-0 bottom-[6px] h-[42px] overflow-hidden">
+      {mua && (
+        <svg className="bo-tuyet absolute inset-x-0 bottom-0 h-[14px] w-full" viewBox="0 0 1200 34" preserveAspectRatio="none">
+          <path d="M0 22 C80 6 150 30 240 16 S400 4 480 18 620 30 720 14 880 4 960 18 1120 30 1200 12 V34 H0Z" className="bo-tuyet-1" />
+          <path d="M0 28 C120 18 220 34 340 24 S560 16 680 26 900 34 1020 24 1160 18 1200 24 V34 H0Z" className="bo-tuyet-2" />
+        </svg>
+      )}
+      <div className={`walker-lane absolute inset-x-0 h-[42px] overflow-hidden ${mua ? 'bottom-[6px]' : 'bottom-[2px]'}`}>
         <div className={`walker ${thu ? 'walker-soc' : ''}`}>
-          {thu ? <Squirrel className="h-[40px] w-[35px]" /> : <Penguin className="h-[40px] w-[35px]" />}
+          {!mua ? <HoaLogo className="h-[40px] w-[35px]" /> : thu ? <Squirrel className="h-[40px] w-[35px]" /> : <Penguin className="h-[40px] w-[35px]" />}
         </div>
       </div>
     </div>
