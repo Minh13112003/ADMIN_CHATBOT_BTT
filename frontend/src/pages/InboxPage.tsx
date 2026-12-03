@@ -33,7 +33,7 @@ export default function InboxPage() {
       <div className={`min-h-0 min-w-0 flex-col lg:flex lg:w-[380px] lg:flex-none lg:shrink-0 ${selected ? 'hidden' : 'flex flex-1'}`}>
         <ConversationList selected={selected} onSelect={selectConversation} />
       </div>
-      <div className={`min-h-0 min-w-0 flex-1 ${selected ? 'flex' : 'hidden lg:flex'}`}>
+      <div className={`khung-chat min-h-0 min-w-0 flex-1 ${selected ? 'flex' : 'hidden lg:flex'}`}>
         {selected ? (
           <ChatPane key={selected} id={selected} onBack={() => selectConversation(null)} />
         ) : (

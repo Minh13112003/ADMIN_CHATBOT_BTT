@@ -6,7 +6,7 @@ import { fetcher, patch, post } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { playChime, readNotify, saveNotify } from '@/lib/notify';
 import { applyTheme, DEFAULT_THEME, readTheme, saveTheme, type Accent, type ButtonStyle, type Season, type ThemeSettings } from '@/lib/theme';
-import { Penguin, Squirrel } from '@/components/Seasonal';
+import { DeXuan, Penguin, Squirrel } from '@/components/Seasonal';
 
 const ACCENTS: { key: Accent; label: string; color: string }[] = [
   { key: 'red', label: 'Đỏ BenThanh', color: '#d0021b' },
@@ -19,7 +19,7 @@ const SEASONS: { key: Season | 'autumn' | 'tet'; label: string; note: string; co
   { key: 'default', label: 'Mặc định', note: 'Trắng kem, đỏ BenThanh', colors: ['#faf9f6', '#ffffff', '#d0021b'], ready: true },
   { key: 'winter', label: 'Mùa đông', note: 'Xanh băng, tuyết rơi, chim cánh cụt', colors: ['#d4e7fa', '#0b1f3b', '#1a7fe8'], ready: true },
   { key: 'autumn', label: 'Mùa thu', note: 'Lá phong rơi, cam đất, chú sóc', colors: ['#f5efe6', '#45322a', '#b5653a'], ready: true },
-  { key: 'tet', label: 'Tết', note: 'Hoa mai, hoa đào, đỏ vàng', colors: ['#fff4e0', '#8e0b16', '#e0a100'], ready: false },
+  { key: 'tet', label: 'Tết', note: 'Hoa mai, hoa đào, đỏ vàng, Dê Xuân', colors: ['#fff1ee', '#c8102e', '#ffc72c'], ready: true },
 ];
 
 const KIEU_NUT: { key: ButtonStyle; label: string; note: string }[] = [
@@ -33,6 +33,7 @@ const KIEU_NUT: { key: ButtonStyle; label: string; note: string }[] = [
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<ThemeSettings>(readTheme);
+  const tenHieuUng = settings.season === 'autumn' ? 'Hiệu ứng lá rơi' : settings.season === 'tet' ? 'Hiệu ứng hoa mai, hoa đào rơi' : 'Hiệu ứng tuyết rơi';
   const [systemReduce, setSystemReduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const { data: me, mutate: mutateMe } = useSWR<Me>('/auth/me', fetcher);
   const [notify, setNotify] = useState(readNotify);
@@ -103,25 +104,26 @@ export default function SettingsPage() {
                       {m.colors.map((c) => <span key={c} className="size-5 rounded-full border border-line" style={{ backgroundColor: c }} />)}
                     </span>
                     <span className="font-semibold">{m.label}{!m.ready && <span className="ml-1.5 rounded-md bg-fill px-1.5 py-0.5 text-[0.7rem] font-medium text-muted">Sắp có</span>}</span>
-                    <span className={`text-xs text-muted ${m.key === 'winter' || m.key === 'autumn' ? 'pr-9' : ''}`}>{m.note}</span>
+                    <span className={`text-xs text-muted ${m.key === 'winter' || m.key === 'autumn' || m.key === 'tet' ? 'pr-9' : ''}`}>{m.note}</span>
                     {m.key === 'winter' && <Penguin className="pointer-events-none absolute -bottom-1 right-1 h-12 w-10 opacity-90" />}
                     {m.key === 'autumn' && <Squirrel className="pointer-events-none absolute -bottom-1 right-1 h-12 w-10 opacity-90" />}
+                    {m.key === 'tet' && <DeXuan className="pointer-events-none absolute -bottom-1 right-1 h-12 w-10 opacity-90" />}
                   </button>
                 );
               })}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold">{settings.season === 'autumn' ? 'Hiệu ứng lá rơi' : 'Hiệu ứng tuyết rơi'}</h3>
-                <p className="text-sm text-muted">{settings.season === 'winter' ? 'Tuyết rơi nhẹ trên cả trang, dùng rất ít bộ nhớ. Tắt nếu máy chậm hoặc thấy rối mắt.' : settings.season === 'autumn' ? 'Lá phong rơi chéo nhẹ trên cả trang, dùng rất ít bộ nhớ. Tắt nếu máy chậm hoặc thấy rối mắt.' : 'Chỉ có ở chủ đề Mùa đông và Mùa thu.'}</p>
+                <h3 className="text-sm font-semibold">{tenHieuUng}</h3>
+                <p className="text-sm text-muted">{settings.season === 'winter' ? 'Tuyết rơi nhẹ trên cả trang, dùng rất ít bộ nhớ. Tắt nếu máy chậm hoặc thấy rối mắt.' : settings.season === 'autumn' ? 'Lá phong rơi chéo nhẹ trên cả trang, dùng rất ít bộ nhớ. Tắt nếu máy chậm hoặc thấy rối mắt.' : settings.season === 'tet' ? 'Cánh hoa mai vàng, hoa đào hồng rơi nhẹ trên cả trang, dùng rất ít bộ nhớ. Tắt nếu máy chậm hoặc thấy rối mắt.' : 'Chỉ có ở chủ đề Mùa đông, Mùa thu và Tết.'}</p>
               </div>
-              <Switch label={settings.season === 'autumn' ? 'Hiệu ứng lá rơi' : 'Hiệu ứng tuyết rơi'} checked={settings.snow} disabled={settings.season === 'default'} onChange={(snow) => change({ snow })} />
+              <Switch label={tenHieuUng} checked={settings.snow} disabled={settings.season === 'default'} onChange={(snow) => change({ snow })} />
             </div>
           </div>
           <div id="settings-buttons" className="space-y-4">
             <div>
               <h2 className="font-semibold">Kiểu nút</h2>
-              <p className="text-sm text-muted">Chọn kiểu bạn thích. Màu nút tự theo chủ đề đang dùng (Mùa đông xanh bông tuyết, Mùa thu cam đất). Rê chuột lên thẻ để xem hiệu ứng.</p>
+              <p className="text-sm text-muted">Chọn kiểu bạn thích. Màu nút tự theo chủ đề đang dùng (Mùa đông xanh bông tuyết, Mùa thu cam đất, Tết đỏ viền vàng). Rê chuột lên thẻ để xem hiệu ứng.</p>
             </div>
             <div role="group" aria-label="Kiểu nút" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {KIEU_NUT.map((k) => {

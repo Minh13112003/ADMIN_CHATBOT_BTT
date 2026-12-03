@@ -2,8 +2,8 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type Accent = 'red' | 'blue' | 'green' | 'purple';
 export type FontSize = 'small' | 'medium' | 'large';
 export type Density = 'comfortable' | 'compact';
-/** Chủ đề theo mùa (2026-12-01): đổi màu toàn trang và thêm trang trí. Tết làm sau. */
-export type Season = 'default' | 'winter' | 'autumn';
+/** Chủ đề theo mùa (2026-12-01): đổi màu toàn trang và thêm trang trí. Tết thêm 2026-12-03. */
+export type Season = 'default' | 'winter' | 'autumn' | 'tet';
 /** 6 kiểu nút, mỗi người tự chọn; màu nút lấy theo chủ đề nên kiểu nào cũng đổi theo mùa. */
 export type ButtonStyle = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 export type ThemeSettings = { mode: ThemeMode; accent: Accent; fontSize: FontSize; density: Density; reduceMotion: boolean | null; season: Season; buttonStyle: ButtonStyle; snow: boolean };
@@ -20,7 +20,7 @@ export function readTheme(): ThemeSettings {
       fontSize: ['small', 'medium', 'large'].includes(value.fontSize ?? '') ? value.fontSize! : 'medium',
       density: ['comfortable', 'compact'].includes(value.density ?? '') ? value.density! : 'comfortable',
       reduceMotion: typeof value.reduceMotion === 'boolean' ? value.reduceMotion : null,
-      season: value.season === 'winter' || value.season === 'autumn' ? value.season : 'default',
+      season: value.season === 'winter' || value.season === 'autumn' || value.season === 'tet' ? value.season : 'default',
       buttonStyle: /^[A-F]$/.test(value.buttonStyle ?? '') ? value.buttonStyle! : 'A',
       snow: typeof value.snow === 'boolean' ? value.snow : true,
     };
