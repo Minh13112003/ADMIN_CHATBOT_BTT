@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import useSWR from 'swr';
+import { TrangTriChon } from '../TrangTriChon';
 import { AnhKhach } from '../ui';
 import { fetcher } from '@/lib/api';
 import { CHANNEL, CHANNEL_LIST, dinhDangSo, gioTin, STATUS, STATUS_LIST, TAGS, thoiGianTruoc } from '@/lib/labels';
@@ -157,6 +158,7 @@ export function ConversationList({ selected, onSelect }: { selected: string | nu
                 aria-current={dangChon}
                 className={`relative [:root[data-density=compact]_&]:py-[0.4rem] flex w-full gap-3 border-b border-line-soft px-4 py-4 text-left hover:bg-page ${lh ? 'conv-lh ' : ''}${dangChon ? 'conv-on' : lh ? 'bg-brand-faint shadow-[inset_4px_0_var(--color-brand)]' : chuaXem ? 'bg-blue-soft/50 shadow-[inset_4px_0_var(--color-blue-ink)]' : 'bg-surface'}`}
               >
+                {dangChon && <TrangTriChon />}
                 <AnhKhach ten={c.customer.name} anh={c.customer.avatarUrl} className={`flex size-11 shrink-0 items-center justify-center rounded-full font-semibold ${lh ? 'ping bg-status-contact text-white' : dangChon ? 'bg-brand-button text-white' : 'bg-neutral-soft text-neutral-ink'}`} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-baseline gap-2">
