@@ -367,7 +367,7 @@ function MessageList({ id, kenh, seenAt, onReply, onPin, focusId, meId }: { id: 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
     {/* column-reverse giữ khung cuộn ở tin mới nhất mà không cần tự cuộn bằng JS. */}
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col-reverse overflow-x-hidden overflow-y-auto p-3 sm:p-4">
+    <div data-khung-tin className="flex min-h-0 min-w-0 flex-1 flex-col-reverse overflow-x-hidden overflow-y-auto p-3 sm:p-4">
       <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-2">
         {coThem && (
           <button type="button" onClick={taiCu} disabled={dangTai} className={`${chipClass} self-center`}>

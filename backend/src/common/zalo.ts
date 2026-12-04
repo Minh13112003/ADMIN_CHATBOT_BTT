@@ -140,6 +140,26 @@ export function phanTichOa(body: unknown): TinOa | null {
   return { userId, msgId, text: text.slice(0, 4000), tenSuKien: ten, timestamp: b.timestamp === undefined ? '' : String(b.timestamp) };
 }
 
+/** Chữ thay cho nội dung tin đã thu hồi trên Zalo (giao diện nhận ra đúng câu này, xem frontend `lib/zalo-tin.ts`). */
+export const TIN_DA_THU_HOI = 'Tin nhắn đã được thu hồi';
+
+/**
+ * Sự kiện thu hồi tin trên Zalo. CHƯA kiểm chứng tên sự kiện (tài liệu Zalo không tra được 2026-12-04), nên nhận rộng:
+ * tên chứa recall / undo / revoke / withdraw / delete (không phải user_send_*, oa_send_*) kèm mã tin ở `message`.
+ * Không phải thì null. Webhook ghi log tên sự kiện lạ để đối chiếu khi chạy thật.
+ */
+export function phanTichThuHoi(body: unknown): { msgIds: string[]; tenSuKien: string } | null {
+  if (!body || typeof body !== 'object') return null;
+  const b = body as Record<string, any>;
+  const ten = typeof b.event_name === 'string' ? b.event_name : '';
+  if (/^(user|oa)_send_/.test(ten) || !/recall|undo|revoke|withdraw|delete/i.test(ten)) return null;
+  const m = (b.message ?? {}) as Record<string, any>;
+  const ids = [m.msg_id, m.recall_msg_id, m.message_id, ...(Array.isArray(m.msg_ids) ? m.msg_ids : []), ...(Array.isArray(m.message_ids) ? m.message_ids : [])]
+    .filter((x): x is string => typeof x === 'string' && !!x && x.length <= 200);
+  const msgIds = [...new Set(ids)];
+  return msgIds.length ? { msgIds, tenSuKien: ten } : null;
+}
+
 /** Khách bấm chia sẻ thông tin trên thẻ xin thông tin (sự kiện user_submit_info). Tên trường theo tài liệu Zalo, chưa kiểm chứng. */
 export function phanTichChiaSe(body: unknown): { userId: string; phone: string | null; name: string | null } | null {
   if (!body || typeof body !== 'object') return null;

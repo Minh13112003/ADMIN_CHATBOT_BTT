@@ -1,4 +1,4 @@
-import { chuLienKet, timLinkTrang, laTinSticker, phanTichChiaSe, layDinhKem, layTrich, phanTichOa, phanTichPhanUng, chuanHoaChatGanDay, chuanHoaLichSu, chuKyHopLe, chuKyZalo, phanTichSuKien, taoPkce, thuCongThuc, daQuaMoc, mocNgayGanDay } from './zalo';
+import { chuLienKet, timLinkTrang, laTinSticker, phanTichChiaSe, layDinhKem, layTrich, phanTichOa, phanTichThuHoi, phanTichPhanUng, chuanHoaChatGanDay, chuanHoaLichSu, chuKyHopLe, chuKyZalo, phanTichSuKien, taoPkce, thuCongThuc, daQuaMoc, mocNgayGanDay } from './zalo';
 import { createHash } from 'crypto';
 
 describe('zalo', () => {
@@ -188,5 +188,17 @@ describe('chuLienKet', () => {
   });
   it('chữ kèm theo khác link thì giữ chữ rồi thêm link', () => {
     expect(chuLienKet('Tour này còn chỗ không?', { url })).toBe(`Tour này còn chỗ không?\n${url}`);
+  });
+});
+
+describe('phanTichThuHoi', () => {
+  it('nhận sự kiện thu hồi kèm mã tin', () => {
+    expect(phanTichThuHoi({ event_name: 'user_recall_message', message: { msg_id: 'a1' } })).toEqual({ msgIds: ['a1'], tenSuKien: 'user_recall_message' });
+    expect(phanTichThuHoi({ event_name: 'oa_delete_message', message: { msg_ids: ['a', 'b', 'a'] } })?.msgIds).toEqual(['a', 'b']);
+  });
+  it('bỏ qua tin thường và sự kiện thiếu mã tin', () => {
+    expect(phanTichThuHoi({ event_name: 'user_send_text', message: { msg_id: 'a1' } })).toBeNull();
+    expect(phanTichThuHoi({ event_name: 'user_recall_message', message: {} })).toBeNull();
+    expect(phanTichThuHoi(null)).toBeNull();
   });
 });

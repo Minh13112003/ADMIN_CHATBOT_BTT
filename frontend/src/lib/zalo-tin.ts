@@ -7,17 +7,34 @@
 const ANH = /\s*\[(?:Khách|OA) gửi (?:ảnh|ảnh động|sticker)(?: "[^"\]]*")?: (https:\/\/[^\s\]]+)\]/g;
 const LIEN_KET = /\s*\[(?:Khách|OA) gửi liên kết(?: "[^"\]]*")?: (https?:\/\/[^\s\]]+)\]/g;
 
-export function tachTinZalo(text: string): { text: string; anh: string[] } {
+/** Tệp (PDF...) máy chủ chưa tải về được: "[OA gửi tệp "tên.pdf": https://...]" hiện thành thẻ tệp. */
+const TEP = /\s*\[(?:Khách|OA) gửi tệp(?: "([^"\]]*)")?: (https:\/\/[^\s\]]+)\]/g;
+
+/** Tin thu hồi trên Zalo: giữ dòng tin, thay chữ bằng câu này (khớp `TIN_DA_THU_HOI` ở backend). */
+export const TIN_DA_THU_HOI = 'Tin nhắn đã được thu hồi';
+
+/** Sticker Zalo có dòng "[Mã sticker Zalo: …]" do webhook thêm. Tách mã ra để hiện sticker trơn, không khung. */
+export function maStickerZalo(text: string | null): string | null {
+  const k = (text ?? '').trim().match(/^\[Mã sticker Zalo: ([^\]]*)\]$/);
+  return k ? k[1].trim() : null;
+}
+
+export function tachTinZalo(text: string): { text: string; anh: string[]; tep: { ten: string | null; url: string }[] } {
   const anh: string[] = [];
+  const tep: { ten: string | null; url: string }[] = [];
   let chu = text.replace(ANH, (_, url: string) => {
     anh.push(url);
+    return '';
+  });
+  chu = chu.replace(TEP, (_, ten: string | undefined, url: string) => {
+    tep.push({ ten: ten?.trim() || null, url });
     return '';
   });
   chu = chu.replace(LIEN_KET, (_, url: string, offset: number, toan: string) => {
     const conLai = toan.slice(0, offset) + toan.slice(offset + _.length);
     return conLai.includes(url) ? '' : `\n${url}`;
   });
-  return { text: chu.trim(), anh };
+  return { text: chu.trim(), anh, tep };
 }
 
 /** Tách chữ thành đoạn thường và đoạn link (http/https), để link bấm được. */

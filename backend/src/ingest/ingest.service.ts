@@ -11,7 +11,7 @@ import { AssignmentService } from '../conversations/assignment.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttachmentsService, HAN_LINK_KHACH_GIAY, TepDaLuu } from '../storage/attachments.service';
 import { tomTatDinhKem } from '../common/attachments';
-import { laTinSticker } from '../common/zalo';
+import { laTinSticker, TIN_DA_THU_HOI } from '../common/zalo';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { BookingStatusDto, BotReplyDto, DealDto, HistoryDto, IdentifyDto, InboundDto, UsageDto } from './ingest.dto';
 
@@ -307,6 +307,32 @@ export class IngestService {
    * khách gỡ (`/-remove`, chưa kiểm chứng) thì bỏ. Loại khác hoặc không tìm thấy tin gốc: ghi dòng nhật ký nội bộ như cũ.
    * Không đổi trạng thái hay xem trước của danh sách.
    */
+  /**
+   * Tin bị thu hồi trên Zalo: KHÔNG xoá dòng tin, chỉ thay chữ thành "Tin nhắn đã được thu hồi" và gỡ tệp đính kèm khỏi tin
+   * (file trong kho lưu trữ vẫn còn, không xoá). Tin tách nhiều phần có mã `zalo:<id>:<n>` cũng được thu hồi theo.
+   */
+  async zaloThuHoi(msgIds: string[]): Promise<{ soTin: number }> {
+    let soTin = 0;
+    for (const id of msgIds) {
+      const ma = `zalo:${id}`;
+      const tin = await this.prisma.message.findMany({
+        where: { OR: [{ externalMessageId: ma }, { externalMessageId: { startsWith: `${ma}:` } }], internal: false },
+        select: { id: true, conversationId: true, text: true },
+      });
+      for (const t of tin) {
+        if (t.text === TIN_DA_THU_HOI) continue;
+        await this.prisma.message.update({
+          where: { id: t.id },
+          data: { text: TIN_DA_THU_HOI, attachmentPath: null, attachmentType: null, attachmentName: null, attachmentSize: null, tours: Prisma.DbNull, changedAt: new Date() },
+        });
+        this.realtime.emit('message:update', { conversationId: t.conversationId, messageId: t.id });
+        this.realtime.emit('conversation:update', { id: t.conversationId });
+        soTin++;
+      }
+    }
+    return { soTin };
+  }
+
   async khachThaCamXuc(a: { userId: string; msgId: string | null; camXuc: string; bieuCam?: BieuCam | null; go?: boolean }): Promise<{ saved: boolean }> {
     const dt = await this.prisma.customerIdentity.findUnique({ where: { channel_externalId: { channel: 'ZALO', externalId: a.userId } }, select: { customerId: true } });
     if (!dt) return { saved: false };

@@ -1,7 +1,7 @@
 import { Controller, Get, Headers, HttpCode, Logger, Post, Query, Req, Res, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Public, Roles } from '../auth/auth.decorators';
-import { chuKyHopLe, chuLienKet, MA_STICKER_ZALO, layDinhKem, layTrich, phanTichChiaSe, phanTichOa, phanTichPhanUng, phanTichSuKien, thuCongThuc, truongLa, type DinhKemZalo } from '../common/zalo';
+import { chuKyHopLe, chuLienKet, MA_STICKER_ZALO, layDinhKem, layTrich, phanTichChiaSe, phanTichOa, phanTichPhanUng, phanTichSuKien, phanTichThuHoi, thuCongThuc, truongLa, type DinhKemZalo } from '../common/zalo';
 import type { TepDaLuu } from '../storage/attachments.service';
 import { Role } from '../generated/prisma/client';
 import { IngestService } from '../ingest/ingest.service';
@@ -96,6 +96,17 @@ export class ZaloWebhookController {
       // Chẩn đoán: ghi lại Zalo gửi gì (chữ ký là mã băm, không lộ khoá) để đối chiếu công thức ký.
       this.log.warn(`Từ chối webhook: chữ ký không khớp. ${JSON.stringify({ tenHeader: Object.keys(req.headers ?? {}).filter((h) => /sig|mac|zevent|zalo|x-/i.test(h)), chuKyNhan: chuKy ?? macCu ?? null, timestamp, doDaiNoiDung: goc.length, noiDung: goc.slice(0, 600), coOaSecret: !!c.oaSecretKey, coAppSecret: !!c.appSecret, congThucKhop: thuCongThuc(chuKy ?? macCu, c.appId, goc, timestamp, { appSecret: c.appSecret ?? '', oaSecretKey: c.oaSecretKey ?? '', appId: c.appId, oaId: c.oaId ?? '', accessToken: c.accessToken ?? '', refreshToken: c.refreshToken ?? '' }) })}`);
       throw new UnauthorizedException('Chữ ký không hợp lệ');
+    }
+    // Tin bị thu hồi trên Zalo: giữ dòng tin, đổi chữ thành "Tin nhắn đã được thu hồi".
+    const thuHoi = phanTichThuHoi(body);
+    if (thuHoi) {
+      try {
+        const kq = await this.ingest.zaloThuHoi(thuHoi.msgIds);
+        this.log.log(`Sự kiện thu hồi tin: ${thuHoi.tenSuKien}; ${thuHoi.msgIds.length} mã tin, đã đổi ${kq.soTin} tin`);
+      } catch (err) {
+        this.log.warn(`Không xử lý được sự kiện thu hồi tin: ${(err as Error).message}`);
+      }
+      return { ok: true };
     }
     // Nhân viên trả lời ngay trên ứng dụng Zalo OA: ghi vào hội thoại (không gửi lại, không trả lời tự động).
     const oa = phanTichOa(body);

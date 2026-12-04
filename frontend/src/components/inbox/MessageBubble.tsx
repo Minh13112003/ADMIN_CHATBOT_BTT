@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import useSWR from 'swr';
 import { fetcher, linkTep } from '@/lib/api';
 import { CHANNEL } from '@/lib/labels';
-import { rutGonLink, tachLink, tachTinZalo } from '@/lib/zalo-tin';
+import { maStickerZalo, rutGonLink, tachLink, tachTinZalo, TIN_DA_THU_HOI } from '@/lib/zalo-tin';
 import type { Attachment, Channel, Message, ReactionKey, TourCard } from '@/lib/types';
 
 /** 6 biểu cảm như Zalo / Messenger (chủ dự án yêu cầu 2026-11-26). */
@@ -74,32 +74,28 @@ function DinhKem({ a, tren, tron }: { a: Attachment; tren?: boolean; tron?: bool
       </a>
     );
   }
+  return <TheTep href={href} ten={a.name} phu={dungLuong(a.size)} tren={tren} />;
+}
+
+/** Thẻ tệp như Zalo: biểu tượng PDF, tên (một dòng), dung lượng, nút "Xem tệp tin". */
+function TheTep({ href, ten, phu, tren }: { href: string; ten: string; phu?: string; tren?: boolean }) {
+  const pdf = /\.pdf$/i.test(ten) || !/\.[a-z0-9]{2,5}$/i.test(ten);
   return (
     <a
       href={href}
       target="_blank"
-      rel="noreferrer"
-      className={`flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-surface px-2.5 py-1.5 text-ink ${tren ? 'mb-1.5' : ''}`}
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className={`flex min-h-14 w-[300px] min-w-0 max-w-full items-center gap-3 rounded-xl bg-surface px-3 py-2 text-ink ${tren ? 'mb-1.5' : ''}`}
     >
-      <svg
-        aria-hidden="true"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="shrink-0 text-brand"
-      >
-        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-        <path d="M14 3v5h5" />
-      </svg>
-      <span className="min-w-0">
-        <span className="line-clamp-2 break-all text-[0.8125rem] font-semibold">{a.name}</span>
-        <span className="block text-xs text-body">PDF · {dungLuong(a.size)}</span>
+      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#e5412d] text-[0.6875rem] font-bold tracking-wide text-white">
+        {pdf ? 'PDF' : 'TỆP'}
       </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[0.8125rem] font-semibold" title={ten}>{ten}</span>
+        {phu && <span className="block text-xs text-body">{phu}</span>}
+      </span>
+      <span className="shrink-0 text-xs font-semibold text-[var(--lien-ket)]">Xem tệp tin</span>
     </a>
   );
 }
@@ -204,15 +200,25 @@ function NutThem({ ben, coSua, coChu, onSua, onChep, onXoa }: { ben: 'trai' | 'p
   const [mo, setMo] = useState(false);
   const dong = useCallback(() => setMo(false), []);
   const ref = useDongKhiBamNgoai(mo, dong);
+  const [len, setLen] = useState(false);
   const muc = 'flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm hover:bg-fill';
+  // Tin gần đáy khung chat (tin cuối): bảng mở xuống sẽ bị khung cuộn và ô soạn tin che, nên mở lên phía trên.
+  const bam = () => {
+    if (!mo && ref.current) {
+      const nut = ref.current.getBoundingClientRect();
+      const khung = ref.current.closest('[data-khung-tin]')?.getBoundingClientRect();
+      setLen((khung ? khung.bottom : window.innerHeight) - nut.bottom < 200);
+    }
+    setMo((x) => !x);
+  };
   return (
     // Màn hình hẹp: bảng bám theo cả hàng tin (không bám nút) để không tràn khỏi mép màn hình.
     <div ref={ref} className="sm:relative">
-      <button type="button" onClick={() => setMo((x) => !x)} title="Thêm" aria-label="Thêm thao tác cho tin này" aria-expanded={mo} className="grid size-8 place-items-center rounded-md text-lg leading-none text-muted hover:bg-fill hover:text-ink">
+      <button type="button" onClick={bam} title="Thêm" aria-label="Thêm thao tác cho tin này" aria-expanded={mo} className="grid size-8 place-items-center rounded-md text-lg leading-none text-muted hover:bg-fill hover:text-ink">
         ⋯
       </button>
       {mo && (
-        <div role="menu" className={`absolute top-full z-30 mt-1 w-44 rounded-xl border border-line bg-surface p-1 shadow-lg ${ben === 'trai' ? 'right-0' : 'left-0'}`}>
+        <div role="menu" className={`absolute z-30 w-44 rounded-xl border border-line bg-surface p-1 shadow-lg ${len ? 'bottom-full mb-1' : 'top-full mt-1'} ${ben === 'trai' ? 'right-0' : 'left-0'}`}>
           {coSua && (
             <button type="button" role="menuitem" className={muc} onClick={() => { setMo(false); onSua(); }}>
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
@@ -329,7 +335,7 @@ function TheXemTruoc({ url }: { url: string }) {
 function VanBan({ text, tuKhoa, nenDam = false }: { text: string | null; tuKhoa?: string; nenDam?: boolean }) {
   if (!text) return null;
   const tu = (tuKhoa ?? '').split(/\s+/).map(boDau).filter(Boolean);
-  const { text: chu, anh } = tachTinZalo(text);
+  const { text: chu, anh, tep } = tachTinZalo(text);
   const doan = tachLink(chu);
   const linkDau = doan.find((d) => d.link)?.s;
   return (
@@ -345,6 +351,7 @@ function VanBan({ text, tuKhoa, nenDam = false }: { text: string | null; tuKhoa?
         ),
       )}
       {anh.map((u) => <AnhZalo key={u} url={u} tren={!!chu} />)}
+      {tep.map((t) => <TheTep key={t.url} href={t.url} ten={t.ten ?? 'Tệp từ Zalo'} tren={!!chu} />)}
       {linkDau && !anh.length && <TheXemTruoc url={linkDau} />}
     </>
   );
@@ -413,7 +420,19 @@ export function MessageBubble({ message: m, onReply, onPin, pinned = false, seen
   const phanUng = <DaThaBieuCam m={m} ben={ben} />;
   const nenTang = kenh ? CHANNEL[kenh].label : null;
   // Ảnh, sticker gửi riêng (không chữ, không trích dẫn): hiện trơn như Zalo, không khung màu, không nền.
-  const tron = !!m.attachment?.type.startsWith('image/') && !m.text?.trim() && !m.replyTo && !m.tours?.length;
+  // Sticker Zalo có thêm dòng "[Mã sticker Zalo: …]" (để chép vào Kho sticker): vẫn hiện trơn, mã nằm nhỏ phía dưới.
+  const maSticker = maStickerZalo(m.text);
+  const tron = !!m.attachment?.type.startsWith('image/') && (!m.text?.trim() || !!maSticker) && !m.replyTo && !m.tours?.length;
+  const chuMa = tron && maSticker ? <div className="mt-0.5 text-[0.6875rem] text-muted">Mã sticker Zalo: {maSticker}</div> : null;
+  const text = tron && maSticker ? '' : m.text;
+  // Tin đã thu hồi trên Zalo: giữ dòng tin, chữ mờ như Zalo, không còn nút thao tác.
+  if (m.text === TIN_DA_THU_HOI && !m.internal && m.senderType !== 'SYSTEM') {
+    return (
+      <div className={`max-w-[88%] rounded-[14px] border border-dashed border-line px-3 py-2 text-sm italic text-muted ${m.senderType === 'CUSTOMER' ? 'self-start' : 'self-end'}`}>
+        {TIN_DA_THU_HOI}
+      </div>
+    );
+  }
   if (m.senderType === 'SYSTEM') {
     return (
       <div
@@ -440,8 +459,9 @@ export function MessageBubble({ message: m, onReply, onPin, pinned = false, seen
           }
         >
           {m.replyTo && <Trich m={m.replyTo} />}
-          {m.attachment && <DinhKem a={m.attachment} tren={!!m.text} tron={tron} />}
-          <VanBan text={m.text} tuKhoa={tuKhoa} />
+          {m.attachment && <DinhKem a={m.attachment} tren={!!text} tron={tron} />}
+          <VanBan text={text} tuKhoa={tuKhoa} />
+          {chuMa}
         </div>
       </KhungTin>
     );
@@ -481,8 +501,9 @@ export function MessageBubble({ message: m, onReply, onPin, pinned = false, seen
     >
       <div className={tron ? 'rounded-lg' : `whitespace-pre-line break-words rounded-[14px_14px_4px_14px] px-3 py-2 text-sm leading-normal ${mau}`}>
         {m.replyTo && <Trich m={m.replyTo} light={m.senderType === 'STAFF'} />}
-        {m.attachment && <DinhKem a={m.attachment} tren={!!m.text} tron={tron} />}
-        <VanBan text={m.text} tuKhoa={tuKhoa} nenDam={m.senderType === 'STAFF'} />
+        {m.attachment && <DinhKem a={m.attachment} tren={!!text} tron={tron} />}
+        <VanBan text={text} tuKhoa={tuKhoa} nenDam={m.senderType === 'STAFF'} />
+        {chuMa}
         {m.tours?.map((t, i) => {
           const the = thongTinThe(t);
           return (
