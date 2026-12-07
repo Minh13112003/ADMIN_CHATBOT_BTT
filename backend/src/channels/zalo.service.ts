@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { htmlSangChu } from '../common/bai-viet-zalo';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { randomBytes } from 'crypto';
@@ -381,7 +382,7 @@ export class ZaloService {
     const khoi: any[] = Array.isArray(d.body) ? d.body : [];
     const body = khoi
       .map((k) => {
-        if (k?.type === 'text' && typeof k.content === 'string') return { type: 'text' as const, content: k.content };
+        if (k?.type === 'text' && typeof k.content === 'string') return { type: 'text' as const, content: htmlSangChu(k.content) };
         if (k?.type === 'image') {
           const url = https(k.url) ?? https(k.photo_url) ?? https(k.thumb);
           return url ? { type: 'image' as const, url, caption: typeof k.caption === 'string' ? k.caption : '' } : null;
@@ -395,9 +396,9 @@ export class ZaloService {
       .filter((k): k is NonNullable<typeof k> => !!k);
     return {
       id: String(d.id ?? id),
-      title: String(d.title ?? ''),
+      title: htmlSangChu(String(d.title ?? '')),
       author: String(d.author ?? ''),
-      description: String(d.description ?? ''),
+      description: htmlSangChu(String(d.description ?? '')),
       cover: https(d.cover?.photo_url),
       body,
     };
