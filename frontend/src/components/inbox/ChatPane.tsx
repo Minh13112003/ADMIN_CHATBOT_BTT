@@ -536,12 +536,16 @@ function Composer({
     setStickerOpen(false);
   }, [id]);
 
-  // Khung gõ 1 dòng, tự cao theo nội dung (tối đa max-h-40 rồi cuộn).
+  // Khung gõ 1 dòng, tự cao theo nội dung (tối đa max-h-28 trên điện thoại, max-h-40 trên máy tính, rồi cuộn).
+  // Khung soạn có giới hạn chiều cao: gõ dài làm khung soạn phải cuộn thì giữ dòng nút (sticker, đính kèm, Gửi)
+  // luôn ở trong tầm nhìn, không bị đẩy xuống dưới (chủ dự án báo 2026-12-07 trên điện thoại).
   useEffect(() => {
     const el = textarea.current;
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
+    const khung = el.closest<HTMLElement>('.chat-composer');
+    if (khung && khung.scrollHeight > khung.clientHeight) khung.scrollTop = khung.scrollHeight;
   }, [draft]);
 
   /** Kiểm tra sơ bộ cho người dùng khỏi chờ tải lên rồi mới biết lỗi. Backend kiểm tra lại theo nội dung file. */
@@ -759,7 +763,7 @@ function Composer({
             }
           }}
           maxLength={4000}
-          className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-sm leading-normal"
+          className="max-h-28 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-sm leading-normal md:max-h-40"
         />
         <button type="button" title="Câu trả lời nhanh" aria-label="Câu trả lời nhanh" className="btn btn-soft btn-icon shrink-0" onClick={() => setQuickOpen(true)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg></button>
         <button type="submit" disabled={dangGui || (!draft.trim() && !tep && !sticker)} className={primaryClass}>

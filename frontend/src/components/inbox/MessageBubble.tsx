@@ -65,8 +65,11 @@ function Trich({ m, light }: { m: NonNullable<Message['replyTo']>; light?: boole
 export const dungLuong = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 /** Ảnh hiện ngay trong khung chat (bấm để mở bản đầy đủ ở tab mới); PDF hiện thành thẻ mở file. */
-function DinhKem({ a, tren, tron }: { a: Attachment; tren?: boolean; tron?: boolean }) {
-  const href = linkTep(a.url);
+function DinhKem({ a, tren, tron, maSticker }: { a: Attachment; tren?: boolean; tron?: boolean; maSticker?: string | null }) {
+  // Zalo chỉ gửi qua webhook một ảnh tĩnh của sticker; nếu Kho sticker có sticker gắn cùng mã (thường là bản ảnh động) thì hiện bản đó.
+  const { data: kho } = useSWR<{ url: string; zaloStickerId?: string | null }[]>(maSticker ? '/stickers' : null, fetcher, { revalidateOnFocus: false });
+  const tuKho = maSticker ? kho?.find((s) => s.zaloStickerId === maSticker) : undefined;
+  const href = linkTep(tuKho?.url ?? a.url);
   if (a.type.startsWith('image/')) {
     return (
       <a href={href} target="_blank" rel="noreferrer" aria-label={`Mở ảnh ${a.name}`} className={`block ${tren ? 'mb-1.5' : ''}`}>
@@ -459,7 +462,7 @@ export function MessageBubble({ message: m, onReply, onPin, pinned = false, seen
           }
         >
           {m.replyTo && <Trich m={m.replyTo} />}
-          {m.attachment && <DinhKem a={m.attachment} tren={!!text} tron={tron} />}
+          {m.attachment && <DinhKem a={m.attachment} tren={!!text} tron={tron} maSticker={tron ? maSticker : null} />}
           <VanBan text={text} tuKhoa={tuKhoa} />
           {chuMa}
         </div>

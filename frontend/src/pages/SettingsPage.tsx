@@ -129,14 +129,16 @@ export default function SettingsPage() {
               {KIEU_NUT.map((k) => {
                 const dangChon = settings.buttonStyle === k.key;
                 return (
-                  <button
+                  <div
                     key={k.key}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     data-btn={k.key}
                     aria-pressed={dangChon}
                     aria-label={`Kiểu nút ${k.key}, ${k.label}: ${k.note}`}
                     onClick={() => change({ buttonStyle: k.key })}
-                    className={`flex min-w-0 flex-col gap-3 rounded-xl border p-3.5 text-left ${dangChon ? 'border-2 border-brand bg-brand-faint' : 'border-field bg-fill hover:border-brand'}`}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); change({ buttonStyle: k.key }); } }}
+                    className={`flex min-w-0 cursor-pointer flex-col gap-3 rounded-xl border p-3.5 text-left ${dangChon ? 'border-2 border-brand bg-brand-faint' : 'border-field bg-fill hover:border-brand'}`}
                   >
                     <span className="flex items-baseline gap-2">
                       <strong className="text-base text-brand-text">{k.key}</strong>
@@ -149,7 +151,12 @@ export default function SettingsPage() {
                       <span className="chip is-on">Tất cả</span>
                       <span className="chip">Zalo</span>
                     </span>
-                  </button>
+                    <span aria-hidden="true" className="seg w-full">
+                      <button type="button" tabIndex={-1} aria-pressed="true" className="min-h-9 flex-1 !text-sm">Sáng</button>
+                      <button type="button" tabIndex={-1} aria-pressed="false" className="min-h-9 flex-1 !text-sm">Tối</button>
+                      <button type="button" tabIndex={-1} aria-pressed="false" className="min-h-9 flex-1 !text-sm">Hệ thống</button>
+                    </span>
+                  </div>
                 );
               })}
             </div>
@@ -169,8 +176,8 @@ export default function SettingsPage() {
               ]}
             />
             <div className="grid grid-cols-2 gap-3.5 max-[1199px]:grid-cols-1">
-              <ThemePreview label="Giao diện sáng" dark={false} accent={settings.accent} active={settings.mode === 'light'} />
-              <ThemePreview label="Giao diện tối" dark accent={settings.accent} active={settings.mode === 'dark'} />
+              <ThemePreview label="Giao diện sáng" dark={false} accent={settings.accent} season={settings.season} active={settings.mode === 'light'} />
+              <ThemePreview label="Giao diện tối" dark accent={settings.accent} season={settings.season} active={settings.mode === 'dark'} />
             </div>
           </div>
           <div id="settings-accent" className="space-y-3">
@@ -270,20 +277,42 @@ export default function SettingsPage() {
   );
 }
 
-function ThemePreview({ label, dark, accent, active }: { label: string; dark: boolean; accent: Accent; active: boolean }) {
-  const color = ACCENTS.find((item) => item.key === accent)?.color ?? '#d0021b';
-  const vien = 'border-[rgb(120_130_145/25%)]';
+/** Màu từng chủ đề ở chế độ sáng / tối (chép từ seasons.css, globals.css) để ô xem trước đúng với chủ đề đang chọn. */
+type MauXemTruoc = { nen: string; chu: string; vien: string; khung: string; nut: string };
+const MAU_XEM_TRUOC: Record<Season, { sang: MauXemTruoc; toi: MauXemTruoc }> = {
+  default: {
+    sang: { nen: '#f9f8f6', chu: '#222733', vien: '#e6e2da', khung: '#f1f3f7', nut: '' },
+    toi: { nen: '#1c1b19', chu: '#eceae6', vien: '#33302c', khung: '#272523', nut: '' },
+  },
+  winter: {
+    sang: { nen: '#e9f3fd', chu: '#0b2340', vien: '#b4d1ec', khung: '#d9eafa', nut: '#1a7fe8' },
+    toi: { nen: '#0f2038', chu: '#e6f1ff', vien: '#23406a', khung: '#16304f', nut: '#1a7fe8' },
+  },
+  autumn: {
+    sang: { nen: '#f5efe6', chu: '#2f2219', vien: '#e6d9c6', khung: '#f3ebdf', nut: '#b5653a' },
+    toi: { nen: '#181310', chu: '#f2e8dc', vien: '#3a2f26', khung: '#2b231d', nut: '#ad6440' },
+  },
+  tet: {
+    sang: { nen: '#fffcfb', chu: '#2e1418', vien: '#f1d9d6', khung: '#fff0ee', nut: '#c8102e' },
+    toi: { nen: '#2a1317', chu: '#fff0e6', vien: '#4a2a2f', khung: '#371a1f', nut: '#c8102e' },
+  },
+};
+
+function ThemePreview({ label, dark, accent, season, active }: { label: string; dark: boolean; accent: Accent; season: Season; active: boolean }) {
+  const mau = MAU_XEM_TRUOC[season][dark ? 'toi' : 'sang'];
+  const color = mau.nut || ACCENTS.find((item) => item.key === accent)?.color || '#d0021b';
+  const vien = { borderColor: mau.vien };
   return (
-    <div className={`min-w-0 rounded-xl p-3.5 text-[0.78rem] ${dark ? 'border border-[#343842] bg-[#17191f] text-[#e8eaf0]' : 'border border-line bg-[#f9f8f6] text-[#222733]'} ${active ? '!border-2 !border-brand-button' : ''}`}>
+    <div className={`min-w-0 rounded-xl border p-3.5 text-[0.78rem] ${active ? '!border-2 !border-brand-button' : ''}`} style={{ backgroundColor: mau.nen, color: mau.chu, ...vien }}>
       <div className="flex items-center justify-between">
         <strong>{label}</strong>
-        <span className="text-[0.7rem] text-muted">{active ? 'Đang áp dụng' : 'Xem trước'}</span>
+        <span className="text-[0.7rem] opacity-70">{active ? 'Đang áp dụng' : 'Xem trước'}</span>
       </div>
-      <div className={`mt-3 flex flex-col gap-2 rounded-lg border p-2.5 ${vien}`}>
+      <div className="mt-3 flex flex-col gap-2 rounded-lg border p-2.5" style={vien}>
         <div className="font-bold">Khách hàng · 09:18</div>
-        <p className={`max-w-[85%] rounded-lg border bg-white/10 p-[9px] ${vien}`}>Chào bạn, tôi muốn tìm hiểu tour Châu Âu.</p>
+        <p className="max-w-[85%] rounded-lg border p-[9px]" style={{ backgroundColor: mau.khung, ...vien }}>Chào bạn, tôi muốn tìm hiểu tour Châu Âu.</p>
         <p className="max-w-[85%] self-end rounded-lg p-[9px]" style={{ backgroundColor: color, color: '#fff' }}>BenThanh Tourist sẵn sàng tư vấn cho bạn.</p>
-        <div className={`border-t px-0.5 pt-2 opacity-70 ${vien}`}>Nhập nội dung phản hồi...</div>
+        <div className="border-t px-0.5 pt-2 opacity-70" style={vien}>Nhập nội dung phản hồi...</div>
       </div>
     </div>
   );

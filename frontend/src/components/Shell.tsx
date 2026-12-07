@@ -9,6 +9,7 @@ import { AnhNhanVien } from './AnhNhanVien';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { BottomWalker, DotGio, PhaoBong, SeasonFall, SideMascot } from './Seasonal';
 import { TrangTriChon } from './TrangTriChon';
+import { useKhungNhin } from '@/lib/khung-nhin';
 import { Dialog, Switch } from './ui';
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -125,6 +126,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const tkView = ((v) => (v === 'overview' ? 'customers' : v))(new URLSearchParams(search).get('view') ?? 'customers');
   const [thu, setThu] = useState(() => { try { return localStorage.getItem('btt-sidebar') === '1'; } catch { return false; } });
   useEffect(() => { try { localStorage.setItem('btt-sidebar', thu ? '1' : '0'); } catch { /* bỏ qua */ } }, [thu]);
+  useKhungNhin();
 
   const soLienHe = contacts?.counts.CONTACT ?? contacts?.items.length ?? 0;
   const soCho = soLienHe + (contacts?.counts.UNREAD ?? 0);
