@@ -15,6 +15,7 @@ import { CloseDealDialog } from './CloseDealDialog';
 import { dungLuong, MessageBubble, type ThaoTacTin } from './MessageBubble';
 import { QuickReplyPicker } from './QuickReplyPicker';
 import { SoDienThoaiDialog } from './SoDienThoai';
+import { TimBaiVietDialog } from '../BaiVietZalo';
 
 export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
   const convKey = `/conversations/${id}`;
@@ -29,6 +30,9 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
   const [capSdt, setCapSdt] = useState(false);
   const [taiKhoanApp, setTaiKhoanApp] = useState(false);
   const [dongBoZalo, setDongBoZalo] = useState(false);
+  const [timBai, setTimBai] = useState(false);
+  // Link bài viết Zalo vừa chọn, chuyển xuống ô soạn tin (n tăng mỗi lần để chọn lại cùng link vẫn chèn).
+  const [chenLink, setChenLink] = useState<{ link: string; n: number } | null>(null);
   // Thông báo sau khi đồng bộ tin cũ Zalo xong (hộp tự đóng, báo ở góc dưới vài giây).
   const [baoDongBo, setBaoDongBo] = useState<string | null>(null);
   useEffect(() => {
@@ -111,7 +115,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
             Chốt tour
           </button>
-          <div className="relative"><button type="button" aria-label="Thêm thao tác hội thoại" aria-expanded={chatMenu} onClick={() => setChatMenu(!chatMenu)} className="btn btn-secondary btn-icon size-10 text-lg leading-none">⋯</button>{chatMenu && <div className="absolute right-0 top-12 z-20 w-56 rounded-lg border border-line bg-surface p-1 shadow-lg"><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setPanelOpen(true); setChatMenu(false); }}>Xem hồ sơ khách</button><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setHeaderHandover(true); setChatMenu(false); }}>Chuyển cho đồng nghiệp</button>{conv.role === 'OWNER' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { void post<Conversation>(`/conversations/${id}/give-back`).then(refresh); setChatMenu(false); }}>Trả lại cho bot</button>}<button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill sm:hidden" onClick={() => { setCloseNew(true); setChatMenu(false); }}>Chốt tour</button>{me?.role === 'ADMIN' && conv.channel === 'ZALO' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setDongBoZalo(true); setChatMenu(false); }}>Đồng bộ tin cũ từ Zalo</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setCapSdt(true); setChatMenu(false); }}>{conv.customer.phone ? 'Sửa số điện thoại khách' : 'Cập nhật số điện thoại khách'}</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTaiKhoanApp(true); setChatMenu(false); }}>Tài khoản app của khách</button>}{me?.role === 'ADMIN' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm font-semibold text-brand-text hover:bg-brand-soft" onClick={() => { setXoaHoiThoai(true); setChatMenu(false); }}>Xoá hội thoại</button>}</div>}</div>
+          <div className="relative"><button type="button" aria-label="Thêm thao tác hội thoại" aria-expanded={chatMenu} onClick={() => setChatMenu(!chatMenu)} className="btn btn-secondary btn-icon size-10 text-lg leading-none">⋯</button>{chatMenu && <div className="absolute right-0 top-12 z-20 w-56 rounded-lg border border-line bg-surface p-1 shadow-lg"><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setPanelOpen(true); setChatMenu(false); }}>Xem hồ sơ khách</button><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setHeaderHandover(true); setChatMenu(false); }}>Chuyển cho đồng nghiệp</button>{conv.role === 'OWNER' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { void post<Conversation>(`/conversations/${id}/give-back`).then(refresh); setChatMenu(false); }}>Trả lại cho bot</button>}<button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill sm:hidden" onClick={() => { setCloseNew(true); setChatMenu(false); }}>Chốt tour</button>{me?.role === 'ADMIN' && conv.channel === 'ZALO' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setDongBoZalo(true); setChatMenu(false); }}>Đồng bộ tin cũ từ Zalo</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTimBai(true); setChatMenu(false); }}>Tìm bài viết Zalo</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setCapSdt(true); setChatMenu(false); }}>{conv.customer.phone ? 'Sửa số điện thoại khách' : 'Cập nhật số điện thoại khách'}</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTaiKhoanApp(true); setChatMenu(false); }}>Tài khoản app của khách</button>}{me?.role === 'ADMIN' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm font-semibold text-brand-text hover:bg-brand-soft" onClick={() => { setXoaHoiThoai(true); setChatMenu(false); }}>Xoá hội thoại</button>}</div>}</div>
           <button
             type="button"
             onClick={() => setPanelOpen(!panelOpen)}
@@ -134,11 +138,12 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
 
         {timTin && <TimTinTrongChat id={id} onClose={() => setTimTin(false)} />}
         <MessageList id={id} kenh={conv.channel} seenAt={conv.customerSeenAt} onReply={setReplyTo} onPin={chiXem ? undefined : setGhimTin} focusId={focusId} meId={chiXem ? undefined : me?.id} />
-        {chiXem ? <p className="border-t border-line bg-fill px-4 py-3 text-center text-sm text-muted">Bạn chỉ được xem hội thoại này.</p> : <Composer conv={conv} onChange={refresh} replyTo={replyTo} clearReply={() => setReplyTo(null)} />}
+        {chiXem ? <p className="border-t border-line bg-fill px-4 py-3 text-center text-sm text-muted">Bạn chỉ được xem hội thoại này.</p> : <Composer conv={conv} onChange={refresh} replyTo={replyTo} clearReply={() => setReplyTo(null)} chenLink={chenLink} />}
       </section>
       {panelOpen && <InfoPanel conv={conv} deals={deals} onChange={refresh} onClose={() => setPanelOpen(false)} />}
       {xacNhan && <CloseDealDialog conv={conv} deal={xacNhan} pending={donChoTatCa} onClose={() => setXacNhan(null)} onDone={refresh} />}
       {closeNew && <CloseDealDialog conv={conv} deal={null} pending={donChoTatCa} onClose={() => setCloseNew(false)} onDone={refresh} />}
+      {timBai && <TimBaiVietDialog onClose={() => setTimBai(false)} onChon={(link) => { setChenLink((p) => ({ link, n: (p?.n ?? 0) + 1 })); setTimBai(false); }} />}
       {dongBoZalo && <DongBoZaloDialog id={id} onClose={() => setDongBoZalo(false)} onDone={(chu) => { setDongBoZalo(false); setBaoDongBo(chu); }} />}
       {baoDongBo && (
         <div role="status" className="fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-32px)] -translate-x-1/2 items-start gap-3 rounded-xl border border-green-soft bg-surface px-4 py-3 text-sm text-ink shadow-xl max-md:bottom-20">
@@ -488,11 +493,13 @@ function Composer({
   onChange,
   replyTo,
   clearReply,
+  chenLink,
 }: {
   conv: Conversation;
   onChange: (c: Conversation) => unknown;
   replyTo: Message | null;
   clearReply: () => void;
+  chenLink: { link: string; n: number } | null;
 }) {
   const id = conv.id;
   const { data: me } = useSWR<Me>('/auth/me', fetcher);
@@ -578,6 +585,17 @@ function Composer({
     setQuickOpen(false);
     requestAnimationFrame(() => { textarea.current?.focus(); const position = caret.current.start + value.length; textarea.current?.setSelectionRange(position, position); });
   };
+
+  // Link bài viết Zalo chọn từ menu ⋯: chèn vào ô soạn tin (nối cuối nếu đang có chữ), sale kiểm tra rồi bấm Gửi.
+  const nLinkDaChen = useRef(0);
+  useEffect(() => {
+    if (!chenLink || chenLink.n === nLinkDaChen.current) return;
+    nLinkDaChen.current = chenLink.n;
+    setSticker(null);
+    go(draft.trim() ? `${draft.replace(/\s+$/, '')}\n${chenLink.link}` : chenLink.link);
+    requestAnimationFrame(() => textarea.current?.focus());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chenLink]);
 
   const guiThat = async (confirm: boolean) => {
     const nd = draft.trim();

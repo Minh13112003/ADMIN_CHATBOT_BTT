@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import useSWR from 'swr';
 import useSWRInfinite from 'swr/infinite';
 import { AnhKhach, Dialog, ErrorText, inputClass, primaryClass, secondaryClass, UnderlineTabs } from '@/components/ui';
+import BaiVietZalo from '@/components/BaiVietZalo';
 import { api, del, fetcher, linkTep, loiCua, postForm } from '@/lib/api';
 import { CHANNEL, CHANNEL_LIST, dinhDangSo, thoiGianTruoc } from '@/lib/labels';
 import type { Channel } from '@/lib/types';
@@ -20,7 +21,7 @@ type ChiTiet = LanGui & { interestDays: number; recipients: { id: string; conver
 type Mau = { id: string; createdByName: string; text: string; image: { url: string; name: string } | null; useCount: number; lastUsedAt: string | null; createdAt: string; updatedAt: string; canDelete: boolean };
 /** Ảnh đang soạn: ảnh mới chọn từ máy, hoặc ảnh của mẫu đã lưu (gửi lại không cần tải lên lần nữa). */
 type Anh = { kieu: 'file'; file: File; url: string } | { kieu: 'mau'; mauId: string; url: string; name: string };
-type Tab = 'soan' | 'mau' | 'lich-su';
+type Tab = 'soan' | 'mau' | 'lich-su' | 'bai-viet';
 type TrangKhach = { items: Khach[]; total: number; sendable: number; hasMore: boolean };
 /** Tải dần danh sách khách (chủ dự án chốt 2026-12-01): mỗi lần 30 người, kéo tới cuối thì tải tiếp. */
 const MOI_LAN = 30;
@@ -55,7 +56,7 @@ const IconTim = () => (
 export default function BroadcastPage() {
   const [params, setParams] = useSearchParams();
   const p = params.get('tab');
-  const tab: Tab = p === 'mau' || p === 'lich-su' ? p : 'soan';
+  const tab: Tab = p === 'mau' || p === 'lich-su' || p === 'bai-viet' ? p : 'soan';
 
   const { data: lichSu, error: loiLichSu, mutate: taiLichSu } = useSWR<LanGui[]>('/broadcasts', fetcher, {
     refreshInterval: (d) => (d?.some((b) => b.status === 'RUNNING') ? 3000 : 0),
@@ -90,18 +91,19 @@ export default function BroadcastPage() {
   return (
     <main className="flex w-full min-w-0 flex-col">
       <header className="px-6 pt-6 max-sm:px-4 max-sm:pt-4">
-        <h1 className="text-2xl font-semibold">Gửi quảng cáo</h1>
-        <p className="mt-1 text-sm text-muted">Soạn nội dung và xem trước, rồi chọn khách để gửi. Không chọn khách thì lưu thành mẫu cho cả nhóm dùng.</p>
+        <h1 className="text-2xl font-semibold">Nội dung &amp; Quảng cáo</h1>
+        <p className="mt-1 text-sm text-muted">Soạn quảng cáo gửi khách và xem các bài đã đăng trên Zalo OA. Muốn gửi link bài cho khách, vào hội thoại của khách, mở menu ⋯ rồi chọn "Tìm bài viết Zalo".</p>
       </header>
       <div className="mt-4">
         <UnderlineTabs<Tab>
-          label="Gửi quảng cáo"
+          label="Nội dung & Quảng cáo"
           value={tab}
           onChange={doiTab}
           items={[
             { key: 'soan', label: 'Soạn quảng cáo' },
             { key: 'mau', label: <>Mẫu đã lưu{mau?.length ? <span className="text-xs font-normal text-muted">{mau.length}</span> : null}</> },
             { key: 'lich-su', label: 'Lịch sử gửi' },
+            { key: 'bai-viet', label: 'Bài viết Zalo' },
           ]}
         />
       </div>
@@ -136,6 +138,7 @@ export default function BroadcastPage() {
       )}
       {tab === 'mau' && <DanhSachMau mau={mau} loi={loiMau} onDung={dungMau} onXoa={() => void taiMau()} />}
       {tab === 'lich-su' && <LichSu lichSu={lichSu} loi={loiLichSu} />}
+      {tab === 'bai-viet' && <BaiVietZalo />}
     </main>
   );
 }

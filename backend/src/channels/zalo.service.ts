@@ -336,6 +336,64 @@ export class ZaloService {
     };
   }
 
+  /**
+   * Danh sách bài viết đã đăng trên OA (2026-12-07, chỉ đọc). `GET /v2.0/article/getslice?offset&limit&type=normal|video` theo tài liệu Zalo;
+   * mỗi bài có id, title, status (show/hide), total_view, total_share, create_date, update_date (ms), thumb, link_view. Chưa chạy với OA thật.
+   */
+  async layBaiViet(offset: number, limit: number, loai: 'normal' | 'video') {
+    const data = new URLSearchParams({ offset: String(offset), limit: String(limit), type: loai });
+    const j = await this.goiApi(`${OPENAPI}/v2.0/article/getslice?${data.toString()}`, { method: 'GET' });
+    const ds: any[] = Array.isArray(j?.data?.medias) ? j.data.medias : [];
+    return {
+      total: Number(j?.data?.total) || 0,
+      items: ds.map((b) => ({
+        id: String(b.id ?? ''),
+        type: b.type === 'video' ? ('video' as const) : ('normal' as const),
+        title: String(b.title ?? ''),
+        hidden: b.status !== 'show',
+        views: Number(b.total_view) || 0,
+        shares: Number(b.total_share) || 0,
+        createdAt: Number(b.create_date) ? new Date(Number(b.create_date)).toISOString() : null,
+        updatedAt: Number(b.update_date) ? new Date(Number(b.update_date)).toISOString() : null,
+        thumb: typeof b.thumb === 'string' && b.thumb.startsWith('https://') ? b.thumb : null,
+        link: typeof b.link_view === 'string' && b.link_view.startsWith('https://') ? b.link_view : null,
+      })),
+    };
+  }
+
+  /**
+   * Nội dung một bài viết (xem ngay trong trang, 2026-12-07). Chỉ giữ các khối chữ, ảnh, video và đường dẫn https,
+   * để giao diện không phải hiện dữ liệu lạ từ Zalo.
+   */
+  async layChiTietBai(id: string) {
+    const j = await this.goiApi(`${OPENAPI}/v2.0/article/getdetail?${new URLSearchParams({ id }).toString()}`, { method: 'GET' });
+    const d = j?.data ?? {};
+    const https = (v: unknown) => (typeof v === 'string' && v.startsWith('https://') ? v : null);
+    const khoi: any[] = Array.isArray(d.body) ? d.body : [];
+    const body = khoi
+      .map((k) => {
+        if (k?.type === 'text' && typeof k.content === 'string') return { type: 'text' as const, content: k.content };
+        if (k?.type === 'image') {
+          const url = https(k.url) ?? https(k.photo_url) ?? https(k.thumb);
+          return url ? { type: 'image' as const, url, caption: typeof k.caption === 'string' ? k.caption : '' } : null;
+        }
+        if (k?.type === 'video') {
+          const url = https(k.url) ?? https(k.video_url);
+          return url ? { type: 'video' as const, url, thumb: https(k.thumb) } : null;
+        }
+        return null;
+      })
+      .filter((k): k is NonNullable<typeof k> => !!k);
+    return {
+      id: String(d.id ?? id),
+      title: String(d.title ?? ''),
+      author: String(d.author ?? ''),
+      description: String(d.description ?? ''),
+      cover: https(d.cover?.photo_url),
+      body,
+    };
+  }
+
   /** Gửi tin chữ tư vấn cho khách. Zalo chỉ cho nhắn trong khung thời gian sau lần khách tương tác cuối. */
   async guiTin(zaloUserId: string, text: string) {
     await this.goiApi(`${OPENAPI}/v3.0/oa/message/cs`, { method: 'POST', body: { recipient: { user_id: zaloUserId }, message: { text } } });

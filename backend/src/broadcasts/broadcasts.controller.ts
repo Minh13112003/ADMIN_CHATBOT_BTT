@@ -3,6 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { AuthUser, CurrentUser } from '../auth/auth.decorators';
+import { ZaloService } from '../channels/zalo.service';
 import { DO_DAI_TOI_DA, SO_KHACH_TOI_DA } from '../common/broadcast';
 import { Channel } from '../generated/prisma/client';
 import { BroadcastsService } from './broadcasts.service';
@@ -15,6 +16,12 @@ class KhachQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(SO_KHACH_TOI_DA) take?: number;
   /** "1": chỉ khách gửi được (bỏ Facebook quá 24 giờ), dùng cho nút Chọn tất cả. */
   @IsOptional() @IsIn(['0', '1']) sendable?: string;
+}
+
+class BaiVietQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) skip?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) take?: number;
+  @IsOptional() @IsIn(['normal', 'video']) type?: string;
 }
 
 /** Gửi dạng multipart (kèm ảnh) nên danh sách hội thoại đến dưới dạng chuỗi JSON. */
@@ -45,11 +52,23 @@ class MauDto {
 /** Gửi quảng cáo đồng loạt (2026-11-30): sale, admin, admin phòng (trong phạm vi phòng) đều dùng được; Digital không. */
 @Controller('broadcasts')
 export class BroadcastsController {
-  constructor(private svc: BroadcastsService) {}
+  constructor(private svc: BroadcastsService, private zalo: ZaloService) {}
 
   @Get('recipients')
   khach(@CurrentUser() me: AuthUser, @Query() q: KhachQuery) {
     return this.svc.khachNhan(me, q);
+  }
+
+  /** Bài viết đã đăng trên Zalo OA (chỉ xem, 2026-12-07). Lỗi Zalo trả về thông báo tiếng Việt cho giao diện. */
+  @Get('articles')
+  baiViet(@Query() q: BaiVietQuery) {
+    return this.zalo.layBaiViet(q.skip ?? 0, q.take ?? 12, q.type === 'video' ? 'video' : 'normal');
+  }
+
+  @Get('articles/:id')
+  chiTietBai(@Param('id') id: string) {
+    if (!/^[\w-]{1,64}$/.test(id)) throw new BadRequestException('Mã bài viết không hợp lệ');
+    return this.zalo.layChiTietBai(id);
   }
 
   @Get('templates')
