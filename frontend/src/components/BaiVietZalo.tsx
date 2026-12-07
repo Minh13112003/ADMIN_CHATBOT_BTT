@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import useSWR from 'swr';
 import { Modal } from '@/components/ui';
@@ -18,7 +18,7 @@ export type BaiViet = {
 };
 type Trang = { total: number; items: BaiViet[] };
 
-export const MOI_LAN = 12;
+export const MOI_LAN = 20;
 export const ngay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
 export const so = (n: number) => n.toLocaleString('vi-VN');
 
@@ -30,6 +30,18 @@ type ChiTiet = {
   cover: string | null;
   body: ({ type: 'text'; content: string } | { type: 'image'; url: string; caption: string } | { type: 'video'; url: string; thumb: string | null })[];
 };
+
+/** Kéo xuống gần cuối danh sách thì tự tải trang tiếp (nút "Tải thêm" vẫn còn để bấm tay). */
+function useTuTaiThem(can: boolean, taiThem: () => void) {
+  const [phan, setPhan] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!phan || !can) return;
+    const ob = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) taiThem(); }, { rootMargin: '200px' });
+    ob.observe(phan);
+    return () => ob.disconnect();
+  }, [phan, can, taiThem]);
+  return setPhan;
+}
 
 /** Xem nội dung bài ngay trong trang (hộp có nền mờ). Gửi link cho khách làm ở hội thoại: menu ⋯, "Tìm bài viết Zalo". */
 export function XemBaiViet({ bai, onClose }: { bai: BaiViet; onClose: () => void }) {
@@ -102,6 +114,7 @@ export default function BaiVietZalo() {
   const ds = t ? tatCa.filter((b) => b.title.toLowerCase().includes(t)) : tatCa;
   const conNua = !!data && tatCa.length < tong && (data[data.length - 1]?.items.length ?? 0) >= MOI_LAN;
   const dangTaiThem = isValidating && !!data && size > data.length;
+  const ganCuoi = useTuTaiThem(conNua && !dangTaiThem && !error, () => void setSize(size + 1));
 
   return (
     <section aria-label="Bài viết Zalo" className="flex flex-col gap-4 px-6 py-5 max-sm:px-4">
@@ -168,6 +181,7 @@ export default function BaiVietZalo() {
 
       {data && tatCa.length > 0 && (
         <div className="flex flex-col items-center gap-2 pt-1">
+          {conNua && <span ref={ganCuoi} aria-hidden="true" />}
           {conNua && <button type="button" disabled={dangTaiThem} onClick={() => void setSize(size + 1)} className="btn btn-ghost">{dangTaiThem ? 'Đang tải thêm...' : 'Tải thêm bài viết'}</button>}
           <p className="text-xs text-muted">Đang hiện {so(tatCa.length)} / {so(tong)} {loai === 'video' ? 'video' : 'bài viết'}</p>
         </div>
@@ -185,7 +199,7 @@ export function TimBaiVietDialog({ onClose, onChon }: { onClose: () => void; onC
   const [tim, setTim] = useState('');
   const [daChep, setDaChep] = useState('');
   const { data, error, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite<Trang>(
-    (i, truoc: Trang | null) => (truoc && truoc.items.length < 50 ? null : `/broadcasts/articles?type=normal&skip=${i * 50}&take=50`),
+    (i, truoc: Trang | null) => (truoc && truoc.items.length < MOI_LAN ? null : `/broadcasts/articles?type=normal&skip=${i * MOI_LAN}&take=${MOI_LAN}`),
     fetcher,
     { revalidateFirstPage: false, revalidateOnFocus: false },
   );
@@ -193,8 +207,9 @@ export function TimBaiVietDialog({ onClose, onChon }: { onClose: () => void; onC
   const tatCa = (data?.flatMap((t) => t.items) ?? []).filter((b) => !b.hidden);
   const t = tim.trim().toLowerCase();
   const ds = t ? tatCa.filter((b) => b.title.toLowerCase().includes(t)) : tatCa;
-  const conNua = !!data && (data.flatMap((x) => x.items).length < tong) && (data[data.length - 1]?.items.length ?? 0) >= 50;
+  const conNua = !!data && (data.flatMap((x) => x.items).length < tong) && (data[data.length - 1]?.items.length ?? 0) >= MOI_LAN;
   const dangTaiThem = isValidating && !!data && size > data.length;
+  const ganCuoi = useTuTaiThem(conNua && !dangTaiThem && !error, () => void setSize(size + 1));
 
   const chep = (b: BaiViet) => {
     if (!b.link) return;
@@ -235,7 +250,7 @@ export function TimBaiVietDialog({ onClose, onChon }: { onClose: () => void; onC
           ))}
         </ul>
       )}
-      {conNua && <div className="flex justify-center pt-3"><button type="button" disabled={dangTaiThem} onClick={() => void setSize(size + 1)} className="btn btn-ghost">{dangTaiThem ? 'Đang tải thêm...' : 'Tải thêm bài viết'}</button></div>}
+      {conNua && <div className="flex justify-center pt-3"><span ref={ganCuoi} aria-hidden="true" /><button type="button" disabled={dangTaiThem} onClick={() => void setSize(size + 1)} className="btn btn-ghost">{dangTaiThem ? 'Đang tải thêm...' : 'Tải thêm bài viết'}</button></div>}
     </Modal>
   );
 }

@@ -20,7 +20,7 @@ class KhachQuery {
 
 class BaiVietQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) skip?: number;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) take?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(20) take?: number;
   @IsOptional() @IsIn(['normal', 'video']) type?: string;
 }
 
@@ -62,7 +62,7 @@ export class BroadcastsController {
   /** Bài viết đã đăng trên Zalo OA (chỉ xem, 2026-12-07). Lỗi Zalo trả về thông báo tiếng Việt cho giao diện. */
   @Get('articles')
   baiViet(@Query() q: BaiVietQuery) {
-    return this.zalo.layBaiViet(q.skip ?? 0, q.take ?? 12, q.type === 'video' ? 'video' : 'normal');
+    return this.zalo.layBaiViet(q.skip ?? 0, q.take ?? 20, q.type === 'video' ? 'video' : 'normal');
   }
 
   @Get('articles/:id')

@@ -341,11 +341,20 @@ export class ZaloService {
    * mỗi bài có id, title, status (show/hide), total_view, total_share, create_date, update_date (ms), thumb, link_view. Chưa chạy với OA thật.
    */
   async layBaiViet(offset: number, limit: number, loai: 'normal' | 'video') {
-    const data = new URLSearchParams({ offset: String(offset), limit: String(limit), type: loai });
-    const j = await this.goiApi(`${OPENAPI}/v2.0/article/getslice?${data.toString()}`, { method: 'GET' });
-    const ds: any[] = Array.isArray(j?.data?.medias) ? j.data.medias : [];
+    // Zalo chỉ cho tối đa 10 bài mỗi lần gọi (lỗi -201), nên một trang lớn hơn thì gọi nhiều lần liên tiếp.
+    const ds: any[] = [];
+    let total = 0;
+    for (let lay = 0; lay < limit; lay += 10) {
+      const n = Math.min(10, limit - lay);
+      const data = new URLSearchParams({ offset: String(offset + lay), limit: String(n), type: loai });
+      const j = await this.goiApi(`${OPENAPI}/v2.0/article/getslice?${data.toString()}`, { method: 'GET' });
+      const moi: any[] = Array.isArray(j?.data?.medias) ? j.data.medias : [];
+      total = Number(j?.data?.total) || 0;
+      ds.push(...moi);
+      if (moi.length < n) break;
+    }
     return {
-      total: Number(j?.data?.total) || 0,
+      total,
       items: ds.map((b) => ({
         id: String(b.id ?? ''),
         type: b.type === 'video' ? ('video' as const) : ('normal' as const),
