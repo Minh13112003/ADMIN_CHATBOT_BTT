@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import useSWRInfinite from 'swr/infinite';
-import { AnhKhach } from '@/components/ui';
+import { AnhKhach, useThongBao } from '@/components/ui';
 import { api, fetcher, loiCua } from '@/lib/api';
 import { CHANNEL, CHANNEL_LIST, dinhDangSo, thoiGianTruoc } from '@/lib/labels';
 import type { Channel } from '@/lib/types';
@@ -87,13 +87,19 @@ export function ChonKhach({ chon, setChon, className = '', moTa }: { chon: Map<s
       setDangChonHet(false);
     }
   };
-  const doiMot = (k: Khach) =>
+  const [hopTB, thongBao] = useThongBao();
+  const doiMot = (k: Khach) => {
+    if (!chon.has(k.id) && chon.size >= TOI_DA_KHACH) {
+      thongBao(`Đã đủ ${TOI_DA_KHACH} khách`, `Mỗi lần gửi tối đa ${TOI_DA_KHACH} khách. Gửi xong lần này rồi chọn tiếp những khách còn lại nhé.`);
+      return;
+    }
     setChon((c) => {
       const m = new Map(c);
       if (m.has(k.id)) m.delete(k.id);
-      else if (m.size < TOI_DA_KHACH) m.set(k.id, k);
+      else m.set(k.id, k);
       return m;
     });
+  };
 
   return (
     <section aria-labelledby={idTieuDe} className={`min-w-0 rounded-xl border border-line bg-surface ${className}`}>
@@ -165,6 +171,7 @@ export function ChonKhach({ chon, setChon, className = '', moTa }: { chon: Map<s
         {!!ds?.length && !conNua && tong && tong.total > MOI_LAN && <li className="col-span-full p-3 text-center text-xs text-muted">Đã hiện hết {tong.total.toLocaleString('vi-VN')} khách.</li>}
       </ul>
       {tong && <p className="border-t border-line px-4 py-2 text-xs text-muted">Đang hiện {ds?.length ?? 0} / {tong.total.toLocaleString('vi-VN')} khách. Kéo xuống cuối danh sách để tải thêm.</p>}
+      {hopTB}
     </section>
   );
 }

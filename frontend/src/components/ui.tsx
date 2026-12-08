@@ -370,3 +370,56 @@ export function CopyButton({ text, label = 'Sao chép', className = '' }: { text
     </button>
   );
 }
+
+/**
+ * Hộp thông báo (2026-12-08): thay cho việc bấm nút mà không có gì xảy ra (chưa chọn khách, chưa chọn bài, quá số tối đa...).
+ * Dùng khung `.app-dialog` và token màu nên đổi theo chủ đề mùa. Không dùng `alert` của trình duyệt.
+ * Cách dùng: `const [hopTB, thongBao] = useThongBao();` rồi đặt `{hopTB}` trong JSX, gọi `thongBao('Tiêu đề', 'Nội dung')`.
+ */
+export function HopThongBao({ tieuDe, noiDung, onClose }: { tieuDe: string; noiDung: ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const nut = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const textId = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    const previous = document.activeElement as HTMLElement | null;
+    dialog?.showModal();
+    nut.current?.focus();
+    return () => {
+      dialog?.close();
+      previous?.focus();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      role="alertdialog"
+      aria-labelledby={titleId}
+      aria-describedby={textId}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="app-dialog"
+      style={{ width: 'min(420px, calc(100vw - 32px))' }}
+    >
+      <div className="dialog-content flex gap-4">
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-faint text-brand-text">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v4h1" /></svg>
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id={titleId} className="text-base font-semibold text-ink">{tieuDe}</h2>
+          <div id={textId} className="mt-1 text-sm leading-relaxed text-muted">{noiDung}</div>
+          <div className="mt-5 flex justify-end">
+            <button ref={nut} type="button" onClick={onClose} className="btn btn-primary">Đã hiểu</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+export function useThongBao() {
+  const [tb, setTb] = useState<{ tieuDe: string; noiDung: ReactNode } | null>(null);
+  const hop = tb ? <HopThongBao tieuDe={tb.tieuDe} noiDung={tb.noiDung} onClose={() => setTb(null)} /> : null;
+  return [hop, (tieuDe: string, noiDung: ReactNode) => setTb({ tieuDe, noiDung })] as const;
+}

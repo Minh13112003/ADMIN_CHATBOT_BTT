@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import useSWR from 'swr';
 import { GuiBaiModal, GuiBaiPanel, SO_BAI_TOI_DA, type BaiChon, type KhachMot } from '@/components/GuiBaiViet';
-import { Modal } from '@/components/ui';
+import { Modal, useThongBao } from '@/components/ui';
 import { fetcher, loiCua } from '@/lib/api';
 
 export type BaiViet = {
@@ -54,6 +54,13 @@ export function XemBaiViet({ bai, onClose }: { bai: BaiViet; onClose: () => void
   const meta = [bai.createdAt ? `Đăng ${ngay(bai.createdAt)}` : '', `${so(bai.views)} lượt xem`, `${so(bai.shares)} lượt chia sẻ`, data?.author ? `Tác giả: ${data.author}` : ''].filter(Boolean).join(' · ');
   const bia = data?.cover ?? bai.thumb;
   const phanGui = useRef<HTMLElement>(null);
+  const [san, setSan] = useState<{ moXemLai: () => void; soKhach: number } | null>(null);
+  const [hopTB, thongBao] = useThongBao();
+  const guiBai = () => {
+    if (san && san.soKhach > 0) return san.moXemLai();
+    phanGui.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    thongBao('Chưa chọn khách', 'Bạn tick ít nhất một khách ở mục "Gửi bài này cho khách" bên dưới, rồi bấm gửi lại nhé.');
+  };
   return (
     <Modal
       title="Xem bài viết"
@@ -63,7 +70,7 @@ export function XemBaiViet({ bai, onClose }: { bai: BaiViet; onClose: () => void
         <div className="flex w-full flex-wrap items-center justify-end gap-3">
           {!bai.link && <p className="min-w-56 flex-1 text-[0.8125rem] text-muted">Bài đang chờ Zalo duyệt, chưa có link nên chưa gửi cho khách được.</p>}
           {bai.link && <a href={bai.link} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">Mở trên Zalo</a>}
-          {bai.link && <button type="button" onClick={() => phanGui.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn btn-primary">Gửi bài này cho khách</button>}
+          {bai.link && <button type="button" onClick={guiBai} className="btn btn-primary">Gửi bài này cho khách</button>}
         </div>
       }
     >
@@ -103,9 +110,10 @@ export function XemBaiViet({ bai, onClose }: { bai: BaiViet; onClose: () => void
         <section ref={phanGui} aria-labelledby="gui-bai-nay" className="mt-8 scroll-mt-2 border-t border-line pt-5">
           <h3 id="gui-bai-nay" className="text-lg font-semibold">Gửi bài này cho khách</h3>
           <p className="mb-4 text-sm text-muted">Chọn một hoặc nhiều khách (có Chọn tất cả). Bấm gửi xong vẫn có 10 giây để thu hồi.</p>
-          <GuiBaiPanel bai={[baiChon(bai)]} onDaHen={onClose} />
+          <GuiBaiPanel bai={[baiChon(bai)]} onDaHen={onClose} onSan={setSan} />
         </section>
       )}
+      {hopTB}
     </Modal>
   );
 }
@@ -143,21 +151,26 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
   const ganCuoi = useTuTaiThem(conNua && !dangTaiThem && !error, () => void setSize(size + 1));
   const kieuBai = loai === 'video' ? 'video' : 'bài viết';
 
-  const doiMot = (b: BaiViet) =>
+  const [hopTB, thongBao] = useThongBao();
+  const doiMot = (b: BaiViet) => {
+    if (!chon.has(b.id) && chon.size >= SO_BAI_TOI_DA) { thongBao(`Đã đủ ${SO_BAI_TOI_DA} bài`, `Mỗi lần gửi tối đa ${SO_BAI_TOI_DA} bài. Bỏ tick một bài khác nếu muốn chọn bài này.`); return; }
     setChon((c) => {
       const m = new Map(c);
       if (m.has(b.id)) m.delete(b.id);
-      else if (m.size < SO_BAI_TOI_DA) m.set(b.id, b);
+      else m.set(b.id, b);
       return m;
     });
+  };
   const hetHien = ds.length > 0 && ds.slice(0, SO_BAI_TOI_DA).every((b) => chon.has(b.id));
-  const doiHet = () =>
+  const doiHet = () => {
+    if (!hetHien && ds.filter((b) => !chon.has(b.id)).length > SO_BAI_TOI_DA - chon.size) thongBao(`Chỉ chọn được ${SO_BAI_TOI_DA} bài`, `Mỗi lần gửi tối đa ${SO_BAI_TOI_DA} bài, nên chỉ chọn các bài đầu tiên cho đủ ${SO_BAI_TOI_DA}.`);
     setChon((c) => {
       if (hetHien) { const m = new Map(c); ds.forEach((b) => m.delete(b.id)); return m; }
       const m = new Map(c);
       for (const b of ds) { if (m.size >= SO_BAI_TOI_DA) break; m.set(b.id, b); }
       return m;
     });
+  };
   const thoatNhieu = () => { setNhieu(false); setChon(new Map()); };
 
   return (
@@ -254,7 +267,7 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
                 return (
                   <tr key={b.id} className={da ? 'bg-brand-faint' : 'hover:bg-fill'}>
                     <td className="px-4 py-2">
-                      <input type="checkbox" checked={da} disabled={day} onChange={() => doiMot(b)} aria-label={`Chọn bài ${b.title}`} title={day ? `Tối đa ${SO_BAI_TOI_DA} bài mỗi lần` : undefined} className="size-[18px] accent-[var(--color-brand-button)]" />
+                      <input type="checkbox" checked={da} aria-disabled={day} onChange={() => doiMot(b)} aria-label={`Chọn bài ${b.title}`} title={day ? `Tối đa ${SO_BAI_TOI_DA} bài mỗi lần` : undefined} className="size-[18px] accent-[var(--color-brand-button)]" />
                     </td>
                     <td className="px-2 py-2">
                       <label className="flex cursor-pointer items-center gap-3" onClick={(e) => { e.preventDefault(); if (!day) doiMot(b); }}>
@@ -285,11 +298,12 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
         <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center gap-3 border-t border-line bg-surface px-6 py-3 max-sm:-mx-4 max-sm:px-4">
           <p className="min-w-0 flex-1 text-sm">{chon.size ? <>Đã chọn <strong>{chon.size} bài</strong> (tối đa {SO_BAI_TOI_DA})</> : <span className="text-muted">Chưa chọn bài nào.</span>}</p>
           {chon.size > 0 && <button type="button" onClick={() => setChon(new Map())} className="btn btn-ghost">Bỏ chọn</button>}
-          <button type="button" disabled={!chon.size} onClick={() => setGuiNhieu(true)} className="btn btn-primary">Gửi cho khách</button>
+          <button type="button" onClick={() => (chon.size ? setGuiNhieu(true) : thongBao('Chưa chọn bài viết', 'Bạn tick ít nhất một bài rồi bấm lại nhé.'))} className="btn btn-primary">Gửi cho khách</button>
         </div>
       )}
 
       {dangXem && <XemBaiViet bai={dangXem} onClose={() => setDangXem(null)} />}
+      {hopTB}
       {guiNhieu && <GuiBaiModal bai={[...chon.values()].map(baiChon)} onClose={() => setGuiNhieu(false)} onDaHen={() => { setGuiNhieu(false); thoatNhieu(); }} />}
     </section>
   );
@@ -315,13 +329,16 @@ export function TimBaiVietDialog({ khach, onClose, onChen }: { khach: KhachMot; 
   const conNua = !!data && (data.flatMap((x) => x.items).length < tong) && (data[data.length - 1]?.items.length ?? 0) >= MOI_LAN;
   const dangTaiThem = isValidating && !!data && size > data.length;
   const ganCuoi = useTuTaiThem(conNua && !dangTaiThem && !error, () => void setSize(size + 1));
-  const doiMot = (b: BaiViet) =>
+  const [hopTB, thongBao] = useThongBao();
+  const doiMot = (b: BaiViet) => {
+    if (!chon.has(b.id) && chon.size >= SO_BAI_TOI_DA) { thongBao(`Đã đủ ${SO_BAI_TOI_DA} bài`, `Mỗi lần gửi tối đa ${SO_BAI_TOI_DA} bài. Bỏ tick một bài khác nếu muốn chọn bài này.`); return; }
     setChon((c) => {
       const m = new Map(c);
       if (m.has(b.id)) m.delete(b.id);
-      else if (m.size < SO_BAI_TOI_DA) m.set(b.id, b);
+      else m.set(b.id, b);
       return m;
     });
+  };
   const daChon = [...chon.values()];
 
   if (gui) return <GuiBaiModal bai={daChon.map(baiChon)} motKhach={khach} onClose={() => setGui(false)} onDaHen={onClose} />;
@@ -335,8 +352,8 @@ export function TimBaiVietDialog({ khach, onClose, onChen }: { khach: KhachMot; 
       footer={
         <div className="flex w-full flex-wrap items-center gap-2">
           <span className="min-w-0 flex-1 text-sm text-muted">{chon.size ? `Đã chọn ${chon.size} bài` : 'Chưa chọn bài nào'}</span>
-          <button type="button" disabled={!chon.size} onClick={() => onChen(daChon.map((b) => `${b.title}\n${b.link}`).join('\n\n'))} className="btn btn-ghost">Chèn link vào ô soạn</button>
-          <button type="button" disabled={!chon.size} onClick={() => setGui(true)} className="btn btn-primary">Gửi cho khách này</button>
+          <button type="button" onClick={() => !chon.size ? thongBao('Chưa chọn bài viết', 'Bạn tick ít nhất một bài rồi bấm lại nhé.') : onChen(daChon.map((b) => `${b.title}\n${b.link}`).join('\n\n'))} className="btn btn-ghost">Chèn link vào ô soạn</button>
+          <button type="button" onClick={() => (chon.size ? setGui(true) : thongBao('Chưa chọn bài viết', 'Bạn tick ít nhất một bài rồi bấm lại nhé.'))} className="btn btn-primary">Gửi cho khách này</button>
         </div>
       }
     >
@@ -360,7 +377,7 @@ export function TimBaiVietDialog({ khach, onClose, onChen }: { khach: KhachMot; 
             return (
               <li key={b.id}>
                 <label className={`flex items-center gap-3 rounded-lg border p-2.5 ${da ? 'border-brand-button bg-brand-faint' : 'border-line bg-surface hover:bg-fill'} ${day ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
-                  <input type="checkbox" checked={da} disabled={day} onChange={() => doiMot(b)} className="size-[18px] shrink-0 accent-[var(--color-brand-button)]" />
+                  <input type="checkbox" checked={da} aria-disabled={day} onChange={() => doiMot(b)} className="size-[18px] shrink-0 accent-[var(--color-brand-button)]" />
                   <span className="size-14 shrink-0 overflow-hidden rounded-md border border-line bg-fill">
                     {b.thumb && <img src={b.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />}
                   </span>
@@ -375,6 +392,7 @@ export function TimBaiVietDialog({ khach, onClose, onChen }: { khach: KhachMot; 
         </ul>
       )}
       {conNua && <div className="flex justify-center pt-3"><span ref={ganCuoi} aria-hidden="true" /><button type="button" disabled={dangTaiThem} onClick={() => void setSize(size + 1)} className="btn btn-ghost">{dangTaiThem ? 'Đang tải thêm...' : 'Tải thêm bài viết'}</button></div>}
+      {hopTB}
     </Modal>
   );
 }

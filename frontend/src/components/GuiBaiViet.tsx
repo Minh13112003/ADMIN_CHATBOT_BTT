@@ -1,7 +1,7 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { ChonKhach, type Khach } from '@/components/ChonKhach';
-import { Modal } from '@/components/ui';
+import { Modal, useThongBao } from '@/components/ui';
 import { fetcher } from '@/lib/api';
 import { GIAY_THU_HOI, useHenGui } from '@/lib/hen-gui';
 import { CHANNEL } from '@/lib/labels';
@@ -59,7 +59,7 @@ function XemTruocZalo({ bai, chao, kieu }: { bai: BaiChon[]; chao: string; kieu:
 }
 
 /** Phần gửi: lời chào, cách gửi, xem trước, chọn khách (hoặc một khách cố định khi gửi từ hội thoại), rồi xem lại và gửi. */
-export function GuiBaiPanel({ bai, motKhach, onDaHen }: { bai: BaiChon[]; motKhach?: KhachMot; onDaHen: () => void }) {
+export function GuiBaiPanel({ bai, motKhach, onDaHen, onSan }: { bai: BaiChon[]; motKhach?: KhachMot; onDaHen: () => void; onSan?: (s: { moXemLai: () => void; soKhach: number }) => void }) {
   const [chon, setChon] = useState<Map<string, Khach>>(new Map());
   const [chao, setChao] = useState(CHAO_MAC_DINH);
   const [kieu, setKieu] = useState<'card' | 'link'>('card');
@@ -80,6 +80,10 @@ export function GuiBaiPanel({ bai, motKhach, onDaHen }: { bai: BaiChon[]; motKha
     requestAnimationFrame(() => { t?.focus(); t?.setSelectionRange(p + TEN.length, p + TEN.length); });
   };
   const soZalo = nguoiNhan.filter((k) => k.kenh === 'ZALO').length;
+  const soKhach = nguoiNhan.length;
+  const [hopTB, thongBao] = useThongBao();
+  const moXemLai = () => (nguoiNhan.length && bai.length ? setXemLai(true) : thongBao('Chưa chọn khách', 'Bạn tick ít nhất một khách trong danh sách rồi bấm lại nhé.'));
+  useEffect(() => { onSan?.({ moXemLai: () => setXemLai(true), soKhach }); }, [soKhach]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="flex flex-col gap-4">
@@ -140,9 +144,10 @@ export function GuiBaiPanel({ bai, motKhach, onDaHen }: { bai: BaiChon[]; motKha
             <span className="text-muted">Chưa chọn khách nào.</span>
           )}
         </p>
-        <button type="button" disabled={!nguoiNhan.length || !bai.length} onClick={() => setXemLai(true)} className="btn btn-primary max-sm:w-full">Xem lại và gửi</button>
+        {!onSan && <button type="button" onClick={moXemLai} className="btn btn-primary max-sm:w-full">Xem lại và gửi</button>}
       </div>
 
+      {hopTB}
       {xemLai && (
         <XemLaiDialog
           bai={bai}
