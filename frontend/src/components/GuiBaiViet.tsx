@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { ChonKhach, type Khach } from '@/components/ChonKhach';
-import { Dialog, Modal } from '@/components/ui';
+import { Modal } from '@/components/ui';
 import { fetcher } from '@/lib/api';
 import { GIAY_THU_HOI, useHenGui } from '@/lib/hen-gui';
 import { CHANNEL } from '@/lib/labels';
@@ -176,12 +176,12 @@ function XemLaiDialog({ bai, khach, chao, kieu, onClose, onDaHen }: { bai: BaiCh
     onDaHen();
   };
   return (
-    <Dialog title="Xem lại trước khi gửi" onClose={onClose}>
+    <Modal title="Xem lại trước khi gửi" onClose={onClose} width={760}>
       <div className="flex flex-col gap-4">
         <section>
           <h3 className="mb-2 text-sm font-semibold">{bai.length} bài viết · {CACH[kieu]}</h3>
           <ul className="flex flex-col gap-1.5">
-            {bai.map((b) => <li key={b.id} className="line-clamp-1 rounded-md bg-page px-3 py-1.5 text-sm">{b.title || '(Không có tiêu đề)'}</li>)}
+            {bai.map((b) => <li key={b.id} className="break-words rounded-md bg-page px-3 py-2 text-sm">{b.title || '(Không có tiêu đề)'}</li>)}
           </ul>
         </section>
         {coTen ? (
@@ -215,7 +215,7 @@ function XemLaiDialog({ bai, khach, chao, kieu, onClose, onDaHen }: { bai: BaiCh
           <button type="button" onClick={gui} className="btn btn-primary">Gửi</button>
         </div>
       </div>
-    </Dialog>
+    </Modal>
   );
 }
 
