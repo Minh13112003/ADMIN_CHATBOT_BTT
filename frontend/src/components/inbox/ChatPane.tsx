@@ -143,7 +143,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
       {panelOpen && <InfoPanel conv={conv} deals={deals} onChange={refresh} onClose={() => setPanelOpen(false)} />}
       {xacNhan && <CloseDealDialog conv={conv} deal={xacNhan} pending={donChoTatCa} onClose={() => setXacNhan(null)} onDone={refresh} />}
       {closeNew && <CloseDealDialog conv={conv} deal={null} pending={donChoTatCa} onClose={() => setCloseNew(false)} onDone={refresh} />}
-      {timBai && <TimBaiVietDialog onClose={() => setTimBai(false)} onChon={(link) => { setChenLink((p) => ({ link, n: (p?.n ?? 0) + 1 })); setTimBai(false); }} />}
+      {timBai && <TimBaiVietDialog khach={{ id: conv.id, ten: conv.customer.name, kenh: conv.channel }} onClose={() => setTimBai(false)} onChen={(link) => { setChenLink((p) => ({ link, n: (p?.n ?? 0) + 1 })); setTimBai(false); }} />}
       {dongBoZalo && <DongBoZaloDialog id={id} onClose={() => setDongBoZalo(false)} onDone={(chu) => { setDongBoZalo(false); setBaoDongBo(chu); }} />}
       {baoDongBo && (
         <div role="status" className="fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-32px)] -translate-x-1/2 items-start gap-3 rounded-xl border border-green-soft bg-surface px-4 py-3 text-sm text-ink shadow-xl max-md:bottom-20">

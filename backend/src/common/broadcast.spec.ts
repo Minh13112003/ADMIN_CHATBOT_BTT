@@ -1,4 +1,4 @@
-import { loiNoiDung, lyDoKhongGui, tachTinTruyenThong, tiLeQuanTam } from './broadcast';
+import { catChu, chaoKhach, linkBaiHopLe, loiNoiDung, lyDoKhongGui, tachTinTruyenThong, tiLeQuanTam, tinBaiViet } from './broadcast';
 
 describe('gửi quảng cáo đồng loạt', () => {
   const bayGio = new Date('2026-11-30T05:00:00Z');
@@ -28,5 +28,32 @@ describe('gửi quảng cáo đồng loạt', () => {
   it('tỉ lệ khách quan tâm tính trên số tin gửi thành công', () => {
     expect(tiLeQuanTam(3, 12)).toBe(25);
     expect(tiLeQuanTam(0, 0)).toBeNull();
+  });
+});
+
+describe('gửi bài viết Zalo', () => {
+  it('chaoKhach đổi mọi {tên khách}, tên trống thì gọi "bạn"', () => {
+    expect(chaoKhach('Chào {tên khách}, gửi {tên khách} bài mới', '  Minh ')).toBe('Chào Minh, gửi Minh bài mới');
+    expect(chaoKhach('Chào {tên khách}!', '')).toBe('Chào bạn!');
+    expect(chaoKhach('Không có tên', 'Minh')).toBe('Không có tên');
+  });
+
+  it('tinBaiViet ghép lời chào và từng bài, bỏ lời chào trống', () => {
+    const bai = [{ title: 'Tour Nhật', link: 'https://post.oa.zalo.me/d/1?id=a' }, { title: 'Tour Hàn ', link: 'https://post.oa.zalo.me/d/1?id=b' }];
+    expect(tinBaiViet('Chào Minh', bai)).toBe('Chào Minh\n\nTour Nhật\nhttps://post.oa.zalo.me/d/1?id=a\n\nTour Hàn\nhttps://post.oa.zalo.me/d/1?id=b');
+    expect(tinBaiViet('  ', bai.slice(0, 1))).toBe('Tour Nhật\nhttps://post.oa.zalo.me/d/1?id=a');
+  });
+
+  it('linkBaiHopLe chỉ nhận link https của zalo.me', () => {
+    expect(linkBaiHopLe('https://post.oa.zalo.me/d/123?id=abc')).toBe(true);
+    expect(linkBaiHopLe('http://post.oa.zalo.me/d/123')).toBe(false);
+    expect(linkBaiHopLe('https://zalo.me.evil.com/x')).toBe(false);
+    expect(linkBaiHopLe('https://evilzalo.me/x')).toBe(false);
+    expect(linkBaiHopLe('không phải link')).toBe(false);
+  });
+
+  it('catChu cắt và thêm dấu ba chấm', () => {
+    expect(catChu('abc  def', 10)).toBe('abc def');
+    expect(catChu('abcdefghijk', 5)).toBe('abcd…');
   });
 });

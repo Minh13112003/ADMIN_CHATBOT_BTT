@@ -1,10 +1,10 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { AuthUser, CurrentUser } from '../auth/auth.decorators';
 import { ZaloService } from '../channels/zalo.service';
-import { DO_DAI_TOI_DA, SO_KHACH_TOI_DA } from '../common/broadcast';
+import { DO_DAI_TOI_DA, LOI_CHAO_TOI_DA, SO_BAI_TOI_DA, SO_KHACH_TOI_DA } from '../common/broadcast';
 import { Channel } from '../generated/prisma/client';
 import { BroadcastsService } from './broadcasts.service';
 
@@ -44,6 +44,30 @@ class TaoDto {
   @IsOptional() @IsUUID() templateImageId?: string;
 }
 
+class BaiGuiDto {
+  @IsString() @Matches(/^[\w-]{1,64}$/, { message: 'Mã bài viết không hợp lệ' }) id: string;
+  @IsString() @MaxLength(300) title: string;
+  @IsString() @MaxLength(500) link: string;
+}
+
+/** Gửi bài viết Zalo cho khách (2026-12-08). `names`: tên gọi sale sửa cho từng hội thoại, thay vào {tên khách}. */
+class GuiBaiDto {
+  @IsArray({ message: 'Chọn bài viết' })
+  @ArrayMinSize(1, { message: 'Chọn ít nhất 1 bài viết' })
+  @ArrayMaxSize(SO_BAI_TOI_DA, { message: `Mỗi lần gửi tối đa ${SO_BAI_TOI_DA} bài` })
+  @ValidateNested({ each: true })
+  @Type(() => BaiGuiDto)
+  articles: BaiGuiDto[];
+  @IsArray({ message: 'Chọn khách nhận' })
+  @ArrayMinSize(1, { message: 'Chọn ít nhất 1 khách' })
+  @ArrayMaxSize(SO_KHACH_TOI_DA, { message: `Mỗi lần gửi tối đa ${SO_KHACH_TOI_DA} khách` })
+  @IsUUID('all', { each: true })
+  conversationIds: string[];
+  @IsOptional() @IsString() @MaxLength(LOI_CHAO_TOI_DA, { message: `Lời chào tối đa ${LOI_CHAO_TOI_DA} ký tự` }) greeting?: string;
+  @IsIn(['card', 'link'], { message: 'Chọn cách gửi' }) mode: 'card' | 'link';
+  @IsOptional() @IsObject() names?: Record<string, unknown>;
+}
+
 class MauDto {
   @IsString() @MaxLength(DO_DAI_TOI_DA, { message: `Nội dung tối đa ${DO_DAI_TOI_DA} ký tự` }) text: string;
   @IsOptional() @IsUUID() templateImageId?: string;
@@ -63,6 +87,11 @@ export class BroadcastsController {
   @Get('articles')
   baiViet(@Query() q: BaiVietQuery) {
     return this.zalo.layBaiViet(q.skip ?? 0, q.take ?? 20, q.type === 'video' ? 'video' : 'normal');
+  }
+
+  @Post('articles/send')
+  guiBai(@CurrentUser() me: AuthUser, @Body() dto: GuiBaiDto) {
+    return this.svc.guiBai(me, dto);
   }
 
   @Get('articles/:id')

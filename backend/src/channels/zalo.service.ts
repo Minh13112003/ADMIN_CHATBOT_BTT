@@ -57,6 +57,25 @@ export class ZaloService {
     }
   }
 
+  /**
+   * Tải ảnh bìa bài viết (link do Zalo trả ở `getdetail`, không phải link người dùng nhập) để làm ảnh banner tin truyền thông.
+   * Lỗi thì trả null, tin vẫn gửi nhưng không có ảnh.
+   */
+  async taiAnhBia(url: string): Promise<Buffer | null> {
+    try {
+      if (!url.startsWith('https://')) return null;
+      const r = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BTTChatAdmin/1.0)', Accept: 'image/*' } });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!(r.headers.get('content-type') ?? '').startsWith('image/')) throw new Error('không phải ảnh');
+      const buffer = Buffer.from(await r.arrayBuffer());
+      if (buffer.length > GIOI_HAN_TEP_TOI_DA) throw new Error('quá lớn');
+      return buffer;
+    } catch (e) {
+      this.log.warn(`Không tải được ảnh bìa bài viết: ${(e as Error).message}`);
+      return null;
+    }
+  }
+
   private khoa() {
     const k = this.config.get<string>('ENCRYPTION_KEY');
     if (!k || k.length < 32) throw new BadRequestException('Máy chủ chưa cấu hình ENCRYPTION_KEY');
@@ -404,9 +423,25 @@ export class ZaloService {
     };
   }
 
-  /** Gửi tin chữ tư vấn cho khách. Zalo chỉ cho nhắn trong khung thời gian sau lần khách tương tác cuối. */
-  async guiTin(zaloUserId: string, text: string) {
-    await this.goiApi(`${OPENAPI}/v3.0/oa/message/cs`, { method: 'POST', body: { recipient: { user_id: zaloUserId }, message: { text } } });
+  /**
+   * Gửi tin chữ tư vấn cho khách. Zalo chỉ cho nhắn trong khung thời gian sau lần khách tương tác cuối.
+   * `trichMa` (2026-12-08): msg_id của tin được trả lời, gửi kèm `quote_message_id` để khách thấy tin trích dẫn trên Zalo
+   * (tên trường theo SDK bên thứ ba, chưa kiểm chứng). Zalo từ chối trích dẫn thì gửi lại tin thường để khách vẫn nhận được.
+   * Trả về msg_id Zalo của tin vừa gửi (nếu có) để lần sau trả lời đúng tin này.
+   */
+  async guiTin(zaloUserId: string, text: string, trichMa?: string): Promise<string | null> {
+    const gui = (message: Record<string, string>) => this.goiApi(`${OPENAPI}/v3.0/oa/message/cs`, { method: 'POST', body: { recipient: { user_id: zaloUserId }, message } });
+    let j: any;
+    if (trichMa) {
+      try {
+        j = await gui({ text, quote_message_id: trichMa });
+      } catch (e) {
+        this.log.warn(`Zalo không nhận tin trích dẫn, gửi tin thường: ${(e as Error).message}`);
+        j = await gui({ text });
+      }
+    } else j = await gui({ text });
+    const ma = j?.data?.message_id ?? j?.data?.msg_id;
+    return typeof ma === 'string' && ma ? ma : null;
   }
 
   /** Tải ảnh lên Zalo một lần để dùng cho nhiều tin (gửi đồng loạt). Zalo nhận ảnh JPG/PNG tối đa 1 MB. */
@@ -418,14 +453,16 @@ export class ZaloService {
    * Tin truyền thông cá nhân (2026-11-30, gửi quảng cáo đồng loạt): Zalo chỉ cho gửi quảng cáo bằng loại tin này, trong hạn mức gói OA,
    * cho người đã quan tâm OA. Cấu trúc theo SDK bên thứ ba (template `promotion`: ảnh banner, tiêu đề, nội dung), chưa kiểm chứng khi chạy thật.
    */
-  async guiTruyenThong(zaloUserId: string, tin: { tieuDe: string; noiDung: string; anhId?: string | null }) {
+  async guiTruyenThong(zaloUserId: string, tin: { tieuDe: string; noiDung: string; anhId?: string | null; nut?: { ten: string; link: string } }) {
     const elements: Record<string, unknown>[] = [];
     if (tin.anhId) elements.push({ type: 'banner', attachment_id: tin.anhId });
     elements.push({ type: 'header', content: tin.tieuDe });
     if (tin.noiDung) elements.push({ type: 'text', align: 'left', content: tin.noiDung });
+    // Nút mở link (gửi bài viết, 2026-12-08): `buttons` loại `oa.open.url` theo SDK bên thứ ba, chưa kiểm chứng.
+    const buttons = tin.nut ? [{ title: tin.nut.ten, image_icon: '', type: 'oa.open.url', payload: { url: tin.nut.link } }] : undefined;
     await this.goiApi(`${OPENAPI}/v3.0/oa/message/promotion`, {
       method: 'POST',
-      body: { recipient: { user_id: zaloUserId }, message: { attachment: { type: 'template', payload: { template_type: 'promotion', language: 'VI', elements } } } },
+      body: { recipient: { user_id: zaloUserId }, message: { attachment: { type: 'template', payload: { template_type: 'promotion', language: 'VI', elements, ...(buttons ? { buttons } : {}) } } } },
     });
   }
 

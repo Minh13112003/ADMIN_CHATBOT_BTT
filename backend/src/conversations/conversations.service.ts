@@ -254,10 +254,13 @@ export class ConversationsService {
       const viec = khac.typing ? 'đang soạn tin cho khách này' : 'vừa nhắn với khách này';
       throw new ConflictException({ code: 'OTHER_ACTIVE', by: khac.fullName, message: `${khac.fullName} ${viec}. Bạn vẫn muốn gửi?` });
     }
+    let maGocZalo: string | undefined;
     if (dto.replyToId) {
-      const goc = await this.prisma.message.findFirst({ where: { id: dto.replyToId, conversationId: id, internal: false, ...CON_HIEN }, select: { id: true } });
+      const goc = await this.prisma.message.findFirst({ where: { id: dto.replyToId, conversationId: id, internal: false, ...CON_HIEN }, select: { id: true, externalMessageId: true } });
       if (!goc) throw new BadRequestException('Không tìm thấy tin được trích');
+      if (goc.externalMessageId?.startsWith('zalo:')) maGocZalo = goc.externalMessageId.slice(5);
     }
+    let maTinZalo: string | null = null;
     // Kênh Zalo: gửi sang Zalo trước khi lưu, lỗi thì báo ngay và không lưu tin giả vờ đã gửi.
     // Kiểm tra và thu nhỏ file trước (chưa lưu), để gửi sang Zalo đúng bản đã thu nhỏ.
     if (dto.stickerId && !this.stickers) throw new BadRequestException('Kho sticker chưa sẵn sàng');
@@ -266,7 +269,7 @@ export class ConversationsService {
       const danhTinh = await this.prisma.customerIdentity.findFirst({ where: { customerId: c.customerId, channel: 'ZALO' }, select: { externalId: true } });
       if (!danhTinh) throw new BadRequestException('Không tìm thấy tài khoản Zalo của khách này');
       if (chuanBi) await this.zalo.guiTep(danhTinh.externalId, chuanBi, noiDung);
-      else await this.zalo.guiTin(danhTinh.externalId, noiDung);
+      else maTinZalo = await this.zalo.guiTin(danhTinh.externalId, noiDung, maGocZalo);
     }
     // Kênh Facebook: cũng gửi trước khi lưu (quá khung 24 giờ thì Meta từ chối, báo lỗi cho sale).
     if (c.channel === 'FACEBOOK') {
@@ -297,6 +300,8 @@ export class ConversationsService {
           staffLabel: sau.hoTro ? `${user.fullName} (hỗ trợ ${nguoiCu})` : user.fullName,
           text: noiDung,
           replyToId: dto.replyToId,
+          // Mã tin Zalo: để trả lời / thả biểu cảm đúng tin này, và đồng bộ tin cũ không tạo bản trùng.
+          ...(maTinZalo ? { externalMessageId: `zalo:${maTinZalo}` } : {}),
           ...(dinhKem ? { attachmentPath: dinhKem.path, attachmentType: dinhKem.type, attachmentName: dinhKem.name, attachmentSize: dinhKem.size } : {}),
           createdAt: now,
         },

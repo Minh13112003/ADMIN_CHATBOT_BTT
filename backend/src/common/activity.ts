@@ -178,6 +178,11 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       const so = Array.isArray(b.conversationIds) ? b.conversationIds.length : (() => { try { return (JSON.parse(String(b.conversationIds)) as unknown[]).length; } catch { return 0; } })();
       return { group: 'MESSAGE', action: 'broadcast.send', summary: `Gửi quảng cáo đồng loạt cho ${so} khách: "${chu(b.text)}"`, targetId: String(truong(kq, 'id') ?? '') };
     }
+    case 'POST /broadcasts/articles/send': {
+      const so = Array.isArray(b.conversationIds) ? b.conversationIds.length : 0;
+      const bai = Array.isArray(b.articles) ? (b.articles as { title?: unknown }[]).map((x) => chu(x?.title, 80)).filter(Boolean) : [];
+      return { group: 'MESSAGE', action: 'broadcast.articles', summary: `Gửi ${bai.length} bài viết Zalo cho ${so} khách: ${bai.map((t) => `"${t}"`).join(', ')}`, targetId: String(truong(kq, 'id') ?? '') };
+    }
     case 'POST /broadcasts/templates':
       return { group: 'MESSAGE', action: 'broadcast.template_save', summary: `Lưu mẫu quảng cáo: "${chu(b.text)}"`, targetId: String(truong(kq, 'id') ?? '') };
     case 'DELETE /broadcasts/templates/:id':

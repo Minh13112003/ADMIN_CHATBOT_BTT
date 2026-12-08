@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import sharp from 'sharp';
 import { AuthUser } from '../auth/auth.decorators';
-import { KHUNG_FACEBOOK_MS, loiNoiDung, lyDoKhongGui, NGAY_QUAN_TAM, tachTinTruyenThong, tiLeQuanTam, type KenhGui } from '../common/broadcast';
+import { catChu, chaoKhach, KHUNG_FACEBOOK_MS, linkBaiHopLe, loiNoiDung, lyDoKhongGui, NGAY_QUAN_TAM, SO_BAI_TOI_DA, SO_KHACH_TOI_DA, tachTinTruyenThong, TEN_GOI_TOI_DA, tiLeQuanTam, tinBaiViet, type KenhGui } from '../common/broadcast';
 import { khoaTimKiem } from '../common/text';
 import { locHoiThoai, phamViPhong } from '../common/scope';
 import { FacebookService } from '../channels/facebook.service';
@@ -116,9 +116,10 @@ export class BroadcastsService implements OnModuleInit {
   }
 
   /** Ảnh cho Zalo: JPG tối đa 1 MB. */
-  private async anhChoZalo(anh: TepChuanBi): Promise<Buffer> {
+  private async anhChoZalo(anh: TepChuanBi | Buffer): Promise<Buffer> {
+    const goc = Buffer.isBuffer(anh) ? anh : anh.data;
     for (const [canh, chatLuong] of [[1600, 82], [1280, 72], [1024, 65], [800, 60]] as const) {
-      const ra = await sharp(anh.data).resize({ width: canh, height: canh, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: chatLuong }).toBuffer();
+      const ra = await sharp(goc).resize({ width: canh, height: canh, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: chatLuong }).toBuffer();
       if (ra.length <= ZALO_ANH_TOI_DA) return ra;
     }
     throw new BadRequestException('Ảnh quá lớn để gửi qua Zalo (tối đa 1 MB)');
@@ -173,6 +174,113 @@ export class BroadcastsService implements OnModuleInit {
     }
     await this.demLai(id, true);
     this.log.log(`Gửi quảng cáo ${id} xong`);
+  }
+
+  /**
+   * Gửi bài viết Zalo cho khách (2026-12-08). Giao diện đã giữ 10 giây để sale thu hồi rồi mới gọi API này, nên ở đây gửi luôn.
+   * - `card`: Zalo gửi mỗi bài một tin truyền thông (ảnh bìa, tiêu đề, mô tả, nút "Xem bài viết"), lời chào nằm ở tin đầu. Trừ hạn mức gói OA.
+   * - `link`: Zalo gửi một tin tư vấn gồm lời chào và link từng bài (miễn phí trong 48 giờ từ lần khách tương tác cuối).
+   * Facebook, Web, App luôn là tin chữ có link. Tin lưu trong hội thoại là bản chữ có link nên khung chat hiện thẻ xem trước của link.
+   */
+  async guiBai(
+    user: AuthUser,
+    dto: { articles: { id: string; title: string; link: string }[]; conversationIds: string[]; greeting?: string; mode: 'card' | 'link'; names?: Record<string, unknown> },
+  ) {
+    const ids = [...new Set(dto.conversationIds)];
+    if (!ids.length) throw new BadRequestException('Chọn ít nhất 1 khách');
+    if (ids.length > SO_KHACH_TOI_DA) throw new BadRequestException(`Mỗi lần gửi tối đa ${SO_KHACH_TOI_DA} khách`);
+    const bai = [...new Map(dto.articles.map((b) => [b.id, b])).values()];
+    if (!bai.length || bai.length > SO_BAI_TOI_DA) throw new BadRequestException(`Chọn từ 1 đến ${SO_BAI_TOI_DA} bài viết`);
+    if (bai.some((b) => !linkBaiHopLe(b.link))) throw new BadRequestException('Có bài chưa có link Zalo hợp lệ (bài đang chờ duyệt chưa gửi được)');
+    const tenGoi = new Map<string, string>();
+    for (const [k, v] of Object.entries(dto.names ?? {})) {
+      if (typeof v !== 'string' || v.length > TEN_GOI_TOI_DA) throw new BadRequestException(`Tên gọi tối đa ${TEN_GOI_TOI_DA} ký tự`);
+      tenGoi.set(k, v);
+    }
+    const convs = await this.prisma.conversation.findMany({
+      where: { id: { in: ids }, isAvailable: true, ...this.pham(user) },
+      select: { id: true, channel: true, lastCustomerMessageAt: true, customer: { select: { name: true } } },
+    });
+    if (convs.length !== ids.length) throw new BadRequestException('Có khách không còn trong danh sách, bạn tải lại trang rồi chọn lại');
+    const bayGio = new Date();
+    const chan = convs.find((c) => lyDoKhongGui(c.channel as KenhGui, c.lastCustomerMessageAt, bayGio));
+    if (chan) throw new BadRequestException(`Không gửi được cho ${chan.customer.name}: ${lyDoKhongGui(chan.channel as KenhGui, chan.lastCustomerMessageAt, bayGio)}`);
+    const mau = (dto.greeting ?? '').trim();
+    const ds = bai.map((b) => ({ ...b, title: catChu(b.title, 200) || '(Không có tiêu đề)' }));
+    const b = await this.prisma.broadcast.create({
+      data: {
+        createdById: user.id,
+        createdByName: user.fullName,
+        // Lịch sử gửi hiện nội dung này: lời chào mẫu (còn {tên khách}) và danh sách bài.
+        text: tinBaiViet(mau, ds),
+        total: convs.length,
+        recipients: { create: convs.map((c) => ({ conversationId: c.id, customerName: c.customer.name, channel: c.channel })) },
+      },
+      select: { id: true, total: true },
+    });
+    const goi = new Map(convs.map((c) => [c.id, tenGoi.get(c.id) ?? c.customer.name]));
+    void this.xuLyBai(b.id, { bai: ds, mau, mode: dto.mode, goi }).catch((e: Error) => this.log.error(`Gửi bài viết ${b.id} dừng vì lỗi: ${e.message}`));
+    return { id: b.id, total: b.total };
+  }
+
+  private async xuLyBai(id: string, viec: { bai: { id: string; title: string; link: string }[]; mau: string; mode: 'card' | 'link'; goi: Map<string, string> }) {
+    const b = await this.prisma.broadcast.findUniqueOrThrow({ where: { id }, include: { recipients: { where: { status: 'PENDING' } } } });
+    // Thẻ Zalo cần mô tả và ảnh bìa: đọc chi tiết bài và tải ảnh lên Zalo một lần cho cả lần gửi, chỉ khi có khách Zalo.
+    let the: { tieuDe: string; moTa: string; anhId: string | null; link: string }[] | null = null;
+    const chuanBiThe = async () => {
+      if (the) return the;
+      the = [];
+      for (const x of viec.bai) {
+        let moTa = '';
+        let anhId: string | null = null;
+        try {
+          const ct = await this.zalo.layChiTietBai(x.id);
+          moTa = ct.description;
+          const bia = ct.cover ? await this.zalo.taiAnhBia(ct.cover) : null;
+          if (bia) anhId = await this.zalo.taiAnhLen(await this.anhChoZalo(bia), 'bai-viet.jpg', 'image/jpeg');
+        } catch (e) {
+          this.log.warn(`Không chuẩn bị được thẻ bài ${x.id}, gửi không ảnh: ${(e as Error).message}`);
+        }
+        the.push({ tieuDe: catChu(x.title, 100), moTa: catChu(moTa, 300), anhId, link: x.link });
+      }
+      return the;
+    };
+    for (const r of b.recipients) {
+      try {
+        const conv = await this.prisma.conversation.findUnique({ where: { id: r.conversationId }, select: { customerId: true, channel: true } });
+        if (!conv) throw new Error('Hội thoại không còn');
+        const chao = viec.mau ? chaoKhach(viec.mau, viec.goi.get(r.conversationId) ?? r.customerName) : '';
+        const chu = tinBaiViet(chao, viec.bai);
+        if (conv.channel === 'ZALO') {
+          const dt = await this.prisma.customerIdentity.findFirst({ where: { customerId: conv.customerId, channel: 'ZALO' }, select: { externalId: true } });
+          if (!dt) throw new Error('Không tìm thấy tài khoản Zalo của khách');
+          if (viec.mode === 'card') {
+            const ds = await chuanBiThe();
+            for (const [i, t] of ds.entries()) {
+              const noiDung = i === 0 && chao ? `${chao}${t.moTa ? `\n${t.moTa}` : ''}`.slice(0, 1000) : t.moTa;
+              await this.zalo.guiTruyenThong(dt.externalId, { tieuDe: t.tieuDe, noiDung, anhId: t.anhId, nut: { ten: 'Xem bài viết', link: t.link } });
+            }
+          } else await this.zalo.guiTin(dt.externalId, chu);
+        } else if (conv.channel === 'FACEBOOK') {
+          if (!this.fb) throw new Error('Máy chủ chưa bật kênh Facebook');
+          const dt = await this.prisma.customerIdentity.findFirst({ where: { customerId: conv.customerId, channel: 'FACEBOOK' }, select: { externalId: true } });
+          if (!dt) throw new Error('Không tìm thấy tài khoản Messenger của khách');
+          await this.fb.guiTin(dt.externalId, chu);
+        }
+        const m = await this.prisma.message.create({
+          data: { conversationId: r.conversationId, senderType: 'STAFF', staffId: b.createdById, staffLabel: `${b.createdByName} · Bài viết Zalo`, text: chu },
+          select: { id: true },
+        });
+        await this.prisma.broadcastRecipient.update({ where: { id: r.id }, data: { status: 'SENT', messageId: m.id, sentAt: new Date() } });
+        this.realtime.emit('message:new', { conversationId: r.conversationId });
+      } catch (e) {
+        await this.prisma.broadcastRecipient.update({ where: { id: r.id }, data: { status: 'FAILED', error: (e as Error).message.slice(0, 500) } });
+      }
+      await this.demLai(id, false);
+      await new Promise((ok) => setTimeout(ok, GIAN_CACH_MS));
+    }
+    await this.demLai(id, true);
+    this.log.log(`Gửi bài viết ${id} xong`);
   }
 
   private async demLai(id: string, xong: boolean) {

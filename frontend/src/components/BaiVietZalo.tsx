@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import useSWR from 'swr';
+import { GuiBaiModal, GuiBaiPanel, SO_BAI_TOI_DA, type BaiChon, type KhachMot } from '@/components/GuiBaiViet';
 import { Modal } from '@/components/ui';
 import { fetcher, loiCua } from '@/lib/api';
 
@@ -21,6 +22,7 @@ type Trang = { total: number; items: BaiViet[] };
 export const MOI_LAN = 20;
 export const ngay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
 export const so = (n: number) => n.toLocaleString('vi-VN');
+const baiChon = (b: BaiViet): BaiChon => ({ id: b.id, title: b.title, link: b.link ?? '', thumb: b.thumb });
 
 type ChiTiet = {
   id: string;
@@ -43,22 +45,25 @@ function useTuTaiThem(can: boolean, taiThem: () => void) {
   return setPhan;
 }
 
-/** Xem nội dung bài ngay trong trang (hộp có nền mờ). Gửi link cho khách làm ở hội thoại: menu ⋯, "Tìm bài viết Zalo". */
+/**
+ * Xem nội dung bài ngay trong trang (hộp có nền mờ). Ưu tiên nội dung: đọc hết bài trước, kéo xuống cuối là phần
+ * "Gửi bài này cho khách" (một bài cho nhiều khách). Bài đang chờ duyệt (chưa có link) chỉ xem.
+ */
 export function XemBaiViet({ bai, onClose }: { bai: BaiViet; onClose: () => void }) {
   const { data, error, isLoading, mutate } = useSWR<ChiTiet>(`/broadcasts/articles/${encodeURIComponent(bai.id)}`, fetcher, { revalidateOnFocus: false });
   const meta = [bai.createdAt ? `Đăng ${ngay(bai.createdAt)}` : '', `${so(bai.views)} lượt xem`, `${so(bai.shares)} lượt chia sẻ`, data?.author ? `Tác giả: ${data.author}` : ''].filter(Boolean).join(' · ');
   const bia = data?.cover ?? bai.thumb;
+  const phanGui = useRef<HTMLElement>(null);
   return (
     <Modal
       title="Xem bài viết"
       onClose={onClose}
-      width={720}
+      width={880}
       footer={
-        <div className="flex w-full flex-wrap items-center gap-3">
-          <p className="min-w-56 flex-1 text-[0.8125rem] leading-snug text-muted">
-            Muốn gửi link bài này cho khách: vào hội thoại với khách, mở menu <span aria-label="ba chấm" className="mx-0.5 inline-grid h-6 min-w-8 place-items-center rounded-md border border-field bg-surface px-1 align-middle text-sm font-semibold leading-none text-ink">⋯</span> ở góc khung chat, rồi chọn <strong className="text-ink">Tìm bài viết Zalo</strong>.
-          </p>
-          {bai.link && <a href={bai.link} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline">Mở trên Zalo</a>}
+        <div className="flex w-full flex-wrap items-center justify-end gap-3">
+          {!bai.link && <p className="min-w-56 flex-1 text-[0.8125rem] text-muted">Bài đang chờ Zalo duyệt, chưa có link nên chưa gửi cho khách được.</p>}
+          {bai.link && <a href={bai.link} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">Mở trên Zalo</a>}
+          {bai.link && <button type="button" onClick={() => phanGui.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn btn-primary">Gửi bài này cho khách</button>}
         </div>
       }
     >
@@ -94,44 +99,92 @@ export function XemBaiViet({ bai, onClose }: { bai: BaiViet; onClose: () => void
           {data.body.length === 0 && !data.description && <p className="text-sm text-muted">Bài này chưa có nội dung hiển thị. Bấm "Mở trên Zalo" để xem.</p>}
         </div>
       )}
+      {bai.link && (
+        <section ref={phanGui} aria-labelledby="gui-bai-nay" className="mt-8 scroll-mt-2 border-t border-line pt-5">
+          <h3 id="gui-bai-nay" className="text-lg font-semibold">Gửi bài này cho khách</h3>
+          <p className="mb-4 text-sm text-muted">Chọn một hoặc nhiều khách (có Chọn tất cả). Bấm gửi xong vẫn có 10 giây để thu hồi.</p>
+          <GuiBaiPanel bai={[baiChon(bai)]} onDaHen={onClose} />
+        </section>
+      )}
     </Modal>
   );
 }
 
-/** Bài viết đã đăng trên Zalo OA (2026-12-07): chỉ xem, không soạn hay đăng bài (đăng bài là công khai cho mọi người theo dõi OA). */
-export default function BaiVietZalo() {
+const IconTim = () => (
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+);
+
+/**
+ * Bài viết trên Zalo OA (2026-12-07, làm lại 2026-12-08 theo bản thử chủ dự án duyệt). Chỉ xem và gửi cho khách, không soạn hay đăng bài.
+ * - `chinh-thuc`: bài đã duyệt (có link). Bình thường là thẻ; bấm "Gửi đồng loạt" thì thành bảng có ô tick để chọn nhiều bài gửi cho nhiều khách.
+ * - `tam-thoi`: bài chưa có link (soạn dở / chờ Zalo duyệt), chỉ xem. Duyệt xong có link thì tự sang tab Bài viết Zalo.
+ *   Chưa kiểm chứng Zalo có trả bài chưa duyệt trong danh sách không; nếu không thì tab này luôn trống.
+ */
+export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc' | 'tam-thoi' }) {
+  const tamThoi = loc === 'tam-thoi';
   const [dangXem, setDangXem] = useState<BaiViet | null>(null);
   const [loai, setLoai] = useState<'normal' | 'video'>('normal');
   const [tim, setTim] = useState('');
+  const [nhieu, setNhieu] = useState(false);
+  const [chon, setChon] = useState<Map<string, BaiViet>>(new Map());
+  const [guiNhieu, setGuiNhieu] = useState(false);
   const { data, error, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite<Trang>(
     (i, truoc: Trang | null) => (truoc && truoc.items.length < MOI_LAN ? null : `/broadcasts/articles?type=${loai}&skip=${i * MOI_LAN}&take=${MOI_LAN}`),
     fetcher,
     { revalidateFirstPage: false, revalidateOnFocus: false },
   );
   const tong = data?.[0]?.total ?? 0;
-  const tatCa = data?.flatMap((t) => t.items) ?? [];
+  const daTai = data?.flatMap((t) => t.items) ?? [];
+  const tatCa = daTai.filter((b) => (tamThoi ? !b.link : !!b.link));
   const t = tim.trim().toLowerCase();
   const ds = t ? tatCa.filter((b) => b.title.toLowerCase().includes(t)) : tatCa;
-  const conNua = !!data && tatCa.length < tong && (data[data.length - 1]?.items.length ?? 0) >= MOI_LAN;
+  const conNua = !!data && daTai.length < tong && (data[data.length - 1]?.items.length ?? 0) >= MOI_LAN;
   const dangTaiThem = isValidating && !!data && size > data.length;
   const ganCuoi = useTuTaiThem(conNua && !dangTaiThem && !error, () => void setSize(size + 1));
+  const kieuBai = loai === 'video' ? 'video' : 'bài viết';
+
+  const doiMot = (b: BaiViet) =>
+    setChon((c) => {
+      const m = new Map(c);
+      if (m.has(b.id)) m.delete(b.id);
+      else if (m.size < SO_BAI_TOI_DA) m.set(b.id, b);
+      return m;
+    });
+  const hetHien = ds.length > 0 && ds.slice(0, SO_BAI_TOI_DA).every((b) => chon.has(b.id));
+  const doiHet = () =>
+    setChon((c) => {
+      if (hetHien) { const m = new Map(c); ds.forEach((b) => m.delete(b.id)); return m; }
+      const m = new Map(c);
+      for (const b of ds) { if (m.size >= SO_BAI_TOI_DA) break; m.set(b.id, b); }
+      return m;
+    });
+  const thoatNhieu = () => { setNhieu(false); setChon(new Map()); };
 
   return (
-    <section aria-label="Bài viết Zalo" className="flex flex-col gap-4 px-6 py-5 max-sm:px-4">
+    <section aria-label={tamThoi ? 'Bài tạm thời' : 'Bài viết Zalo'} className="flex flex-col gap-4 px-6 py-5 max-sm:px-4">
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-field bg-surface px-3 sm:w-80">
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <IconTim />
           <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm theo tiêu đề bài viết" aria-label="Tìm bài viết" className="min-w-0 flex-1 bg-transparent text-sm" />
         </label>
         <div role="group" aria-label="Loại bài viết" className="seg">
           {([['normal', 'Bài viết'], ['video', 'Video']] as const).map(([k, ten]) => (
-            <button key={k} type="button" aria-pressed={loai === k} onClick={() => { setLoai(k); setTim(''); }}>{ten}</button>
+            <button key={k} type="button" aria-pressed={loai === k} onClick={() => { setLoai(k); setTim(''); setChon(new Map()); }}>{ten}</button>
           ))}
         </div>
-        <button type="button" onClick={() => void mutate()} disabled={isValidating} className="btn btn-ghost btn-sm ml-auto">
-          {isValidating && !dangTaiThem ? 'Đang tải...' : 'Làm mới'}
-        </button>
+        <div className="ml-auto flex items-center gap-2">
+          <button type="button" onClick={() => void mutate()} disabled={isValidating} className="btn btn-ghost btn-sm">
+            {isValidating && !dangTaiThem ? 'Đang tải...' : 'Làm mới'}
+          </button>
+          {!tamThoi && (
+            <button type="button" aria-pressed={nhieu} onClick={() => (nhieu ? thoatNhieu() : setNhieu(true))} className={`btn ${nhieu ? 'btn-secondary' : 'btn-primary'}`}>
+              {nhieu ? 'Thoát gửi đồng loạt' : 'Gửi đồng loạt'}
+            </button>
+          )}
+        </div>
       </div>
+      {tamThoi && <p className="text-sm text-muted">Bài soạn dở hoặc đang chờ Zalo duyệt: chưa có link nên chỉ xem được, chưa gửi cho khách. Duyệt xong bài tự sang tab Bài viết Zalo.</p>}
+      {nhieu && <p className="text-sm text-muted">Tick các bài muốn gửi (tối đa {SO_BAI_TOI_DA} bài), rồi bấm "Gửi cho khách" ở thanh dưới.</p>}
 
       {isLoading && (
         <ul aria-label="Đang tải bài viết" role="status" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -151,23 +204,24 @@ export default function BaiVietZalo() {
       )}
       {data && tatCa.length === 0 && (
         <p className="rounded-xl border border-dashed border-field px-4 py-12 text-center text-sm text-muted">
-          Chưa có {loai === 'video' ? 'video' : 'bài viết'} nào trên Zalo OA.<span className="mt-1 block text-xs">Bài đăng trên Zalo OA sẽ hiện ở đây.</span>
+          {tamThoi ? `Chưa có ${kieuBai} nào đang chờ duyệt${conNua ? ' trong các bài đã tải' : ''}.` : `Chưa có ${kieuBai} nào trên Zalo OA.`}
+          <span className="mt-1 block text-xs">{tamThoi ? 'Bài chưa có link sẽ hiện ở đây.' : 'Bài đăng trên Zalo OA sẽ hiện ở đây.'}</span>
         </p>
       )}
       {data && tatCa.length > 0 && ds.length === 0 && <p className="py-8 text-center text-sm text-muted">Không có bài nào khớp trong các bài đã tải. Bấm "Tải thêm" để tìm tiếp.</p>}
 
-      {ds.length > 0 && (
+      {ds.length > 0 && !nhieu && (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {ds.map((b) => (
             <li key={b.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
               <div className="relative aspect-[16/9] w-full border-b border-line bg-fill">
                 {b.thumb && <img src={b.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />}
-                <span className={`absolute left-2 top-2 rounded-md px-2 py-0.5 text-xs font-semibold ${b.hidden ? 'bg-neutral-soft text-neutral-ink' : 'bg-green-soft text-green-ink'}`}>{b.hidden ? 'Đã ẩn' : 'Đang hiển thị'}</span>
+                <span className={`absolute left-2 top-2 rounded-md px-2 py-0.5 text-xs font-semibold ${tamThoi ? 'bg-neutral-soft text-neutral-ink' : b.hidden ? 'bg-neutral-soft text-neutral-ink' : 'bg-green-soft text-green-ink'}`}>{tamThoi ? 'Chờ duyệt' : b.hidden ? 'Đã ẩn' : 'Đang hiển thị'}</span>
               </div>
               <div className="flex flex-1 flex-col gap-2 p-4">
                 <p className="line-clamp-2 break-words font-semibold leading-snug">{b.title || '(Không có tiêu đề)'}</p>
                 <p className="mt-auto pt-1 text-xs text-muted">
-                  {[b.createdAt ? `Đăng ${ngay(b.createdAt)}` : '', `${so(b.views)} lượt xem`, `${so(b.shares)} lượt chia sẻ`].filter(Boolean).join(' · ')}
+                  {[b.createdAt ? `${tamThoi ? 'Tạo' : 'Đăng'} ${ngay(b.createdAt)}` : '', tamThoi ? '' : `${so(b.views)} lượt xem`, tamThoi ? '' : `${so(b.shares)} lượt chia sẻ`].filter(Boolean).join(' · ')}
                 </p>
               </div>
               <div className="flex items-center gap-2 border-t border-line px-4 py-3">
@@ -179,49 +233,115 @@ export default function BaiVietZalo() {
         </ul>
       )}
 
+      {ds.length > 0 && nhieu && (
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-xs text-muted">
+                <th className="w-12 px-4 py-2.5">
+                  <input type="checkbox" checked={hetHien} onChange={doiHet} aria-label={hetHien ? 'Bỏ chọn các bài đang hiện' : `Chọn ${Math.min(ds.length, SO_BAI_TOI_DA)} bài đầu`} className="size-[18px] accent-[var(--color-brand-button)]" />
+                </th>
+                <th className="px-2 py-2.5 font-medium">Bài viết</th>
+                <th className="px-4 py-2.5 font-medium">Ngày đăng</th>
+                <th className="px-4 py-2.5 text-right font-medium">Lượt xem</th>
+                <th className="px-4 py-2.5"><span className="sr-only">Xem</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line-soft">
+              {ds.map((b) => {
+                const da = chon.has(b.id);
+                const day = !da && chon.size >= SO_BAI_TOI_DA;
+                return (
+                  <tr key={b.id} className={da ? 'bg-brand-faint' : 'hover:bg-fill'}>
+                    <td className="px-4 py-2">
+                      <input type="checkbox" checked={da} disabled={day} onChange={() => doiMot(b)} aria-label={`Chọn bài ${b.title}`} title={day ? `Tối đa ${SO_BAI_TOI_DA} bài mỗi lần` : undefined} className="size-[18px] accent-[var(--color-brand-button)]" />
+                    </td>
+                    <td className="px-2 py-2">
+                      <label className="flex cursor-pointer items-center gap-3" onClick={(e) => { e.preventDefault(); if (!day) doiMot(b); }}>
+                        <span className="h-12 w-20 shrink-0 overflow-hidden rounded-md border border-line bg-fill">{b.thumb && <img src={b.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />}</span>
+                        <span className="line-clamp-2 min-w-0 font-medium">{b.title || '(Không có tiêu đề)'}{b.hidden && <span className="ml-2 text-xs font-normal text-muted">(Đã ẩn)</span>}</span>
+                      </label>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2 text-muted">{ngay(b.createdAt)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{so(b.views)}</td>
+                    <td className="px-4 py-2 text-right"><button type="button" onClick={() => setDangXem(b)} className="btn btn-ghost btn-sm">Xem</button></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {data && tatCa.length > 0 && (
         <div className="flex flex-col items-center gap-2 pt-1">
           {conNua && <span ref={ganCuoi} aria-hidden="true" />}
           {conNua && <button type="button" disabled={dangTaiThem} onClick={() => void setSize(size + 1)} className="btn btn-ghost">{dangTaiThem ? 'Đang tải thêm...' : 'Tải thêm bài viết'}</button>}
-          <p className="text-xs text-muted">Đang hiện {so(tatCa.length)} / {so(tong)} {loai === 'video' ? 'video' : 'bài viết'}</p>
+          <p className="text-xs text-muted">Đang hiện {so(tatCa.length)} {kieuBai} (đã tải {so(daTai.length)} / {so(tong)})</p>
         </div>
       )}
+
+      {nhieu && (
+        <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center gap-3 border-t border-line bg-surface px-6 py-3 max-sm:-mx-4 max-sm:px-4">
+          <p className="min-w-0 flex-1 text-sm">{chon.size ? <>Đã chọn <strong>{chon.size} bài</strong> (tối đa {SO_BAI_TOI_DA})</> : <span className="text-muted">Chưa chọn bài nào.</span>}</p>
+          {chon.size > 0 && <button type="button" onClick={() => setChon(new Map())} className="btn btn-ghost">Bỏ chọn</button>}
+          <button type="button" disabled={!chon.size} onClick={() => setGuiNhieu(true)} className="btn btn-primary">Gửi cho khách</button>
+        </div>
+      )}
+
       {dangXem && <XemBaiViet bai={dangXem} onClose={() => setDangXem(null)} />}
+      {guiNhieu && <GuiBaiModal bai={[...chon.values()].map(baiChon)} onClose={() => setGuiNhieu(false)} onDaHen={() => { setGuiNhieu(false); thoatNhieu(); }} />}
     </section>
   );
 }
 
 /**
- * Hộp "Tìm bài viết Zalo" trong hội thoại (menu ⋯): sale gõ tên bài, bấm "Sao chép link" thì link được chép
- * và chèn vào ô soạn tin để sale kiểm tra rồi tự bấm Gửi (không tự gửi để tránh gửi nhầm).
+ * Hộp "Tìm bài viết Zalo" trong hội thoại (menu ⋯, làm lại 2026-12-08): tick nhiều bài rồi "Gửi cho khách này"
+ * (gửi kiểu thẻ hoặc link, có 10 giây thu hồi), hoặc "Chèn link vào ô soạn" để sale tự sửa rồi gửi.
  */
-export function TimBaiVietDialog({ onClose, onChon }: { onClose: () => void; onChon: (link: string) => void }) {
+export function TimBaiVietDialog({ khach, onClose, onChen }: { khach: KhachMot; onClose: () => void; onChen: (chu: string) => void }) {
   const [tim, setTim] = useState('');
-  const [daChep, setDaChep] = useState('');
+  const [chon, setChon] = useState<Map<string, BaiViet>>(new Map());
+  const [gui, setGui] = useState(false);
   const { data, error, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite<Trang>(
     (i, truoc: Trang | null) => (truoc && truoc.items.length < MOI_LAN ? null : `/broadcasts/articles?type=normal&skip=${i * MOI_LAN}&take=${MOI_LAN}`),
     fetcher,
     { revalidateFirstPage: false, revalidateOnFocus: false },
   );
   const tong = data?.[0]?.total ?? 0;
-  const tatCa = (data?.flatMap((t) => t.items) ?? []).filter((b) => !b.hidden);
+  const tatCa = (data?.flatMap((t) => t.items) ?? []).filter((b) => !b.hidden && !!b.link);
   const t = tim.trim().toLowerCase();
   const ds = t ? tatCa.filter((b) => b.title.toLowerCase().includes(t)) : tatCa;
   const conNua = !!data && (data.flatMap((x) => x.items).length < tong) && (data[data.length - 1]?.items.length ?? 0) >= MOI_LAN;
   const dangTaiThem = isValidating && !!data && size > data.length;
   const ganCuoi = useTuTaiThem(conNua && !dangTaiThem && !error, () => void setSize(size + 1));
+  const doiMot = (b: BaiViet) =>
+    setChon((c) => {
+      const m = new Map(c);
+      if (m.has(b.id)) m.delete(b.id);
+      else if (m.size < SO_BAI_TOI_DA) m.set(b.id, b);
+      return m;
+    });
+  const daChon = [...chon.values()];
 
-  const chep = (b: BaiViet) => {
-    if (!b.link) return;
-    void navigator.clipboard?.writeText(b.link).catch(() => undefined);
-    setDaChep(b.id);
-    onChon(b.link);
-  };
+  if (gui) return <GuiBaiModal bai={daChon.map(baiChon)} motKhach={khach} onClose={() => setGui(false)} onDaHen={onClose} />;
 
   return (
-    <Modal title="Tìm bài viết Zalo" subtitle="Gõ tên bài, bấm Sao chép link để chèn link vào ô soạn tin." onClose={onClose} width={620}>
+    <Modal
+      title="Tìm bài viết Zalo"
+      subtitle={<>Tick một hoặc nhiều bài để gửi cho <strong className="text-ink">{khach.ten}</strong>.</>}
+      onClose={onClose}
+      width={640}
+      footer={
+        <div className="flex w-full flex-wrap items-center gap-2">
+          <span className="min-w-0 flex-1 text-sm text-muted">{chon.size ? `Đã chọn ${chon.size} bài` : 'Chưa chọn bài nào'}</span>
+          <button type="button" disabled={!chon.size} onClick={() => onChen(daChon.map((b) => `${b.title}\n${b.link}`).join('\n\n'))} className="btn btn-ghost">Chèn link vào ô soạn</button>
+          <button type="button" disabled={!chon.size} onClick={() => setGui(true)} className="btn btn-primary">Gửi cho khách này</button>
+        </div>
+      }
+    >
       <label className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-field bg-surface px-3">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <IconTim />
         <input autoFocus value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Nhập tên bài viết" aria-label="Tên bài viết" className="min-w-0 flex-1 bg-transparent text-sm" />
       </label>
       {isLoading && <p role="status" className="py-8 text-center text-sm text-muted">Đang tải bài viết...</p>}
@@ -234,20 +354,24 @@ export function TimBaiVietDialog({ onClose, onChon }: { onClose: () => void; onC
       {data && ds.length === 0 && <p className="py-8 text-center text-sm text-muted">{t ? 'Không có bài nào khớp trong các bài đã tải.' : 'Chưa có bài viết nào đang hiển thị trên Zalo OA.'}</p>}
       {ds.length > 0 && (
         <ul className="mt-3 flex flex-col gap-2">
-          {ds.map((b) => (
-            <li key={b.id} className="flex items-center gap-3 rounded-lg border border-line bg-surface p-2.5">
-              <div className="size-14 shrink-0 overflow-hidden rounded-md border border-line bg-fill">
-                {b.thumb && <img src={b.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 break-words text-sm font-semibold leading-snug">{b.title || '(Không có tiêu đề)'}</p>
-                <p className="mt-0.5 text-xs text-muted">{[b.createdAt ? `Đăng ${ngay(b.createdAt)}` : '', `${so(b.views)} lượt xem`].filter(Boolean).join(' · ')}</p>
-              </div>
-              <button type="button" disabled={!b.link} onClick={() => chep(b)} className={`btn btn-sm shrink-0 ${daChep === b.id ? 'btn-secondary' : 'btn-primary'}`} title={b.link ? undefined : 'Bài này chưa có link'}>
-                {daChep === b.id ? 'Đã chèn' : 'Sao chép link'}
-              </button>
-            </li>
-          ))}
+          {ds.map((b) => {
+            const da = chon.has(b.id);
+            const day = !da && chon.size >= SO_BAI_TOI_DA;
+            return (
+              <li key={b.id}>
+                <label className={`flex items-center gap-3 rounded-lg border p-2.5 ${da ? 'border-brand-button bg-brand-faint' : 'border-line bg-surface hover:bg-fill'} ${day ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
+                  <input type="checkbox" checked={da} disabled={day} onChange={() => doiMot(b)} className="size-[18px] shrink-0 accent-[var(--color-brand-button)]" />
+                  <span className="size-14 shrink-0 overflow-hidden rounded-md border border-line bg-fill">
+                    {b.thumb && <img src={b.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 break-words text-sm font-semibold leading-snug">{b.title || '(Không có tiêu đề)'}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{[b.createdAt ? `Đăng ${ngay(b.createdAt)}` : '', `${so(b.views)} lượt xem`].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
         </ul>
       )}
       {conNua && <div className="flex justify-center pt-3"><span ref={ganCuoi} aria-hidden="true" /><button type="button" disabled={dangTaiThem} onClick={() => void setSize(size + 1)} className="btn btn-ghost">{dangTaiThem ? 'Đang tải thêm...' : 'Tải thêm bài viết'}</button></div>}

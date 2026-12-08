@@ -4,6 +4,7 @@ import useSWR from 'swr';
 import { RequireAuth } from '@/components/RequireAuth';
 import { Shell } from '@/components/Shell';
 import { fetcher } from '@/lib/api';
+import { HenGuiProvider } from '@/lib/hen-gui';
 import { RealtimeProvider } from '@/lib/realtime';
 import type { Me } from '@/lib/types';
 import AccountsPage from '@/pages/AccountsPage';
@@ -57,9 +58,11 @@ function WorkspaceLayout() {
   return (
     <RequireAuth>
       <RealtimeProvider>
-        <Shell>
-          <Outlet />
-        </Shell>
+        <HenGuiProvider>
+          <Shell>
+            <Outlet />
+          </Shell>
+        </HenGuiProvider>
       </RealtimeProvider>
     </RequireAuth>
   );

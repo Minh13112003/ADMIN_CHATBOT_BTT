@@ -54,3 +54,39 @@ export const NGAY_QUAN_TAM = 3;
 export function tiLeQuanTam(quanTam: number, daGui: number): number | null {
   return daGui > 0 ? Math.round((quanTam / daGui) * 100) : null;
 }
+
+/**
+ * Gửi bài viết Zalo cho khách (2026-12-08, chủ dự án chốt giao diện): chọn nhiều bài, nhiều khách, lời chào có `{tên khách}`
+ * đổi thành tên gọi của từng người (sale sửa được ở bước xem lại).
+ */
+export const TEN_KHACH = '{tên khách}';
+export const SO_BAI_TOI_DA = 10;
+export const LOI_CHAO_TOI_DA = 300;
+export const TEN_GOI_TOI_DA = 60;
+
+/** Lời chào cho một khách. Tên gọi trống thì dùng "bạn" để câu vẫn tự nhiên. */
+export function chaoKhach(mau: string, tenGoi: string): string {
+  const ten = tenGoi.replace(/\s+/g, ' ').trim() || 'bạn';
+  return mau.split(TEN_KHACH).join(ten).trim();
+}
+
+/** Tin chữ (gửi kèm link, và là nội dung lưu trong hội thoại): lời chào, rồi mỗi bài một đoạn "tiêu đề + link". */
+export function tinBaiViet(chao: string, bai: { title: string; link: string }[]): string {
+  return [chao.trim(), ...bai.map((b) => `${b.title.trim()}\n${b.link}`)].filter(Boolean).join('\n\n');
+}
+
+/** Chỉ gửi link bài viết của Zalo (dạng `https://post.oa.zalo.me/d/...`), không gửi link lạ giao diện đưa lên. */
+export function linkBaiHopLe(link: string): boolean {
+  try {
+    const u = new URL(link);
+    return u.protocol === 'https:' && (u.hostname === 'zalo.me' || u.hostname.endsWith('.zalo.me'));
+  } catch {
+    return false;
+  }
+}
+
+/** Cắt chữ cho vừa ô của tin truyền thông Zalo, thêm "…" khi bị cắt. */
+export function catChu(chu: string, toiDa: number): string {
+  const t = chu.replace(/\s+/g, ' ').trim();
+  return t.length <= toiDa ? t : `${t.slice(0, toiDa - 1).trimEnd()}…`;
+}

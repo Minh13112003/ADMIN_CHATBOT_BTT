@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import useSWR from 'swr';
 import { fetcher, linkTep } from '@/lib/api';
 import { CHANNEL } from '@/lib/labels';
-import { maStickerZalo, rutGonLink, tachLink, tachTinZalo, TIN_DA_THU_HOI } from '@/lib/zalo-tin';
+import { maStickerZalo, tachLink, tachTinZalo, TIN_DA_THU_HOI } from '@/lib/zalo-tin';
 import type { Attachment, Channel, Message, ReactionKey, TourCard } from '@/lib/types';
 
 /** 6 biểu cảm như Zalo / Messenger (chủ dự án yêu cầu 2026-11-26). */
@@ -347,7 +347,7 @@ function VanBan({ text, tuKhoa, nenDam = false }: { text: string | null; tuKhoa?
         d.link ? (
           // Link màu xanh như Zalo; trên bong bóng nhân viên nền đậm thì giữ chữ trắng, gạch chân.
           <a key={i} href={d.s} title={d.s} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`[overflow-wrap:anywhere] hover:underline ${nenDam ? 'underline underline-offset-2' : 'text-[var(--lien-ket)]'}`}>
-            {toSang(rutGonLink(d.s), tu, i)}
+            {toSang(d.s, tu, i)}
           </a>
         ) : (
           <Fragment key={i}>{toSang(d.s, tu, i)}</Fragment>
