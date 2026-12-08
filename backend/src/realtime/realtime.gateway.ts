@@ -103,6 +103,21 @@ export class RealtimeGateway implements OnGatewayConnection, OnModuleDestroy {
     this.server?.to(ROOM).emit(event, payload);
   }
 
+  /** Chat nội bộ: chỉ gửi cho đúng một người (phòng riêng `user:<id>`), không phát cho cả nhóm sale. */
+  emitToUser(userId: string, event: 'noibo:message' | 'noibo:update', payload: unknown) {
+    this.server?.to(`user:${userId}`).emit(event, payload);
+  }
+
+  /** Chat nội bộ: đang soạn. Chỉ báo cho các thành viên khác của hội thoại, kiểm tra người gõ có trong hội thoại. */
+  @SubscribeMessage('noibo:typing')
+  async noiBoTyping(@ConnectedSocket() client: Socket, @MessageBody() body: { chatId?: string }) {
+    const user = client.data.user;
+    if (!user || typeof body?.chatId !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.chatId)) return;
+    const ds = await this.prisma.internalChatMember.findMany({ where: { chatId: body.chatId, chat: { dissolvedAt: null } }, select: { userId: true } });
+    if (!ds.some((d) => d.userId === user.id)) return;
+    for (const d of ds) if (d.userId !== user.id) this.server.to(`user:${d.userId}`).emit('noibo:typing', { chatId: body.chatId, userId: user.id, name: user.fullName });
+  }
+
   async disconnectUser(userId: string) {
     const clients = await this.server.in(`user:${userId}`).fetchSockets();
     for (const client of clients) client.disconnect(true);

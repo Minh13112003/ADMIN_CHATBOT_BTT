@@ -122,6 +122,9 @@ model User {
   activities         ActivityLog[]
   broadcasts         Broadcast[]
   broadcastTemplates BroadcastTemplate[]
+  internalChats      InternalChatMember[]
+  internalMessages   InternalMessage[]
+  internalReactions  InternalReaction[]
 
   @@index([departmentId])
   @@map("users")
@@ -692,4 +695,89 @@ model BroadcastRecipient {
 
   @@index([broadcastId])
   @@map("broadcast_recipients")
+}
+
+// ===== Chat nội bộ giữa nhân viên (2026-12-08) =====
+// Chat 1-1 tạo khi bấm vào đồng nghiệp tìm bằng đúng Gmail; nhóm tạo từ một chat 1-1, tối thiểu 3 người.
+// Tin nội bộ không bao giờ ra phía khách, không nằm trong bảng `messages`.
+
+enum InternalRole {
+  OWNER // Chủ nhóm: mọi quyền, kể cả giải tán và chọn Phó nhóm
+  DEPUTY // Phó nhóm: như Chủ nhóm trừ giải tán, chọn Phó nhóm, chuyển chủ nhóm
+  MEMBER
+}
+
+model InternalChat {
+  id              String    @id @default(uuid())
+  isGroup         Boolean   @default(false)
+  name            String? // Nhóm: tên đặt; trống thì hiện tên các thành viên ("Minh, Mai, Quân")
+  avatarPath      String? // Ảnh nhóm trong nơi lưu file
+  directKey       String?   @unique // Chat 1-1: "<id nhỏ>:<id lớn>", chống tạo 2 chat cho cùng 2 người
+  createdById     String?
+  dissolvedAt     DateTime? // Nhóm đã giải tán: ẩn khỏi danh sách, tin vẫn giữ
+  lastMessageAt   DateTime? // Trống = chưa có tin (chat 1-1 vừa mở chưa nhắn thì người kia chưa thấy)
+  createdAt       DateTime  @default(now())
+
+  members  InternalChatMember[]
+  messages InternalMessage[]
+
+  @@index([lastMessageAt])
+  @@map("internal_chats")
+}
+
+model InternalChatMember {
+  chatId     String
+  userId     String
+  role       InternalRole @default(MEMBER)
+  muted      Boolean      @default(false) // Tắt thông báo; vẫn báo khi bị @ hoặc @Tất cả
+  lastReadAt DateTime? // Đọc tới đâu: tính số tin chưa đọc và "Đã xem"
+  joinedAt   DateTime     @default(now())
+
+  chat InternalChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([chatId, userId])
+  @@index([userId])
+  @@map("internal_chat_members")
+}
+
+model InternalMessage {
+  id             String    @id @default(uuid())
+  chatId         String
+  senderId       String? // Trống = dòng hệ thống ("Minh đã thêm Mai vào nhóm")
+  text           String
+  replyToId      String?
+  mentions       String[]  @default([]) // id người được @, "all" = @Tất cả
+  attachmentPath String?
+  attachmentType String?
+  attachmentName String?
+  attachmentSize Int?
+  editedAt       DateTime?
+  recalledAt     DateTime? // Thu hồi: mọi người thấy "Tin nhắn đã được thu hồi"
+  pinnedAt       DateTime?
+  pinnedById     String?
+  createdAt      DateTime  @default(now())
+
+  chat      InternalChat       @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender    User?              @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  replyTo   InternalMessage?   @relation("InternalReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   InternalMessage[]  @relation("InternalReply")
+  reactions InternalReaction[]
+
+  @@index([chatId, createdAt])
+  @@index([chatId, pinnedAt])
+  @@map("internal_messages")
+}
+
+model InternalReaction {
+  messageId String
+  userId    String
+  emoji     String // like | heart | haha | wow | sad | angry (giống biểu cảm tin khách)
+  createdAt DateTime @default(now())
+
+  message InternalMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@map("internal_reactions")
 }

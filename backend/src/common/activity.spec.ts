@@ -9,6 +9,14 @@ describe('nhật ký thao tác', () => {
       group: 'MESSAGE', action: 'message.send', summary: 'Nhắn cho khách Lan: "Dạ tour Thái Lan còn chỗ ạ"', conversationId: 'c1', targetId: 'm1',
     });
   });
+  it('chat nội bộ: chỉ ghi việc làm, không chép nội dung tin', () => {
+    const gui = goi('POST', '/noi-bo/chats/:id/messages', { params: { id: 'g1' }, body: { text: 'Chuyện riêng của nhóm' }, ketQua: { id: 'm1' } });
+    expect(gui?.summary).toBe('Chat nội bộ: gửi tin');
+    expect(JSON.stringify(gui)).not.toContain('Chuyện riêng');
+    expect(JSON.stringify(goi('PATCH', '/noi-bo/messages/:id', { params: { id: 'm1' }, body: { text: 'Sửa bí mật' } }))).not.toContain('Sửa bí mật');
+    expect(JSON.stringify(goi('POST', '/noi-bo/chats/:id/messages/file', { params: { id: 'g1' }, body: { text: 'Kèm chữ riêng' } }))).not.toContain('Kèm chữ riêng');
+    expect(goi('POST', '/noi-bo/chats/:id/read', { params: { id: 'g1' } })).toBeNull();
+  });
   it('không bao giờ chép mật khẩu vào nhật ký', () => {
     const tao = goi('POST', '/users', { body: { fullName: 'Thảo', email: 'thao@btt.vn', password: 'MatKhau123!', role: 'SALE' }, ketQua: { id: 'u9' } });
     expect(tao?.summary).toBe('Tạo tài khoản Thảo (thao@btt.vn, sale)');

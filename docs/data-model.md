@@ -58,6 +58,15 @@ Migration `20261119090627_sticker_library` thêm bảng `stickers`: tên, đư�
 
 Migration `20261120023150_sticker_packs` (2026-11-20) thêm bảng `sticker_packs` (tệp sticker: tên duy nhất, `active`) và cột `stickers.packId` (cho phép trống, xoá tệp thì sticker về "chưa xếp tệp"). Migration `20261120070202_sticker_zalo_id` thêm `stickers.zaloStickerId` (cho phép trống): mã sticker có sẵn của Zalo, có thì gửi sang Zalo bằng sticker Zalo. Ẩn tệp thì mọi sticker trong tệp không hiện ở bảng chọn và không gửi được, nhưng vẫn giữ nguyên để hiện lại.
 
+## Chat nội bộ (2026-12-08)
+
+Migration `20261208083228_chat_noi_bo` thêm 4 bảng mới, không đổi bảng cũ, không cần sửa SQL chatbot. Tin nội bộ **không** nằm trong `messages`, nên không bao giờ ra phía khách và không lẫn vào thống kê.
+
+- `internal_chats`: một hội thoại nội bộ. `isGroup`; `name` (nhóm, trống thì hiện tên gọi các thành viên "Minh, Mai, Quân"); `avatarPath` (ảnh nhóm); `directKey` duy nhất cho chat 1-1 ("<id nhỏ>:<id lớn>", 2 người chỉ có 1 chat); `dissolvedAt` (nhóm đã giải tán, tin vẫn giữ); `lastMessageAt` (trống = chat 1-1 vừa mở chưa nhắn, người kia chưa thấy).
+- `internal_chat_members`: khoá (`chatId`, `userId`). `role` OWNER / DEPUTY / MEMBER (enum `InternalRole`), `muted`, `lastReadAt` (đếm chưa đọc, "Đã xem"), `joinedAt` (thứ tự tên nhóm mặc định). Rời nhóm hoặc bị xoá thì xoá dòng.
+- `internal_messages`: `senderId` trống = dòng hệ thống ("Minh đã thêm Mai vào nhóm"); `replyToId`; `mentions` (id người được @, `all` = @Tất cả); 4 cột file như `messages`; `editedAt`, `recalledAt` (thu hồi: API trả chữ rỗng, file không còn link nhưng vẫn giữ trong nơi lưu), `pinnedAt`/`pinnedById` (chỉ ghim tin, không ghim hội thoại). Chỉ mục (`chatId`, `createdAt`) và (`chatId`, `pinnedAt`).
+- `internal_reactions`: khoá (`messageId`, `userId`), `emoji` cùng 6 mã như biểu cảm tin khách.
+
 ## Chỉ mục và dung lượng
 
 Đo trên database thử 1 triệu tin, 20.000 khách (ngày 2026-11-06):

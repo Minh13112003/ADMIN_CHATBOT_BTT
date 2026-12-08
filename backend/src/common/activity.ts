@@ -35,7 +35,29 @@ const BO_QUA = new Set([
   'POST /templates/:id/use',
   'POST /auto-replies/test',
   'POST /auth/logout',
+  'POST /noi-bo/chats/:id/read',
+  'POST /noi-bo/direct',
 ]);
+
+/** Chat nội bộ: mô tả không kèm nội dung tin. */
+const NOI_BO: Record<string, [string, string]> = {
+  'POST /noi-bo/groups': ['noibo.group', 'Chat nội bộ: tạo nhóm'],
+  'POST /noi-bo/chats/:id/messages': ['noibo.send', 'Chat nội bộ: gửi tin'],
+  'POST /noi-bo/chats/:id/messages/file': ['noibo.file', 'Chat nội bộ: gửi file'],
+  'PATCH /noi-bo/messages/:id': ['noibo.edit', 'Chat nội bộ: sửa tin'],
+  'POST /noi-bo/messages/:id/recall': ['noibo.recall', 'Chat nội bộ: thu hồi tin'],
+  'POST /noi-bo/messages/:id/react': ['noibo.react', 'Chat nội bộ: thả biểu cảm'],
+  'POST /noi-bo/messages/:id/pin': ['noibo.pin', 'Chat nội bộ: ghim / bỏ ghim tin'],
+  'PATCH /noi-bo/chats/:id/me': ['noibo.mute', 'Chat nội bộ: bật / tắt thông báo'],
+  'PATCH /noi-bo/chats/:id': ['noibo.rename', 'Chat nội bộ: đổi tên nhóm'],
+  'POST /noi-bo/chats/:id/avatar': ['noibo.avatar', 'Chat nội bộ: đổi ảnh nhóm'],
+  'POST /noi-bo/chats/:id/members': ['noibo.add', 'Chat nội bộ: thêm thành viên'],
+  'DELETE /noi-bo/chats/:id/members/:userId': ['noibo.remove', 'Chat nội bộ: xoá thành viên khỏi nhóm'],
+  'PATCH /noi-bo/chats/:id/members/:userId': ['noibo.role', 'Chat nội bộ: đổi Phó nhóm'],
+  'POST /noi-bo/chats/:id/transfer': ['noibo.transfer', 'Chat nội bộ: chuyển chủ nhóm'],
+  'POST /noi-bo/chats/:id/leave': ['noibo.leave', 'Chat nội bộ: rời nhóm'],
+  'DELETE /noi-bo/chats/:id': ['noibo.dissolve', 'Chat nội bộ: giải tán nhóm'],
+};
 
 const chu = (v: unknown, max = 120) => (typeof v === 'string' && v.trim() ? tomTat(v, max) : '');
 const truong = (o: unknown, k: string): unknown => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined);
@@ -196,6 +218,11 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       return { group: 'RESTORE', action: 'trash.restore_message', summary: `Khôi phục tin nhắn${chu(truong(kq, 'name'), 80) ? ` với khách ${chu(truong(kq, 'name'), 80)}` : ''}`, targetId: cid, conversationId: String(truong(kq, 'conversationId') ?? '') || undefined };
     case 'DELETE /trash/messages/:id':
       return { group: 'RESTORE', action: 'trash.purge_message', summary: `Xoá hẳn tin nhắn${chu(truong(kq, 'name'), 80) ? ` với khách ${chu(truong(kq, 'name'), 80)}` : ''} khỏi database`, targetId: cid };
+  }
+  // Chat nội bộ giữa nhân viên: chỉ ghi việc làm, KHÔNG ghi nội dung tin (riêng tư giữa nhân viên).
+  if (p.startsWith('/noi-bo/')) {
+    const mo = NOI_BO[khoa];
+    return mo ? { group: 'MESSAGE', action: mo[0], summary: mo[1], targetId: cid } : { group: 'MESSAGE', action: 'noibo.other', summary: 'Chat nội bộ: thao tác khác', targetId: cid };
   }
   // Route ghi khác chưa có mô tả riêng: vẫn ghi để không bỏ sót.
   return { group: 'SETTINGS', action: 'other', summary: `Thao tác khác: ${khoa}`, conversationId: p.startsWith('/conversations/:id') ? cid : undefined };

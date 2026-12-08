@@ -94,6 +94,9 @@ function noiDungPing(p: Ping) {
       return `${p.by} vừa nhắn hỗ trợ khách ${p.name} của bạn.`;
     case 'HANDOVER':
       return `${p.by} chuyển khách ${p.name} cho bạn.`;
+    case 'NOIBO':
+      if (p.mentioned) return `${p.by} nhắc đến bạn trong ${p.isGroup ? `nhóm ${p.name}` : 'chat nội bộ'}: ${p.note ?? ''}`;
+      return `${p.by} nhắn ${p.isGroup ? `trong nhóm ${p.name}` : 'cho bạn'}: ${p.note ?? ''}`;
     case 'FOLLOWUP':
       return `Đến hẹn với khách ${p.name}${p.note ? `: ${p.note}` : ''}.`;
     default:
@@ -135,6 +138,11 @@ export function Shell({ children }: { children: ReactNode }) {
     setMenu(null);
     clearPing(id);
     navigate(`/inbox?c=${id}`);
+  };
+
+  const moNoiBo = (id: string) => {
+    clearPing(id);
+    navigate(`/inbox?tab=noibo&n=${id}`);
   };
 
   const dangXuat = async () => {
@@ -350,7 +358,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {ping && (
           <div role="status" className="flex flex-wrap items-center gap-3 bg-brand-button px-4 py-2 text-white">
             <span className="min-w-60 flex-1 font-medium">{noiDungPing(ping)}</span>
-            <button type="button" onClick={() => moHoiThoai(ping.id)} className="btn btn-secondary">
+            <button type="button" onClick={() => (ping.kind === 'NOIBO' ? moNoiBo(ping.id) : moHoiThoai(ping.id))} className="btn btn-secondary">
               Mở ngay
             </button>
             <button type="button" onClick={() => clearPing()} aria-label="Đóng thông báo" className="btn btn-ghost btn-sm border-current text-current">

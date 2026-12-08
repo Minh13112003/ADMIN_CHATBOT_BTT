@@ -56,6 +56,8 @@ import { ProfileController } from './auth/profile.controller';
 import { AppFavoritesController, AppMiscController, AppNotificationsController } from './app-mobile/app-extras.controller';
 import { AppExtrasService } from './app-mobile/app-extras.service';
 import { AppNotificationsService } from './app-mobile/app-notifications.service';
+import { NoiBoController } from './noi-bo/noi-bo.controller';
+import { NoiBoService } from './noi-bo/noi-bo.service';
 
 @Module({
   imports: [
@@ -76,6 +78,7 @@ import { AppNotificationsService } from './app-mobile/app-notifications.service'
   ],
   controllers: [
     StickersController,
+    NoiBoController,
     LinkPreviewController,
     HealthController,
     AuthController,
@@ -117,6 +120,7 @@ import { AppNotificationsService } from './app-mobile/app-notifications.service'
   ],
   providers: [
     StickersService,
+    NoiBoService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_INTERCEPTOR, useClass: ActivityInterceptor },

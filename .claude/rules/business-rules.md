@@ -68,6 +68,11 @@
 ## Trang Đơn đặt tour (chốt 2026-12-01)
 - Mỗi cột Chờ xác nhận / Đã chốt / Đã huỷ hiện **5 đơn mới nhất**, nút "Phóng to" xem toàn bộ đơn của cột. "Mở hội thoại" mở **tab mới**.
 
+## Chat nội bộ (chốt 2026-12-08)
+- Tab **Nội bộ** trong trang Hội thoại, mọi vai trò nhắn tin dùng được (Digital không). Không có nút Nhắn mới: tìm người chưa từng nhắn bằng **đúng Gmail** (gõ thiếu không ra), bấm vào là nhắn thẳng, không cần chấp nhận.
+- Nhóm chỉ tạo từ chat 1-1, tối thiểu 3 người; tên không bắt buộc, trống thì là tên gọi (không kèm họ) các thành viên. Chủ nhóm toàn quyền; Phó nhóm như Chủ nhóm trừ giải tán, chọn Phó, chuyển chủ nhóm, xoá Phó. Chỉ ghim **tin**, không ghim hội thoại. Tắt thông báo vẫn báo khi bị @ hoặc @Tất cả.
+- Nội dung chat nội bộ không ghi vào nhật ký thao tác và không bao giờ ra phía khách. Quy tắc ở `common/noi-bo.ts`.
+
 ## Chia việc
 Không có phân công tay. Khi khách đòi gặp nhân viên: khách cũ về người phụ trách cũ nếu đang trực; không thì người đang giữ ít khách nhất (`CONTACT` + `PENDING`), hoà thì người lâu chưa được chia. Sau `CONTACT_ACCEPT_MINUTES` chưa ai trả lời khách (bot vẫn chạy) thì tự chuyển người khác. Khách có đơn chờ xác nhận mà chưa ai phụ trách cũng được chia. Sale tắt "Đang trực" thì không nhận khách mới.
 

@@ -10,7 +10,7 @@ import type { Me } from './types';
  * CONTACT: khách đòi gặp nhân viên. BOOKING: khách tự đặt tour qua chatbot, cần gọi xác nhận.
  * SUPPORT / HANDOVER: đồng nghiệp nhắn hỗ trợ hoặc chuyển khách cho mình. FOLLOWUP: đến giờ hẹn mình đặt.
  */
-export type Ping = { id: string; name: string; kind: 'CONTACT' | 'BOOKING' | 'SUPPORT' | 'HANDOVER' | 'FOLLOWUP'; channel?: string; assignee?: string | null; by?: string; note?: string | null };
+export type Ping = { id: string; name: string; kind: 'CONTACT' | 'BOOKING' | 'SUPPORT' | 'HANDOVER' | 'FOLLOWUP' | 'NOIBO'; channel?: string; assignee?: string | null; by?: string; note?: string | null; isGroup?: boolean; mentioned?: boolean };
 
 type Ctx = {
   ping: Ping | null;
@@ -19,10 +19,20 @@ type Ctx = {
   /** Tên đồng nghiệp đang soạn trong từng hội thoại (vài giây gần nhất). */
   typing: Record<string, string>;
   connected: boolean;
+  /** Chat nội bộ: ai đang soạn trong từng hội thoại nội bộ. */
+  noiBoTyping: Record<string, string>;
+  sendNoiBoTyping: (chatId: string) => void;
+  /** Hội thoại nội bộ đang mở trên màn hình: có tin mới ở đó thì không hiện thông báo. */
+  setNoiBoDangXem: (chatId: string | null) => void;
 };
 
-const RealtimeContext = createContext<Ctx>({ ping: null, clearPing: () => {}, sendTyping: () => {}, typing: {}, connected: false });
+const RealtimeContext = createContext<Ctx>({ ping: null, clearPing: () => {}, sendTyping: () => {}, typing: {}, connected: false, noiBoTyping: {}, sendNoiBoTyping: () => {}, setNoiBoDangXem: () => {} });
 export const useRealtime = () => useContext(RealtimeContext);
+
+/** Tải lại dữ liệu chat nội bộ (danh sách, chi tiết, tin) của một hội thoại hoặc tất cả. */
+const lamMoiNoiBo = (chatId?: string) => {
+  void mutate((k) => typeof k === 'string' && (k.startsWith('/noi-bo/chats?') || k === '/noi-bo/chats' || k === '/noi-bo/contacts' || (chatId ? k.startsWith(`/noi-bo/chats/${chatId}`) : k.startsWith('/noi-bo/'))));
+};
 
 /** Giao diện gửi "đang gõ" mỗi 5 giây, nên giữ dòng "đang soạn" 7 giây rồi tự tắt. */
 const GIU_DANG_SOAN_MS = 7000;
@@ -44,6 +54,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const meId = useRef<string | null>(null);
   meId.current = me?.id ?? null;
   const henTat = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const [noiBoTyping, setNoiBoTyping] = useState<Record<string, string>>({});
+  const henTatNoiBo = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const dangXemNoiBo = useRef<string | null>(null);
 
   useEffect(() => {
     const s = io(`${API_URL}/realtime`, { withCredentials: true, transports: ['websocket', 'polling'] });
@@ -51,6 +64,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     s.on('connect', () => {
       setConnected(true);
       lamMoi();
+      lamMoiNoiBo();
     });
     s.on('disconnect', () => {
       setConnected(false);
@@ -98,9 +112,36 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         });
       }, GIU_DANG_SOAN_MS);
     });
+    // Chat nội bộ: backend chỉ gửi cho thành viên của hội thoại.
+    s.on('noibo:message', (p: { chatId: string; senderId: string; senderName: string; chatName: string; isGroup: boolean; preview: string; mentioned: boolean; notify: boolean }) => {
+      lamMoiNoiBo(p.chatId);
+      setNoiBoTyping((t) => {
+        if (!(p.chatId in t)) return t;
+        const { [p.chatId]: _, ...rest } = t;
+        return rest;
+      });
+      if (p.senderId === meId.current || !p.notify) return;
+      if (dangXemNoiBo.current === p.chatId && !document.hidden) return;
+      setPing({ id: p.chatId, name: p.chatName, by: p.senderName, note: p.preview, kind: 'NOIBO', isGroup: p.isGroup, mentioned: p.mentioned });
+      playChime();
+    });
+    s.on('noibo:update', (p: { chatId: string }) => lamMoiNoiBo(p.chatId));
+    s.on('noibo:typing', (p: { chatId: string; userId: string; name: string }) => {
+      if (p.userId === meId.current) return;
+      setNoiBoTyping((t) => ({ ...t, [p.chatId]: p.name }));
+      clearTimeout(henTatNoiBo.current[p.chatId]);
+      henTatNoiBo.current[p.chatId] = setTimeout(() => {
+        setNoiBoTyping((t) => {
+          const { [p.chatId]: _, ...rest } = t;
+          return rest;
+        });
+      }, GIU_DANG_SOAN_MS);
+    });
     const hen = henTat.current;
+    const henNoiBo = henTatNoiBo.current;
     return () => {
       Object.values(hen).forEach(clearTimeout);
+      Object.values(henNoiBo).forEach(clearTimeout);
       s.disconnect();
     };
   }, []);
@@ -112,8 +153,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       typing,
       clearPing: (id) => setPing((cur) => (!id || cur?.id === id ? null : cur)),
       sendTyping: (conversationId) => socketRef.current?.emit('typing', { conversationId }),
+      noiBoTyping,
+      sendNoiBoTyping: (chatId) => socketRef.current?.emit('noibo:typing', { chatId }),
+      setNoiBoDangXem: (chatId) => {
+        dangXemNoiBo.current = chatId;
+      },
     }),
-    [ping, connected, typing],
+    [ping, connected, typing, noiBoTyping],
   );
 
   return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>;
