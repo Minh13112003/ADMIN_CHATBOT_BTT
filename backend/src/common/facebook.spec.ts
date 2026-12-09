@@ -1,5 +1,51 @@
 import { createHmac } from 'crypto';
-import { appSecretProof, bangNhau, chiaDoan, chuKyFacebookHopLe, docCuocTroChuyen, docTinCu, khoangNgayVN, locTheoKhoang, loiGraph, loiToken, phanTichFacebook } from './facebook';
+import { appSecretProof, bangNhau, chiaDoan, chuKyFacebookHopLe, docCuocTroChuyen, docTinCu, dongKhachFb, khoangNgayVN, laLoiGioiHan, locTheoKhoang, loiGraph, loiToken, mucDungApi, nhipTheoMucDung, phanTichFacebook, themNhatKy } from './facebook';
+
+describe('hạn mức gọi API', () => {
+  it('nhận ra lỗi hết hạn mức (ứng dụng, Trang, Messenger), không nhầm lỗi khác', () => {
+    for (const code of [4, 17, 32, 613, 80001, 80006]) expect(laLoiGioiHan({ error: { code } })).toBe(true);
+    for (const code of [100, 190, 10, 551]) expect(laLoiGioiHan({ error: { code } })).toBe(false);
+    expect(laLoiGioiHan({})).toBe(false);
+    expect(loiGraph({ error: { code: 4, message: 'Application request limit reached' } })).toMatch(/hết hạn mức gọi API/);
+  });
+  it('đọc mức đã dùng cao nhất từ các header của Meta', () => {
+    const h: Record<string, string> = {
+      'x-app-usage': '{"call_count":40,"total_time":12,"total_cputime":3}',
+      'x-business-use-case-usage': '{"123":[{"type":"pages","call_count":91,"total_time":5,"total_cputime":2,"estimated_time_to_regain_access":0}]}',
+    };
+    expect(mucDungApi((t) => h[t] ?? null)).toEqual({ phanTram: 91, choPhut: 0 });
+    expect(mucDungApi((t) => (t === 'x-app-usage' ? '{"call_count":100,"total_time":30}' : t === 'x-page-usage' ? 'hong' : null))).toEqual({ phanTram: 100, choPhut: 0 });
+    expect(mucDungApi((t) => (t === 'x-business-use-case-usage' ? '{"1":[{"call_count":100,"estimated_time_to_regain_access":44}]}' : null))).toEqual({ phanTram: 100, choPhut: 44 });
+    expect(mucDungApi(() => null)).toBeNull();
+  });
+  it('chậm dần theo mức đã dùng, từ 85% thì dừng', () => {
+    expect(nhipTheoMucDung(null, 300)).toBe(300);
+    expect(nhipTheoMucDung(30, 300)).toBe(300);
+    expect(nhipTheoMucDung(60, 300)).toBe(2000);
+    expect(nhipTheoMucDung(80, 300)).toBe(6000);
+    expect(nhipTheoMucDung(85, 300)).toBe('dung');
+    expect(nhipTheoMucDung(100, 300)).toBe('dung');
+  });
+});
+
+describe('nhật ký lấy hội thoại cũ', () => {
+  it('giữ tối đa N dòng mới nhất, không sửa mảng cũ', () => {
+    let ds = themNhatKy([], { muc: 'tt', chu: 'a' }, new Date('2026-12-09T01:00:00Z'), 2);
+    ds = themNhatKy(ds, { muc: 'tt', chu: 'b' }, undefined, 2);
+    const cu = ds;
+    ds = themNhatKy(ds, { muc: 'loi', chu: 'c' }, undefined, 2);
+    expect(ds.map((d) => d.chu)).toEqual(['b', 'c']);
+    expect(cu.map((d) => d.chu)).toEqual(['a', 'b']);
+    expect(cu[0].gio).toBe('2026-12-09T01:00:00.000Z');
+  });
+  it('viết dòng từng khách: tin đã có, ảnh, lý do thiếu ảnh', () => {
+    const goc = { thuTu: 3, tong: 10, ten: 'Lam', moi: false, tinFacebook: 20, tinThem: 0 };
+    expect(dongKhachFb({ ...goc, anh: 'daCo' })).toEqual({ muc: 'tt', chu: '[3/10] Lam · khách đã có · 20 tin đều đã có, không thêm · ảnh đã có' });
+    expect(dongKhachFb({ ...goc, anh: 'Khách ẩn ảnh' })).toMatchObject({ muc: 'canh', chu: expect.stringContaining('không có ảnh: Khách ẩn ảnh') });
+    expect(dongKhachFb({ ...goc, moi: true, tinThem: 5, anh: 'co' })).toEqual({ muc: 'ok', chu: '[3/10] Lam · khách mới · thêm 5 tin (Facebook trả 20) · có ảnh' });
+    expect(dongKhachFb({ ...goc, tinFacebook: 0, anh: 'co' }).chu).toContain('Facebook không trả tin nào');
+  });
+});
 
 describe('khoangNgayVN', () => {
   it('đầu ngày và cuối ngày theo giờ Việt Nam', () => {

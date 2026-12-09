@@ -1,21 +1,25 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Injectable, Logger, Post } from '@nestjs/common';
 import { IsOptional, Matches } from 'class-validator';
 import { Roles } from '../auth/auth.decorators';
-import { khoangNgayVN, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
+import { dongKhachFb, khoangNgayVN, nhipTheoMucDung, themNhatKy, type CuocTroChuyenFb, type DongNhatKyFb, type TinFbCu } from '../common/facebook';
 import { tomTat } from '../common/text';
 import { Role } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import type { TepDaLuu } from '../storage/attachments.service';
 import { TourInterestService } from '../tour-interest/tour-interest.service';
-import { FacebookService } from './facebook.service';
+import { FacebookService, GioiHanFbError } from './facebook.service';
 
 export type TienDoNhapFb = {
   dang: boolean; tong: number; xong: number; khachMoi: number; tinThem: number; tinFacebook: number; loi: number; lyDo: string | null; loiDau: string | null; batDau: string | null; ketThuc: string | null;
   /** Khoảng ngày (YYYY-MM-DD, giờ VN) của đợt đang/vừa chạy; null là không giới hạn đầu đó. */
   tuNgay: string | null; denNgay: string | null; daDung: boolean; toiDa: number;
+  /** Khách đã có từ lần lấy trước, và số khách được bù ảnh đại diện lần này. */
+  khachDaCo: number; anhBu: number;
+  /** Nhật ký từng bước, hiện như cửa sổ lệnh (tối đa `SO_DONG_NHAT_KY` dòng mới nhất). */
+  nhatKy: DongNhatKyFb[];
 };
-const TIEN_DO_RONG: TienDoNhapFb = { dang: false, tong: 0, xong: 0, khachMoi: 0, tinThem: 0, tinFacebook: 0, loi: 0, lyDo: null, loiDau: null, batDau: null, ketThuc: null, tuNgay: null, denNgay: null, daDung: false, toiDa: 0 };
+const TIEN_DO_RONG: TienDoNhapFb = { dang: false, tong: 0, xong: 0, khachMoi: 0, tinThem: 0, tinFacebook: 0, loi: 0, lyDo: null, loiDau: null, batDau: null, ketThuc: null, tuNgay: null, denNgay: null, daDung: false, toiDa: 0, khachDaCo: 0, anhBu: 0, nhatKy: [] };
 export const SO_KHACH_MOI_DOT = 3000;
 
 export class NhapFbDto {
@@ -51,8 +55,11 @@ export class FacebookSyncService {
     if (typeof khoang === 'string') throw new BadRequestException(khoang);
     this.dungLai = false;
     this.tienDo = { ...TIEN_DO_RONG, dang: true, batDau: new Date().toISOString(), tuNgay: dto.tuNgay ?? null, denNgay: dto.denNgay ?? null, toiDa: toiDaKhach };
+    const chuKhoang = dto.tuNgay || dto.denNgay ? `khách nhắn từ ${dto.tuNgay ?? 'đầu'} đến ${dto.denNgay ?? 'nay'}` : 'mọi khách';
+    this.ghiNhatKy('tt', `Bắt đầu: ${chuKhoang}, tối đa ${toiDaKhach} khách. Đang lấy danh sách khách từ Facebook...`);
     void this.chay(khoang, toiDaKhach, nghiMs).catch((e: Error) => {
       this.log.error(`Lấy hội thoại Facebook cũ lỗi: ${e.message}`);
+      this.ghiNhatKy('loi', `Dừng vì lỗi: ${e.message}`);
       this.tienDo = { ...this.tienDo, dang: false, lyDo: e.message, ketThuc: new Date().toISOString() };
     });
     return this.tienDo;
@@ -60,20 +67,48 @@ export class FacebookSyncService {
 
   /** Dừng đợt đang chạy sau khách hiện tại. Tin đã lấy được giữ nguyên. */
   dung(): TienDoNhapFb {
-    if (this.tienDo.dang) this.dungLai = true;
+    if (this.tienDo.dang && !this.dungLai) {
+      this.dungLai = true;
+      this.ghiNhatKy('canh', 'Đã bấm Dừng, xử lý xong khách hiện tại thì dừng');
+    }
     return this.tienDo;
   }
 
   private dungLai = false;
 
+  /** Mức đã dùng hạn mức API (0–100) theo phản hồi Facebook trong 1 giờ gần nhất; cũ hơn thì không tính (Meta tính hạn mức theo giờ). */
+  private mucDungMoi(): number | null {
+    const m = this.fb.mucDung;
+    return m && Date.now() - new Date(m.luc).getTime() < 3600_000 ? m.phanTram : null;
+  }
+
+  private ghiNhatKy(muc: DongNhatKyFb['muc'], chu: string) {
+    this.tienDo = { ...this.tienDo, nhatKy: themNhatKy(this.tienDo.nhatKy, { muc, chu }) };
+  }
+
   private async chay(khoang: { tu: Date | null; den: Date | null }, toiDaKhach: number, nghiMs: number) {
-    const ds = await this.fb.cuocTroChuyen(toiDaKhach, khoang, () => this.dungLai);
+    const ds = await this.fb.cuocTroChuyen(toiDaKhach, khoang, () => this.dungLai, (soTrang, soKhach) => {
+      if (soTrang % 5 === 1) this.ghiNhatKy('tt', `Đã đọc ${soTrang} trang danh sách, có ${soKhach} khách trong khoảng ngày`);
+    });
     this.tienDo = { ...this.tienDo, tong: ds.length };
-    for (const k of ds) {
+    this.ghiNhatKy('tt', `Danh sách xong: ${ds.length} khách${ds.length >= toiDaKhach ? ` (chạm trần ${toiDaKhach}, đợt sau chọn khoảng ngày cũ hơn)` : ''}. Bắt đầu lấy tin từng khách.`);
+    let nhip = nghiMs;
+    for (const [i, k] of ds.entries()) {
       if (this.dungLai) break;
+      const muc = this.mucDungMoi();
+      const n = nhipTheoMucDung(muc, nghiMs);
+      if (n === 'dung') {
+        this.ghiNhatKy('canh', `Facebook báo ứng dụng đã dùng ${muc}% hạn mức gọi API. Dừng tại đây để chừa phần cho nhân viên nhắn khách. Chạy lại sau khoảng 1 giờ, khách đã lấy sẽ được bỏ qua.`);
+        this.tienDo = { ...this.tienDo, lyDo: `Đã dùng ${muc}% hạn mức gọi API của Facebook nên tự dừng để nhân viên vẫn nhắn được khách. Chạy lại sau khoảng 1 giờ.` };
+        break;
+      }
+      if (n !== nhip) {
+        this.ghiNhatKy('canh', `Đã dùng ${muc ?? 0}% hạn mức gọi API: nghỉ ${(n / 1000).toLocaleString('vi-VN')} giây giữa 2 khách`);
+        nhip = n;
+      }
       try {
         const tin = await this.fb.tinCu(k.id);
-        const { conversationId, moi } = await this.taoNeuChua(k, tin);
+        const { conversationId, moi, ten, anh } = await this.taoNeuChua(k, tin);
         const them = await this.ghiTin(conversationId, tin);
         await this.capNhatTomTat(conversationId);
         if (them) {
@@ -83,35 +118,55 @@ export class FacebookSyncService {
             this.log.warn(`Không quét được địa điểm cho tin Facebook cũ: ${(e as Error).message}`);
           }
         }
-        this.tienDo = { ...this.tienDo, xong: this.tienDo.xong + 1, khachMoi: this.tienDo.khachMoi + (moi ? 1 : 0), tinThem: this.tienDo.tinThem + them, tinFacebook: this.tienDo.tinFacebook + tin.length };
+        const t = this.tienDo;
+        this.tienDo = {
+          ...t, xong: t.xong + 1, khachMoi: t.khachMoi + (moi ? 1 : 0), khachDaCo: t.khachDaCo + (moi ? 0 : 1), tinThem: t.tinThem + them, tinFacebook: t.tinFacebook + tin.length,
+          anhBu: t.anhBu + (!moi && anh === 'co' ? 1 : 0),
+        };
+        const d = dongKhachFb({ thuTu: i + 1, tong: ds.length, ten, moi, tinFacebook: tin.length, tinThem: them, anh });
+        this.ghiNhatKy(d.muc, d.chu);
       } catch (e) {
+        if (e instanceof GioiHanFbError) {
+          const sau = e.choPhut ? `khoảng ${e.choPhut} phút` : 'tối đa khoảng 1 giờ';
+          this.ghiNhatKy('loi', `[${i + 1}/${ds.length}] Facebook đã khoá tạm vì hết hạn mức gọi API. Dừng cả đợt, ${sau} nữa mới chạy lại được. Tin khách vẫn về bình thường.`);
+          this.tienDo = { ...this.tienDo, lyDo: `Facebook khoá tạm vì hết hạn mức gọi API (${sau}). Tin khách vẫn về; trả lời gấp thì dùng Meta Business Suite.` };
+          break;
+        }
         this.log.warn(`Lấy hội thoại Facebook ${k.id} lỗi: ${(e as Error).message}`);
         this.tienDo = { ...this.tienDo, xong: this.tienDo.xong + 1, loi: this.tienDo.loi + 1, loiDau: this.tienDo.loiDau ?? (e as Error).message };
+        this.ghiNhatKy('loi', `[${i + 1}/${ds.length}] ${k.ten ?? TEN_CHUA_RO} · lỗi: ${(e as Error).message}`);
       }
-      await nghi(nghiMs);
+      await nghi(nhip);
     }
-    this.tienDo = { ...this.tienDo, dang: false, daDung: this.dungLai, ketThuc: new Date().toISOString() };
+    const t = this.tienDo;
+    const dungSom = this.dungLai || !!t.lyDo;
+    this.tienDo = { ...t, dang: false, daDung: dungSom, ketThuc: new Date().toISOString() };
+    this.ghiNhatKy(dungSom ? 'canh' : 'ok', `${dungSom ? 'Đã dừng' : 'Xong'}: ${t.xong}/${t.tong} khách (${t.khachMoi} khách mới, ${t.khachDaCo} khách đã có), thêm ${t.tinThem}/${t.tinFacebook} tin, bù ảnh ${t.anhBu} khách, ${t.loi} lỗi`);
     this.dungLai = false;
     this.realtime.emit('conversation:update', {});
-    this.log.log(`Lấy hội thoại Facebook cũ xong: ${this.tienDo.xong}/${this.tienDo.tong} khách, ${this.tienDo.khachMoi} khách mới, thêm ${this.tienDo.tinThem}/${this.tienDo.tinFacebook} tin, ${this.tienDo.loi} lỗi`);
+    this.log.log(`Lấy hội thoại Facebook cũ xong: ${t.xong}/${t.tong} khách, ${t.khachMoi} khách mới, thêm ${t.tinThem}/${t.tinFacebook} tin, ${t.loi} lỗi`);
   }
 
-  /** Khách chưa có thì tạo khách và hội thoại Facebook (Đã xem, chưa ai phụ trách, chế độ bot). */
-  private async taoNeuChua(k: CuocTroChuyenFb, tin: TinFbCu[]): Promise<{ conversationId: string; moi: boolean }> {
-    const cu = await this.prisma.customerIdentity.findUnique({ where: { channel_externalId: { channel: 'FACEBOOK', externalId: k.psid } }, select: { customerId: true, customer: { select: { avatarUrl: true } } } });
+  /**
+   * Khách chưa có thì tạo khách và hội thoại Facebook (Đã xem, chưa ai phụ trách, chế độ bot).
+   * `anh`: 'co' vừa lấy được ảnh, 'daCo' khách đã có ảnh từ trước, chuỗi khác là lý do Facebook không trả ảnh.
+   */
+  private async taoNeuChua(k: CuocTroChuyenFb, tin: TinFbCu[]): Promise<{ conversationId: string; moi: boolean; ten: string; anh: string }> {
+    const cu = await this.prisma.customerIdentity.findUnique({ where: { channel_externalId: { channel: 'FACEBOOK', externalId: k.psid } }, select: { customerId: true, customer: { select: { avatarUrl: true, name: true } } } });
     if (cu) {
       const c = await this.prisma.conversation.findUnique({ where: { customerId_channel: { customerId: cu.customerId, channel: 'FACEBOOK' } }, select: { id: true } });
       if (c) {
-        // Khách đã có mà chưa có ảnh (lần nhập trước Facebook không trả ảnh): thử lại, lấy lại đợt sau sẽ bù ảnh.
-        if (!cu.customer.avatarUrl) {
-          const { anh } = await this.fb.hoSoKhach(k.psid);
-          if (anh) await this.prisma.customer.update({ where: { id: cu.customerId }, data: { avatarUrl: anh } });
-        }
-        return { conversationId: c.id, moi: false };
+        if (cu.customer.avatarUrl) return { conversationId: c.id, moi: false, ten: cu.customer.name, anh: 'daCo' };
+        // Khách đã có mà chưa có ảnh (lần nhập trước Facebook không trả ảnh): thử lại một lần mỗi lần máy chủ chạy, đã thử thì bỏ (tốn lượt gọi API).
+        if (this.fb.daThuAnhChua(k.psid)) return { conversationId: c.id, moi: false, ten: cu.customer.name, anh: 'đã thử trước đó, Facebook không trả' };
+        const { anh, lyDoAnh } = await this.fb.hoSoKhach(k.psid, true);
+        if (anh) await this.prisma.customer.update({ where: { id: cu.customerId }, data: { avatarUrl: anh } });
+        return { conversationId: c.id, moi: false, ten: cu.customer.name, anh: anh ? 'co' : lyDoAnh ?? 'không rõ' };
       }
     }
-    const hoSo = !cu ? await this.fb.hoSoKhach(k.psid) : { ten: null, anh: null };
-    const ten = k.ten ?? hoSo.ten ?? TEN_CHUA_RO;
+    const hoSo = !cu ? await this.fb.hoSoKhach(k.psid, true) : { ten: null, anh: null, lyDoAnh: null };
+    const anhKq = cu ? (cu.customer.avatarUrl ? 'daCo' : 'không thử lại (khách có từ kênh khác)') : hoSo.anh ? 'co' : hoSo.lyDoAnh ?? 'không rõ';
+    const ten = k.ten ?? hoSo.ten ?? cu?.customer.name ?? TEN_CHUA_RO;
     const cuoi = tin.at(-1);
     const conversationId = await this.prisma.$transaction(async (tx) => {
       const customerId = cu?.customerId ?? (await tx.customer.create({ data: { name: ten, avatarUrl: hoSo.anh } })).id;
@@ -122,7 +177,7 @@ export class FacebookSyncService {
       });
       return c.id;
     });
-    return { conversationId, moi: !cu };
+    return { conversationId, moi: !cu, ten: cu?.customer.name ?? ten, anh: anhKq };
   }
 
   /** Ảnh, sticker, PDF tải về lưu trong hệ thống; loại khác (hoặc tải lỗi) ghi dòng chữ kèm link gốc. Chữ đi với tệp đầu tiên. */

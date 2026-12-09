@@ -1,10 +1,17 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GIOI_HAN_TEP_TOI_DA } from '../common/attachments';
-import { GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, locTheoKhoang, loiGraph, loiToken, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
+import { GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, laLoiGioiHan, locTheoKhoang, loiGraph, loiToken, mucDungApi, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
 import { giaiMa, maHoa } from '../common/secret-box';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttachmentsService, type TepDaLuu } from '../storage/attachments.service';
+
+/** Meta báo hết hạn mức gọi API: ai đang chạy hàng loạt (lấy hội thoại cũ) phải dừng ngay. */
+export class GioiHanFbError extends BadRequestException {
+  constructor(thongBao: string, readonly choPhut: number) {
+    super(thongBao);
+  }
+}
 
 /** Tên dòng trong `channel_secrets` ghi lần kiểm tra kết nối thành công gần nhất (không phải trường admin nhập). */
 export const KET_NOI_LUC = 'ketNoiLuc';
@@ -27,7 +34,16 @@ export class FacebookService {
    */
   private anh = { coAnh: 0, khongAnh: 0, lyDo: null as string | null, luc: null as string | null };
 
+  /** Mức đã dùng hạn mức gọi API theo header của phản hồi gần nhất (Meta khoá ứng dụng khi tới 100%). */
+  mucDung: { phanTram: number; choPhut: number; luc: string } | null = null;
+  /** Khách đã thử lấy ảnh mà Facebook không trả, từ lúc máy chủ chạy: lấy hội thoại cũ đợt sau không thử lại (tốn lượt gọi API). */
+  private daThuAnh = new Set<string>();
+
   constructor(private prisma: PrismaService, private config: ConfigService, private tep: AttachmentsService) {}
+
+  daThuAnhChua(psid: string) {
+    return this.daThuAnh.has(psid);
+  }
 
   goc() {
     return (this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:3002').split(',')[0].trim().replace(/\/$/, '');
@@ -62,9 +78,16 @@ export class FacebookService {
       ...(tuy.json !== undefined ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(tuy.json) } : tuy.form ? { body: tuy.form } : {}),
       signal: AbortSignal.timeout(60_000),
     });
+    const muc = mucDungApi((ten) => r.headers?.get?.(ten) ?? null);
+    if (muc) this.mucDung = { ...muc, luc: new Date().toISOString() };
     const j = (await r.json().catch(() => ({}))) as Record<string, any>;
     if (!r.ok || j.error) {
       const loi = loiGraph(j);
+      if (laLoiGioiHan(j)) {
+        this.mucDung = { phanTram: 100, choPhut: Math.max(muc?.choPhut ?? 0, this.mucDung?.choPhut ?? 0), luc: new Date().toISOString() };
+        this.log.error(`Facebook ${duong.split('?')[0]}: hết hạn mức gọi API`);
+        throw new GioiHanFbError(loi, this.mucDung.choPhut);
+      }
       if (duong.includes('/messages')) {
         const ngay = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
         this.guiLoi = { ngay, so: (this.guiLoi.ngay === ngay ? this.guiLoi.so : 0) + 1, lyDo: loi };
@@ -154,7 +177,7 @@ export class FacebookService {
       ketNoi = null;
     }
     const ngay = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-    return { ketNoi, guiLoiHomNay: this.guiLoi.ngay === ngay ? this.guiLoi.so : 0, loiGuiGanNhat: this.guiLoi.ngay === ngay ? this.guiLoi.lyDo : null, loiHoSoGanNhat: this.hoSoLoi, anhDaiDien: this.anh };
+    return { ketNoi, guiLoiHomNay: this.guiLoi.ngay === ngay ? this.guiLoi.so : 0, loiGuiGanNhat: this.guiLoi.ngay === ngay ? this.guiLoi.lyDo : null, loiHoSoGanNhat: this.hoSoLoi, anhDaiDien: this.anh, mucDungApi: this.mucDung };
   }
 
   /** Gửi tin chữ trả lời khách (trong khung 24 giờ). Tin dài hơn 2.000 ký tự được cắt thành nhiều tin. */
@@ -179,14 +202,24 @@ export class FacebookService {
    * Tên và ảnh đại diện của khách. Cách 1: User Profile API (`/{psid}`), thử từ nhiều trường xuống ít trường vì Meta từ chối cả yêu cầu nếu một trường
    * không được phép. Cách 2 khi chưa có tên: danh sách cuộc trò chuyện của Trang (`/me/conversations?user_id=`), có tên người tham gia và chỉ cần
    * quyền đọc Trang, không cần quyền riêng để đọc hồ sơ người dùng. Cách 3 khi chưa có ảnh: `/{psid}/picture`. Lỗi thì trả rỗng, không chặn việc nhận tin.
+   * `nhe` (lấy hội thoại cũ hàng loạt, tên đã có từ danh sách cuộc trò chuyện): chỉ 1 lần hỏi hồ sơ + 1 lần `/picture`, và hết hạn mức gọi API thì ném
+   * `GioiHanFbError` để dừng cả đợt (2026-12-09: bản cũ gọi tới 6 lần mỗi khách, làm ứng dụng bị Meta khoá). Hết hạn mức thì luôn ngừng hỏi tiếp.
    */
-  async hoSoKhach(psid: string): Promise<{ ten: string | null; anh: string | null }> {
+  async hoSoKhach(psid: string, nhe = false): Promise<{ ten: string | null; anh: string | null; lyDoAnh: string | null }> {
+    let hetHanMuc = false;
+    const batLoi = (e: unknown) => {
+      if (e instanceof GioiHanFbError) {
+        if (nhe) throw e;
+        hetHanMuc = true;
+      }
+    };
     let ten: string | null = null;
     let anh: string | null = null;
     const loi: string[] = [];
     // Lý do không có ảnh, lấy từ lần hỏi có trường profile_pic (lỗi của các lần sau, như /picture, ít giá trị chẩn đoán hơn).
     let lyDoAnh: string | null = null;
-    for (const fields of ['name,first_name,last_name,profile_pic', 'first_name,last_name,profile_pic', 'profile_pic', 'name']) {
+    for (const fields of nhe ? ['first_name,last_name,profile_pic'] : ['name,first_name,last_name,profile_pic', 'first_name,last_name,profile_pic', 'profile_pic', 'name']) {
+      if (hetHanMuc) break;
       try {
         const j = await this.goi(`/${encodeURIComponent(psid)}`, { query: { fields } });
         const t = (typeof j.name === 'string' && j.name.trim()) || [j.last_name, j.first_name].filter((x) => typeof x === 'string' && x.trim()).join(' ').trim();
@@ -195,21 +228,23 @@ export class FacebookService {
         if (!anh && fields.includes('profile_pic')) lyDoAnh ??= j.profile_pic === undefined ? 'Facebook trả hồ sơ nhưng không có trường profile_pic' : 'Facebook trả link ảnh không dùng được';
         if (ten || anh) break;
       } catch (e) {
+        batLoi(e);
         loi.push((e as Error).message);
         if (fields.includes('profile_pic')) lyDoAnh ??= (e as Error).message;
       }
     }
-    if (!ten) {
+    if (!ten && !nhe && !hetHanMuc) {
       try {
         const j = await this.goi('/me/conversations', { query: { user_id: psid, fields: 'participants' } });
         const nguoi = (j.data?.[0]?.participants?.data ?? []) as { id?: string; name?: string }[];
         const t = nguoi.find((n) => String(n.id) === psid)?.name;
         if (typeof t === 'string' && t.trim()) ten = t.trim().slice(0, 120);
       } catch (e) {
+        batLoi(e);
         loi.push((e as Error).message);
       }
     }
-    if (!anh) {
+    if (!anh && !hetHanMuc) {
       // Ảnh qua đường riêng /picture: có khi mở được dù hồ sơ bị từ chối. Ảnh mặc định (hình bóng người) bỏ qua để hộp thư hiện chữ cái đầu của tên.
       try {
         const j = await this.goi(`/${encodeURIComponent(psid)}/picture`, { query: { redirect: 'false', type: 'large' } });
@@ -217,24 +252,29 @@ export class FacebookService {
         if (typeof u === 'string' && /^https:\/\//.test(u) && u.length <= 1000 && !j.data?.is_silhouette) anh = u;
         else if (j.data?.is_silhouette) lyDoAnh ??= 'Khách để ảnh mặc định hoặc ẩn ảnh đại diện';
       } catch (e) {
+        batLoi(e);
         loi.push((e as Error).message);
       }
     }
     if (anh) this.anh.coAnh++;
-    else this.anh = { ...this.anh, khongAnh: this.anh.khongAnh + 1, lyDo: lyDoAnh ?? 'Facebook không trả ảnh cho người này', luc: new Date().toISOString() };
+    else if (!hetHanMuc) {
+      this.daThuAnh.add(psid);
+      lyDoAnh ??= 'Facebook không trả ảnh cho người này';
+      this.anh = { ...this.anh, khongAnh: this.anh.khongAnh + 1, lyDo: lyDoAnh, luc: new Date().toISOString() };
+    }
     if (ten || anh) this.hoSoLoi = null;
     else {
       this.hoSoLoi = { luc: new Date().toISOString(), lyDo: loi.at(-1) || 'Facebook không trả tên hay ảnh cho người này' };
       this.log.warn(`Không lấy được hồ sơ khách Facebook: ${this.hoSoLoi.lyDo}`);
     }
-    return { ten, anh };
+    return { ten, anh, lyDoAnh: anh ? null : lyDoAnh };
   }
 
   /**
    * Mọi cuộc trò chuyện Messenger của Trang, mới nhất trước (`GET /{page-id}/conversations`, lật trang bằng con trỏ `after`).
    * Meta không có lọc theo ngày cho API này. Cần quyền `pages_messaging` và ứng dụng đã được duyệt để thấy khách không có vai trò trong ứng dụng.
    */
-  async cuocTroChuyen(toiDa = 3000, khoang: { tu: Date | null; den: Date | null } = { tu: null, den: null }, dungChua: () => boolean = () => false): Promise<CuocTroChuyenFb[]> {
+  async cuocTroChuyen(toiDa = 3000, khoang: { tu: Date | null; den: Date | null } = { tu: null, den: null }, dungChua: () => boolean = () => false, baoTrang?: (soTrang: number, soKhach: number) => void): Promise<CuocTroChuyenFb[]> {
     const c = await this.doc();
     if (!c.pageId) throw new BadRequestException('Facebook chưa được kết nối (thiếu ID Trang)');
     const tat: CuocTroChuyenFb[] = [];
@@ -244,6 +284,7 @@ export class FacebookService {
       const j = await this.goi(`/${encodeURIComponent(c.pageId)}/conversations`, { query: { platform: 'messenger', fields: 'participants,updated_time', limit: '50', ...(after ? { after } : {}) }, c });
       const { giu, het } = locTheoKhoang(docCuocTroChuyen(j.data, c.pageId), khoang.tu, khoang.den);
       tat.push(...giu);
+      baoTrang?.(soTrang + 1, tat.length);
       const tiep = typeof j.paging?.cursors?.after === 'string' ? j.paging.cursors.after : undefined;
       if (het || !j.paging?.next || !tiep || !Array.isArray(j.data) || !j.data.length) break;
       after = tiep;

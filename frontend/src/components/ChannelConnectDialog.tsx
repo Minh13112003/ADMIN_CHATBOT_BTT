@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { api, del, fetcher, loiCua } from '@/lib/api';
 import { ErrorText, inputClass, Modal, primaryClass, secondaryClass } from './ui';
@@ -109,7 +109,58 @@ function NhapKhachCu() {
 type TienDoFb = {
   dang: boolean; tong: number; xong: number; khachMoi: number; tinThem: number; tinFacebook: number; loi: number; lyDo: string | null; loiDau: string | null; ketThuc: string | null;
   tuNgay?: string | null; denNgay?: string | null; daDung?: boolean; toiDa?: number;
+  khachDaCo?: number; anhBu?: number; nhatKy?: DongNhatKy[];
 };
+type DongNhatKy = { gio: string; muc: 'tt' | 'ok' | 'canh' | 'loi'; chu: string };
+
+const MAU_DONG: Record<DongNhatKy['muc'], string> = { tt: 'text-body', ok: 'text-green-ink', canh: 'text-amber-ink', loi: 'text-alert-ink' };
+const gioVN = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(11, 19);
+
+/** Cửa sổ nhật ký như cửa sổ lệnh: dòng mới ở dưới, tự cuộn xuống trừ khi người dùng đang cuộn lên đọc. */
+function CuaSoNhatKy({ dong }: { dong: DongNhatKy[] }) {
+  const khung = useRef<HTMLDivElement>(null);
+  const oCuoi = useRef(true);
+  const [daChep, setDaChep] = useState(false);
+  useEffect(() => {
+    const k = khung.current;
+    if (k && oCuoi.current) k.scrollTop = k.scrollHeight;
+  }, [dong]);
+  const chep = async () => {
+    try {
+      await navigator.clipboard.writeText(dong.map((d) => `${gioVN(d.gio)} ${d.chu}`).join('\n'));
+      setDaChep(true);
+      setTimeout(() => setDaChep(false), 2000);
+    } catch {
+      /* trình duyệt chặn ghi clipboard: bỏ qua */
+    }
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-body">Nhật ký ({dong.length} dòng gần nhất)</span>
+        <button type="button" onClick={() => void chep()} className="min-h-11 rounded-lg px-3 text-xs font-semibold text-brand-text hover:bg-fill">{daChep ? 'Đã sao chép' : 'Sao chép nhật ký'}</button>
+      </div>
+      <div
+        ref={khung}
+        role="log"
+        aria-live="polite"
+        aria-label="Nhật ký lấy hội thoại cũ"
+        tabIndex={0}
+        onScroll={(e) => {
+          const k = e.currentTarget;
+          oCuoi.current = k.scrollHeight - k.scrollTop - k.clientHeight < 24;
+        }}
+        className="max-h-64 overflow-y-auto rounded-lg border border-line bg-surface px-3 py-2 font-mono text-[11px] leading-5"
+      >
+        {dong.map((d, i) => (
+          <div key={i} className={`break-words ${MAU_DONG[d.muc]}`}>
+            <span className="text-muted">{gioVN(d.gio)}</span> {d.chu}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** Ngày `YYYY-MM-DD` theo giờ Việt Nam, lùi `lui` ngày từ hôm nay. */
 const ngayVN = (lui = 0) => new Date(Date.now() + 7 * 3600_000 - lui * 86_400_000).toISOString().slice(0, 10);
@@ -188,17 +239,18 @@ function NhapHoiThoaiFacebook() {
       )}
       {data?.dang && (
         <p role="status" className="text-sm font-medium">
-          {data.tong ? `Đang lấy: ${data.xong}/${data.tong} khách` : 'Đang lấy danh sách khách từ Facebook'} ({khoangChu(data.tuNgay, data.denNgay)}), đã thêm {data.khachMoi} khách mới và {data.tinThem} tin{data.loi ? `, ${data.loi} lỗi` : ''}...
+          {data.tong ? `Đang lấy: ${data.xong}/${data.tong} khách` : 'Đang lấy danh sách khách từ Facebook'} ({khoangChu(data.tuNgay, data.denNgay)}): {data.khachMoi} khách mới, {data.khachDaCo ?? 0} khách đã có, thêm {data.tinThem} tin{data.anhBu ? `, bù ảnh ${data.anhBu} khách` : ''}{data.loi ? `, ${data.loi} lỗi` : ''}...
         </p>
       )}
       {xongRoi && !data.lyDo && (
         <p role="status" className="rounded-lg border border-green-soft bg-green-soft/40 px-3 py-2 text-sm text-green-ink">
-          {data.daDung ? 'Đã dừng' : 'Xong'} ({khoangChu(data.tuNgay, data.denNgay)}): {data.xong} khách ({data.khachMoi} khách mới), thêm {data.tinThem} tin mới; {Math.max(0, data.tinFacebook - data.tinThem)} tin đã có sẵn nên bỏ qua{data.loi ? `, ${data.loi} khách lỗi` : ''}. Tải lại Hộp thư để xem.
+          {data.daDung ? 'Đã dừng' : 'Xong'} ({khoangChu(data.tuNgay, data.denNgay)}): {data.xong} khách ({data.khachMoi} khách mới, {data.khachDaCo ?? 0} khách đã có{data.anhBu ? `, bù ảnh ${data.anhBu} khách` : ''}), thêm {data.tinThem} tin mới; {Math.max(0, data.tinFacebook - data.tinThem)} tin đã có sẵn nên bỏ qua{data.loi ? `, ${data.loi} khách lỗi` : ''}. Tải lại Hộp thư để xem.
           {chamTran && <span className="mt-1 block text-xs text-body">Khoảng này có từ {data.toiDa?.toLocaleString('vi-VN')} khách trở lên, mới lấy {data.toiDa?.toLocaleString('vi-VN')} khách nhắn gần nhất. Chọn khoảng ngày cũ hơn để lấy tiếp.</span>}
           {data.loiDau && <span className="mt-1 block text-xs text-body">Lỗi đầu tiên: {data.loiDau}</span>}
         </p>
       )}
       {xongRoi && data.lyDo && <ErrorText>{data.lyDo}</ErrorText>}
+      {!!data?.nhatKy?.length && <CuaSoNhatKy dong={data.nhatKy} />}
       <ErrorText>{loi}</ErrorText>
       <div className="flex flex-wrap gap-2">
         {data?.dang ? (

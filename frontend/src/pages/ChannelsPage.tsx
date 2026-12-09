@@ -33,7 +33,7 @@ const DETAILS = {
     description: "Chưa kết nối. Cần quyền quản trị Trang.",
   },
 };
-type TrangThaiFacebook = { ketNoi: { luc: string; trang: string } | null; guiLoiHomNay: number; loiGuiGanNhat: string | null; loiHoSoGanNhat: { luc: string; lyDo: string } | null; anhDaiDien?: { coAnh: number; khongAnh: number; lyDo: string | null; luc: string | null } };
+type TrangThaiFacebook = { ketNoi: { luc: string; trang: string } | null; guiLoiHomNay: number; loiGuiGanNhat: string | null; loiHoSoGanNhat: { luc: string; lyDo: string } | null; anhDaiDien?: { coAnh: number; khongAnh: number; lyDo: string | null; luc: string | null }; mucDungApi?: { phanTram: number; choPhut: number; luc: string } | null };
 
 function ChiTietFacebook({ f }: { f: TrangThaiFacebook }) {
   const dong = "flex items-center justify-between gap-3 rounded-lg border border-line px-3.5 py-2.5 text-[0.8125rem]";
@@ -62,6 +62,17 @@ function ChiTietFacebook({ f }: { f: TrangThaiFacebook }) {
             <strong className={f.anhDaiDien.coAnh === 0 ? "text-alert-ink" : ""}>{f.anhDaiDien.coAnh}/{f.anhDaiDien.coAnh + f.anhDaiDien.khongAnh} khách</strong>
           </span>
           {f.anhDaiDien.lyDo && <span className="text-xs text-muted [overflow-wrap:anywhere]">Lý do thiếu ảnh gần nhất: {f.anhDaiDien.lyDo}</span>}
+        </div>
+      )}
+      {f.mucDungApi && Date.now() - new Date(f.mucDungApi.luc).getTime() < 3_600_000 && (
+        <div className={`${dong} flex-col items-stretch`}>
+          <span className="flex justify-between gap-3">
+            <span>Hạn mức gọi API Facebook đã dùng (lúc {new Date(f.mucDungApi.luc).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})</span>
+            <strong className={f.mucDungApi.phanTram >= 85 ? "text-alert-ink" : f.mucDungApi.phanTram >= 50 ? "text-amber-ink" : ""}>{f.mucDungApi.phanTram}%</strong>
+          </span>
+          {f.mucDungApi.phanTram >= 100 && (
+            <span className="text-xs text-muted">Meta đang khoá tạm{f.mucDungApi.choPhut ? `, còn khoảng ${f.mucDungApi.choPhut} phút` : ""}. Tin khách vẫn về, nhưng trả lời từ đây sẽ lỗi; trả lời gấp thì dùng Meta Business Suite.</span>
+          )}
         </div>
       )}
     </div>

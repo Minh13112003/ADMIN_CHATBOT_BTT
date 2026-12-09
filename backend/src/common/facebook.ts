@@ -147,6 +147,31 @@ export function locTheoKhoang(ds: CuocTroChuyenFb[], tu: Date | null, den: Date 
   return { giu, het: false };
 }
 
+/** Một dòng nhật ký khi lấy hội thoại cũ, hiện trong hộp "Lấy hội thoại cũ" như cửa sổ lệnh. */
+export type DongNhatKyFb = { gio: string; muc: 'tt' | 'ok' | 'canh' | 'loi'; chu: string };
+/** Số dòng nhật ký giữ lại (dòng cũ nhất bị bỏ), đủ xem mà giao diện hỏi tiến độ mỗi vài giây không nặng. */
+export const SO_DONG_NHAT_KY = 300;
+
+/** Thêm dòng vào nhật ký, giữ tối đa `toiDa` dòng mới nhất. Trả mảng mới (không sửa mảng cũ). */
+export function themNhatKy(ds: DongNhatKyFb[], dong: Omit<DongNhatKyFb, 'gio'>, luc = new Date(), toiDa = SO_DONG_NHAT_KY): DongNhatKyFb[] {
+  const ra = [...ds, { gio: luc.toISOString(), ...dong }];
+  return ra.length > toiDa ? ra.slice(ra.length - toiDa) : ra;
+}
+
+/** Kết quả xử lý một khách, để viết thành một dòng nhật ký. `anh`: 'co' vừa lấy được, 'daCo' đã có từ trước, chuỗi khác là lý do không có ảnh. */
+export type KetQuaKhachFb = { thuTu: number; tong: number; ten: string; moi: boolean; tinFacebook: number; tinThem: number; anh: 'co' | 'daCo' | string };
+
+export function dongKhachFb(k: KetQuaKhachFb): Omit<DongNhatKyFb, 'gio'> {
+  const tin = k.tinThem
+    ? `thêm ${k.tinThem} tin (Facebook trả ${k.tinFacebook})`
+    : k.tinFacebook ? `${k.tinFacebook} tin đều đã có, không thêm` : 'Facebook không trả tin nào';
+  const anh = k.anh === 'co' ? 'có ảnh' : k.anh === 'daCo' ? 'ảnh đã có' : `không có ảnh: ${k.anh}`;
+  return {
+    muc: k.tinThem || k.moi ? 'ok' : k.anh !== 'co' && k.anh !== 'daCo' ? 'canh' : 'tt',
+    chu: `[${k.thuTu}/${k.tong}] ${k.ten} · ${k.moi ? 'khách mới' : 'khách đã có'} · ${tin} · ${anh}`,
+  };
+}
+
 /**
  * Tin của một cuộc trò chuyện (`GET /{conversation-id}/messages?fields=id,created_time,from,message,attachments,sticker`), cũ nhất trước.
  * Người gửi khác Trang là khách. Tệp: ảnh (`image_data.url`), video (`video_data.url`), tệp khác (`file_url`), sticker (`sticker`).
@@ -212,6 +237,57 @@ export function loiToken(d: Record<string, unknown>, appId: string, pageId: stri
   return null;
 }
 
+/**
+ * Mã lỗi Graph API báo hết hạn mức gọi: 4 (ứng dụng), 17 (người dùng), 32 (Trang), 613, 80001–80009 (giới hạn theo
+ * Trang/doanh nghiệp, 80006 là Messenger). Gặp lỗi này thì phải ngừng gọi, gọi tiếp chỉ kéo dài thời gian bị khoá.
+ */
+export function laLoiGioiHan(j: unknown): boolean {
+  const e = ((j ?? {}) as Record<string, unknown>).error as Record<string, unknown> | undefined;
+  const code = Number(e?.code);
+  return [4, 17, 32, 613].includes(code) || (code >= 80001 && code <= 80009);
+}
+
+/**
+ * Mức đã dùng hạn mức gọi API (0–100) và số phút còn bị khoá, đọc từ header Meta gửi kèm mỗi phản hồi:
+ * `X-App-Usage`, `X-Page-Usage` ({call_count, total_time, total_cputime}) và `X-Business-Use-Case-Usage`
+ * ({"<id>": [{call_count, total_time, total_cputime, estimated_time_to_regain_access}]}). Lấy số cao nhất.
+ */
+export function mucDungApi(lay: (ten: string) => string | null): { phanTram: number; choPhut: number } | null {
+  let phanTram = -1;
+  let choPhut = 0;
+  const doc = (o: unknown) => {
+    if (!o || typeof o !== 'object') return;
+    const x = o as Record<string, unknown>;
+    for (const k of ['call_count', 'total_time', 'total_cputime']) if (typeof x[k] === 'number') phanTram = Math.max(phanTram, x[k] as number);
+    if (typeof x.estimated_time_to_regain_access === 'number') choPhut = Math.max(choPhut, x.estimated_time_to_regain_access);
+  };
+  for (const ten of ['x-app-usage', 'x-page-usage', 'x-business-use-case-usage']) {
+    const v = lay(ten);
+    if (!v) continue;
+    try {
+      const j = JSON.parse(v) as unknown;
+      if (ten === 'x-business-use-case-usage' && j && typeof j === 'object') {
+        for (const ds of Object.values(j as Record<string, unknown>)) if (Array.isArray(ds)) ds.forEach(doc);
+      } else doc(j);
+    } catch {
+      /* header hỏng thì bỏ qua */
+    }
+  }
+  return phanTram < 0 && !choPhut ? null : { phanTram: Math.max(0, Math.min(100, phanTram)), choPhut };
+}
+
+/**
+ * Nhịp nghỉ giữa 2 khách khi lấy hội thoại cũ, theo mức đã dùng hạn mức: chậm dần để chừa phần cho nhân viên nhắn khách,
+ * từ `NGUONG_DUNG_API`% thì dừng hẳn ('dung').
+ */
+export const NGUONG_DUNG_API = 85;
+export function nhipTheoMucDung(phanTram: number | null, coBanMs: number): number | 'dung' {
+  if (phanTram === null || phanTram < 50) return coBanMs;
+  if (phanTram < 70) return Math.max(coBanMs, 2000);
+  if (phanTram < NGUONG_DUNG_API) return Math.max(coBanMs, 6000);
+  return 'dung';
+}
+
 /** Lỗi Graph API thành câu tiếng Việt cho admin/sale. Mã lỗi theo tài liệu Messenger Platform. */
 export function loiGraph(j: unknown): string {
   const e = ((j ?? {}) as Record<string, unknown>).error as Record<string, unknown> | undefined;
@@ -225,6 +301,6 @@ export function loiGraph(j: unknown): string {
   if (code === 551) return 'Người này hiện không nhận được tin nhắn từ Trang.';
   if (code === 100 && /permission|feature/i.test(msg)) return `Ứng dụng chưa có đủ quyền cho thao tác này (${msg.split('.')[0]}).`;
   if (code === 200 || code === 10) return `Ứng dụng chưa có đủ quyền: ${msg || 'không rõ'}`;
-  if (code === 4 || code === 32 || code === 613) return 'Facebook đang giới hạn số lần gọi, thử lại sau ít phút.';
+  if (laLoiGioiHan(j)) return 'Ứng dụng Facebook đã dùng hết hạn mức gọi API, Meta khoá tạm (thường dưới 1 giờ). Trong lúc này tin khách vẫn về, nhưng trả lời từ đây sẽ lỗi; trả lời gấp thì dùng Meta Business Suite.';
   return `Facebook báo lỗi ${Number.isFinite(code) ? code : ''}${sub ? `/${sub}` : ''}: ${msg || 'không rõ'}`;
 }

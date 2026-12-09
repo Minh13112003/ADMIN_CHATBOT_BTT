@@ -1,4 +1,4 @@
-import { FacebookService } from './facebook.service';
+import { FacebookService, GioiHanFbError } from './facebook.service';
 
 describe('FacebookService.hoSoKhach', () => {
   const tao = () => {
@@ -16,13 +16,13 @@ describe('FacebookService.hoSoKhach', () => {
 
   it('lấy được cả tên và ảnh ngay lần đầu', async () => {
     const f = tra({ name: 'Trần Thị Bình', profile_pic: 'https://fb/a.jpg' });
-    expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'Trần Thị Bình', anh: 'https://fb/a.jpg' });
+    expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'Trần Thị Bình', anh: 'https://fb/a.jpg', lyDoAnh: null });
     expect(f).toHaveBeenCalledTimes(1);
   });
 
   it('Meta từ chối trường "name" thì thử lại với ít trường hơn, ghép họ + tên', async () => {
     const f = tra({ error: { code: 100, message: '(#100) Tried accessing nonexisting field (name)' } }, { first_name: 'Bình', last_name: 'Trần', profile_pic: 'https://fb/a.jpg' });
-    expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'Trần Bình', anh: 'https://fb/a.jpg' });
+    expect(await tao().hoSoKhach('U1')).toMatchObject({ ten: 'Trần Bình', anh: 'https://fb/a.jpg' });
     expect(fieldsCuaLan(f, 1)).toBe('first_name,last_name,profile_pic');
   });
 
@@ -33,7 +33,7 @@ describe('FacebookService.hoSoKhach', () => {
       { profile_pic: 'https://fb/a.jpg' },
       { data: [] },
     );
-    expect(await tao().hoSoKhach('U1')).toEqual({ ten: null, anh: 'https://fb/a.jpg' });
+    expect(await tao().hoSoKhach('U1')).toMatchObject({ ten: null, anh: 'https://fb/a.jpg' });
   });
 
   it('hồ sơ bị từ chối ("Unsupported get request") thì lấy tên từ danh sách cuộc trò chuyện của Trang', async () => {
@@ -42,7 +42,7 @@ describe('FacebookService.hoSoKhach', () => {
       { data: [{ participants: { data: [{ id: 'PAGE', name: 'BenThanh Tourist' }, { id: 'U1', name: 'Lam Nguyễn' }] } }] },
       { error: { code: 100, message: 'Unsupported get request' } },
     );
-    expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'Lam Nguyễn', anh: null });
+    expect(await tao().hoSoKhach('U1')).toMatchObject({ ten: 'Lam Nguyễn', anh: null });
     const u = new URL(f.mock.calls[4][0]);
     expect(u.pathname).toMatch(/\/me\/conversations$/);
     expect(u.searchParams.get('user_id')).toBe('U1');
@@ -55,22 +55,38 @@ describe('FacebookService.hoSoKhach', () => {
       { data },
     ];
     const f = tra(...tu({ url: 'https://scontent/a.jpg', is_silhouette: false }));
-    expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'Lam', anh: 'https://scontent/a.jpg' });
+    expect(await tao().hoSoKhach('U1')).toMatchObject({ ten: 'Lam', anh: 'https://scontent/a.jpg' });
     expect(new URL(f.mock.calls[5][0]).pathname).toMatch(/\/U1\/picture$/);
     tra(...tu({ url: 'https://scontent/mac-dinh.jpg', is_silhouette: true }));
-    expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'Lam', anh: null });
+    expect(await tao().hoSoKhach('U1')).toMatchObject({ ten: 'Lam', anh: null });
   });
 
   it('bị từ chối hết thì trả rỗng, không ném lỗi, và nhớ lý do để trang Kênh kết nối hiện', async () => {
     tra(...Array.from({ length: 6 }, () => ({ error: { code: 200, message: 'Requires pages_read_engagement' } })));
     const svc = tao();
-    expect(await svc.hoSoKhach('U1')).toEqual({ ten: null, anh: null });
+    expect(await svc.hoSoKhach('U1')).toMatchObject({ ten: null, anh: null });
     const t = await svc.trangThai();
     expect(t.loiHoSoGanNhat?.lyDo).toMatch(/pages_read_engagement/);
   });
 
+  it('chế độ nhẹ (lấy hội thoại cũ) gọi tối đa 2 lần, và hết hạn mức thì ném lỗi để dừng cả đợt', async () => {
+    const f = tra({ error: { code: 100, message: 'Unsupported get request' } }, { data: { url: 'https://scontent/a.jpg', is_silhouette: false } });
+    expect(await tao().hoSoKhach('U1', true)).toEqual({ ten: null, anh: 'https://scontent/a.jpg', lyDoAnh: null });
+    expect(f).toHaveBeenCalledTimes(2);
+    tra({ error: { code: 4, message: 'Application request limit reached' } });
+    const svc = tao();
+    await expect(svc.hoSoKhach('U1', true)).rejects.toBeInstanceOf(GioiHanFbError);
+    expect(svc.mucDung?.phanTram).toBe(100);
+  });
+
+  it('chế độ thường (webhook) hết hạn mức thì ngừng hỏi tiếp, trả rỗng, không ném lỗi', async () => {
+    const f = tra({ error: { code: 4, message: 'Application request limit reached' } });
+    expect(await tao().hoSoKhach('U1')).toMatchObject({ ten: null, anh: null });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
   it('chỉ nhận ảnh https', async () => {
     tra({ name: 'An', profile_pic: 'http://khong-an-toan/a.jpg' });
-    expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'An', anh: null });
+    expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'An', anh: null, lyDoAnh: 'Facebook trả link ảnh không dùng được' });
   });
 });
