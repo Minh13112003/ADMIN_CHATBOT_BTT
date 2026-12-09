@@ -138,6 +138,7 @@ export function Modal({
   width = 560,
   sheet,
   top,
+  full,
 }: {
   title: string;
   subtitle?: ReactNode;
@@ -148,6 +149,8 @@ export function Modal({
   sheet?: boolean;
   /** Phần dính dưới tiêu đề, không cuộn (thanh tab, thanh bước). */
   top?: ReactNode;
+  /** Phủ kín màn hình (hộp soạn bài viết). */
+  full?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const nhanNgoai = useRef(false);
@@ -179,9 +182,9 @@ export function Modal({
         nhanNgoai.current = false;
       }}
       style={{ ['--w' as string]: `${width}px` }}
-      className={`app-dialog app-modal ${sheet ? 'app-sheet' : ''}`}
+      className={`app-dialog app-modal ${sheet ? 'app-sheet' : ''} ${full ? 'app-full' : ''}`}
     >
-      <div className={`flex flex-col ${sheet ? 'h-full' : 'max-h-[calc(100dvh-32px)] max-sm:h-dvh max-sm:max-h-dvh'}`}>
+      <div className={`flex flex-col ${sheet || full ? 'h-full' :'max-h-[calc(100dvh-32px)] max-sm:h-dvh max-sm:max-h-dvh'}`}>
         <header className="flex items-center gap-3 border-b border-line px-6 py-2.5 max-sm:px-4">
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="flex items-center gap-2 text-lg font-semibold">
