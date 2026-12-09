@@ -1,6 +1,7 @@
-import { ConflictException, Controller, Get, HttpCode, Injectable, Logger, Post } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Injectable, Logger, Post } from '@nestjs/common';
+import { IsOptional, Matches } from 'class-validator';
 import { Roles } from '../auth/auth.decorators';
-import type { CuocTroChuyenFb, TinFbCu } from '../common/facebook';
+import { khoangNgayVN, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
 import { tomTat } from '../common/text';
 import { Role } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -9,8 +10,18 @@ import type { TepDaLuu } from '../storage/attachments.service';
 import { TourInterestService } from '../tour-interest/tour-interest.service';
 import { FacebookService } from './facebook.service';
 
-export type TienDoNhapFb = { dang: boolean; tong: number; xong: number; khachMoi: number; tinThem: number; tinFacebook: number; loi: number; lyDo: string | null; loiDau: string | null; batDau: string | null; ketThuc: string | null };
-const TIEN_DO_RONG: TienDoNhapFb = { dang: false, tong: 0, xong: 0, khachMoi: 0, tinThem: 0, tinFacebook: 0, loi: 0, lyDo: null, loiDau: null, batDau: null, ketThuc: null };
+export type TienDoNhapFb = {
+  dang: boolean; tong: number; xong: number; khachMoi: number; tinThem: number; tinFacebook: number; loi: number; lyDo: string | null; loiDau: string | null; batDau: string | null; ketThuc: string | null;
+  /** Khoảng ngày (YYYY-MM-DD, giờ VN) của đợt đang/vừa chạy; null là không giới hạn đầu đó. */
+  tuNgay: string | null; denNgay: string | null; daDung: boolean; toiDa: number;
+};
+const TIEN_DO_RONG: TienDoNhapFb = { dang: false, tong: 0, xong: 0, khachMoi: 0, tinThem: 0, tinFacebook: 0, loi: 0, lyDo: null, loiDau: null, batDau: null, ketThuc: null, tuNgay: null, denNgay: null, daDung: false, toiDa: 0 };
+export const SO_KHACH_MOI_DOT = 3000;
+
+export class NhapFbDto {
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Từ ngày phải có dạng YYYY-MM-DD' }) tuNgay?: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Đến ngày phải có dạng YYYY-MM-DD' }) denNgay?: string;
+}
 const TEN_DINH_KEM: Record<string, string> = { image: 'ảnh', sticker: 'sticker', file: 'tệp', video: 'video' };
 const TEN_CHUA_RO = 'Khách chưa rõ tên';
 const nghi = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -30,21 +41,36 @@ export class FacebookSyncService {
     return this.tienDo;
   }
 
-  /** Admin bấm "Lấy hội thoại cũ từ Facebook": chạy nền, trả về ngay. Không chạy hai lần cùng lúc. */
-  batDau(toiDaKhach = 3000, nghiMs = 300): TienDoNhapFb {
-    if (this.tienDo.dang) throw new ConflictException('Đang lấy hội thoại cũ, đợi chạy xong nhé');
-    this.tienDo = { ...TIEN_DO_RONG, dang: true, batDau: new Date().toISOString() };
-    void this.chay(toiDaKhach, nghiMs).catch((e: Error) => {
+  /**
+   * Admin bấm "Lấy hội thoại cũ từ Facebook": chạy nền, trả về ngay. Không chạy hai lần cùng lúc.
+   * Chia đợt theo khoảng ngày khách nhắn gần nhất (giờ VN), mỗi đợt tối đa `SO_KHACH_MOI_DOT` khách mới nhất trong khoảng.
+   */
+  batDau(dto: NhapFbDto = {}, toiDaKhach = SO_KHACH_MOI_DOT, nghiMs = 300): TienDoNhapFb {
+    if (this.tienDo.dang) throw new ConflictException('Đang lấy hội thoại cũ, đợi chạy xong hoặc bấm Dừng');
+    const khoang = khoangNgayVN(dto.tuNgay, dto.denNgay);
+    if (typeof khoang === 'string') throw new BadRequestException(khoang);
+    this.dungLai = false;
+    this.tienDo = { ...TIEN_DO_RONG, dang: true, batDau: new Date().toISOString(), tuNgay: dto.tuNgay ?? null, denNgay: dto.denNgay ?? null, toiDa: toiDaKhach };
+    void this.chay(khoang, toiDaKhach, nghiMs).catch((e: Error) => {
       this.log.error(`Lấy hội thoại Facebook cũ lỗi: ${e.message}`);
       this.tienDo = { ...this.tienDo, dang: false, lyDo: e.message, ketThuc: new Date().toISOString() };
     });
     return this.tienDo;
   }
 
-  private async chay(toiDaKhach: number, nghiMs: number) {
-    const ds = await this.fb.cuocTroChuyen(toiDaKhach);
+  /** Dừng đợt đang chạy sau khách hiện tại. Tin đã lấy được giữ nguyên. */
+  dung(): TienDoNhapFb {
+    if (this.tienDo.dang) this.dungLai = true;
+    return this.tienDo;
+  }
+
+  private dungLai = false;
+
+  private async chay(khoang: { tu: Date | null; den: Date | null }, toiDaKhach: number, nghiMs: number) {
+    const ds = await this.fb.cuocTroChuyen(toiDaKhach, khoang, () => this.dungLai);
     this.tienDo = { ...this.tienDo, tong: ds.length };
     for (const k of ds) {
+      if (this.dungLai) break;
       try {
         const tin = await this.fb.tinCu(k.id);
         const { conversationId, moi } = await this.taoNeuChua(k, tin);
@@ -64,17 +90,25 @@ export class FacebookSyncService {
       }
       await nghi(nghiMs);
     }
-    this.tienDo = { ...this.tienDo, dang: false, ketThuc: new Date().toISOString() };
+    this.tienDo = { ...this.tienDo, dang: false, daDung: this.dungLai, ketThuc: new Date().toISOString() };
+    this.dungLai = false;
     this.realtime.emit('conversation:update', {});
     this.log.log(`Lấy hội thoại Facebook cũ xong: ${this.tienDo.xong}/${this.tienDo.tong} khách, ${this.tienDo.khachMoi} khách mới, thêm ${this.tienDo.tinThem}/${this.tienDo.tinFacebook} tin, ${this.tienDo.loi} lỗi`);
   }
 
   /** Khách chưa có thì tạo khách và hội thoại Facebook (Đã xem, chưa ai phụ trách, chế độ bot). */
   private async taoNeuChua(k: CuocTroChuyenFb, tin: TinFbCu[]): Promise<{ conversationId: string; moi: boolean }> {
-    const cu = await this.prisma.customerIdentity.findUnique({ where: { channel_externalId: { channel: 'FACEBOOK', externalId: k.psid } }, select: { customerId: true } });
+    const cu = await this.prisma.customerIdentity.findUnique({ where: { channel_externalId: { channel: 'FACEBOOK', externalId: k.psid } }, select: { customerId: true, customer: { select: { avatarUrl: true } } } });
     if (cu) {
       const c = await this.prisma.conversation.findUnique({ where: { customerId_channel: { customerId: cu.customerId, channel: 'FACEBOOK' } }, select: { id: true } });
-      if (c) return { conversationId: c.id, moi: false };
+      if (c) {
+        // Khách đã có mà chưa có ảnh (lần nhập trước Facebook không trả ảnh): thử lại, lấy lại đợt sau sẽ bù ảnh.
+        if (!cu.customer.avatarUrl) {
+          const { anh } = await this.fb.hoSoKhach(k.psid);
+          if (anh) await this.prisma.customer.update({ where: { id: cu.customerId }, data: { avatarUrl: anh } });
+        }
+        return { conversationId: c.id, moi: false };
+      }
     }
     const hoSo = !cu ? await this.fb.hoSoKhach(k.psid) : { ten: null, anh: null };
     const ten = k.ten ?? hoSo.ten ?? TEN_CHUA_RO;
@@ -158,11 +192,17 @@ export class FacebookSyncService {
 export class FacebookImportController {
   constructor(private sync: FacebookSyncService) {}
 
-  /** Bắt đầu lấy hội thoại cũ (chạy nền). Chỉ ADMIN. */
+  /** Bắt đầu lấy hội thoại cũ (chạy nền), có thể chọn khoảng ngày. Chỉ ADMIN. */
   @Post('import-old')
   @HttpCode(200)
-  batDau() {
-    return this.sync.batDau();
+  batDau(@Body() dto: NhapFbDto) {
+    return this.sync.batDau(dto);
+  }
+
+  @Post('import-stop')
+  @HttpCode(200)
+  dung() {
+    return this.sync.dung();
   }
 
   @Get('import-status')

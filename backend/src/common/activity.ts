@@ -186,7 +186,13 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
     case 'POST /channel-settings/zalo/import-old':
       return { group: 'SETTINGS', action: 'zalo.import', summary: 'Lấy tin 30 ngày gần đây từ Zalo' };
     case 'POST /channel-settings/facebook/import-old':
-      return { group: 'SETTINGS', action: 'facebook.import', summary: 'Lấy hội thoại cũ từ Facebook (20 tin gần nhất mỗi khách)' };
+      return {
+        group: 'SETTINGS',
+        action: 'facebook.import',
+        summary: `Lấy hội thoại cũ từ Facebook (20 tin gần nhất mỗi khách)${b.tuNgay || b.denNgay ? `, khách nhắn từ ${typeof b.tuNgay === 'string' ? b.tuNgay : 'đầu'} đến ${typeof b.denNgay === 'string' ? b.denNgay : 'nay'}` : ''}`,
+      };
+    case 'POST /channel-settings/facebook/import-stop':
+      return { group: 'SETTINGS', action: 'facebook.import_stop', summary: 'Dừng lấy hội thoại cũ từ Facebook' };
     case 'POST /tour-interest/rescan':
       return { group: 'SETTINGS', action: 'tour_interest.rescan', summary: 'Quét lại tin nhắn cũ cho Nhu cầu tour' };
     case 'POST /stickers/packs':

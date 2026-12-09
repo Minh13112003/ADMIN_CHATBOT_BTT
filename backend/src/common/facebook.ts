@@ -116,6 +116,38 @@ export function docCuocTroChuyen(data: unknown, pageId: string): CuocTroChuyenFb
 }
 
 /**
+ * Khoảng ngày (giờ Việt Nam) admin chọn khi lấy hội thoại cũ, dạng `YYYY-MM-DD`. Trả mốc đầu ngày `tu` và cuối ngày `den`,
+ * hoặc câu lỗi. Bỏ trống một đầu thì không giới hạn đầu đó.
+ */
+export function khoangNgayVN(tu?: string | null, den?: string | null): { tu: Date | null; den: Date | null } | string {
+  const doc = (s: string, cuoi: boolean) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    const d = new Date(`${s}T${cuoi ? '23:59:59.999' : '00:00:00.000'}+07:00`);
+    // Ngày không có thật (31/02) thì Date tự lùi sang tháng sau: so lại theo giờ Việt Nam để bắt.
+    return Number.isNaN(d.getTime()) || new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10) !== s ? null : d;
+  };
+  const a = tu ? doc(tu, false) : null;
+  const b = den ? doc(den, true) : null;
+  if ((tu && !a) || (den && !b)) return 'Ngày không hợp lệ';
+  if (a && b && a > b) return '"Từ ngày" phải trước hoặc bằng "Đến ngày"';
+  return { tu: a, den: b };
+}
+
+/**
+ * Lọc một trang danh sách cuộc trò chuyện theo khoảng ngày. Meta xếp cuộc trò chuyện theo lần nhắn cuối, mới nhất trước,
+ * nên gặp cuộc cũ hơn `tu` là dừng lật trang (`het`). Cuộc mới hơn `den` thì bỏ qua (đã thuộc đợt lấy sau).
+ */
+export function locTheoKhoang(ds: CuocTroChuyenFb[], tu: Date | null, den: Date | null): { giu: CuocTroChuyenFb[]; het: boolean } {
+  const giu: CuocTroChuyenFb[] = [];
+  for (const c of ds) {
+    if (tu && c.gio < tu) return { giu, het: true };
+    if (den && c.gio > den) continue;
+    giu.push(c);
+  }
+  return { giu, het: false };
+}
+
+/**
  * Tin của một cuộc trò chuyện (`GET /{conversation-id}/messages?fields=id,created_time,from,message,attachments,sticker`), cũ nhất trước.
  * Người gửi khác Trang là khách. Tệp: ảnh (`image_data.url`), video (`video_data.url`), tệp khác (`file_url`), sticker (`sticker`).
  */

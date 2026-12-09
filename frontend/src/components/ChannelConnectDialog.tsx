@@ -106,37 +106,107 @@ function NhapKhachCu() {
   );
 }
 
-type TienDoFb = { dang: boolean; tong: number; xong: number; khachMoi: number; tinThem: number; tinFacebook: number; loi: number; lyDo: string | null; loiDau: string | null; ketThuc: string | null };
+type TienDoFb = {
+  dang: boolean; tong: number; xong: number; khachMoi: number; tinThem: number; tinFacebook: number; loi: number; lyDo: string | null; loiDau: string | null; ketThuc: string | null;
+  tuNgay?: string | null; denNgay?: string | null; daDung?: boolean; toiDa?: number;
+};
 
-/** Lấy hội thoại Messenger có từ trước (webhook chỉ báo tin mới). Meta chỉ cho đọc 20 tin gần nhất mỗi khách. Chạy nền ở server. */
+/** Ngày `YYYY-MM-DD` theo giờ Việt Nam, lùi `lui` ngày từ hôm nay. */
+const ngayVN = (lui = 0) => new Date(Date.now() + 7 * 3600_000 - lui * 86_400_000).toISOString().slice(0, 10);
+const ddmm = (s: string) => s.split('-').reverse().join('/');
+const KHOANG_NHANH: { ten: string; lui: number | null }[] = [
+  { ten: '7 ngày', lui: 6 },
+  { ten: '30 ngày', lui: 29 },
+  { ten: '90 ngày', lui: 89 },
+  { ten: '1 năm', lui: 364 },
+  { ten: 'Tất cả', lui: null },
+];
+
+/**
+ * Lấy hội thoại Messenger có từ trước (webhook chỉ báo tin mới). Meta chỉ cho đọc 20 tin gần nhất mỗi khách. Chạy nền ở server.
+ * Chia đợt theo ngày khách nhắn gần nhất (chủ dự án hỏi 2026-12-09, Trang có hơn 3.000 khách): mỗi đợt tối đa 3.000 khách.
+ */
 function NhapHoiThoaiFacebook() {
   const { data, mutate } = useSWR<TienDoFb>('/channel-settings/facebook/import-status', fetcher, { refreshInterval: (d) => (d?.dang ? 2000 : 0) });
   const [loi, setLoi] = useState('');
+  const [tu, setTu] = useState(ngayVN(29));
+  const [den, setDen] = useState(ngayVN());
+  const [dangDung, setDangDung] = useState(false);
   const bat = async () => {
     setLoi('');
+    if (tu && den && tu > den) return setLoi('"Từ ngày" phải trước hoặc bằng "Đến ngày"');
     try {
-      await api('/channel-settings/facebook/import-old', { method: 'POST', body: {} });
+      await api('/channel-settings/facebook/import-old', { method: 'POST', body: { ...(tu ? { tuNgay: tu } : {}), ...(den ? { denNgay: den } : {}) } });
       await mutate();
     } catch (e) {
       setLoi(loiCua(e));
     }
   };
+  const dung = async () => {
+    setDangDung(true);
+    try {
+      await api('/channel-settings/facebook/import-stop', { method: 'POST', body: {} });
+      await mutate();
+    } catch (e) {
+      setLoi(loiCua(e));
+    } finally {
+      setDangDung(false);
+    }
+  };
+  const khoangChu = (a?: string | null, b?: string | null) => (a || b ? `khách nhắn từ ${a ? ddmm(a) : 'trước đến giờ'} đến ${b ? ddmm(b) : 'nay'}` : 'mọi khách');
   const xongRoi = data && !data.dang && data.ketThuc;
+  const chamTran = !!data && !!data.toiDa && data.tong >= data.toiDa;
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-page p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-line bg-page p-3">
       <p className="text-xs text-body">
-        Lấy mọi khách đã nhắn Trang và <strong>20 tin gần nhất</strong> của mỗi khách (Meta chỉ cho đọc chừng đó, tin cũ hơn xem trên Meta Business Suite). Tin đã có thì bỏ qua. Khách mới hiện trong Hộp thư với trạng thái <strong>Đã xem</strong>, không báo nhân viên, không gửi gì cho khách. Cần kết nối xong trước. Có thể mất vài phút, bạn đóng hộp này cũng được.
+        Lấy khách đã nhắn Trang và <strong>20 tin gần nhất</strong> của mỗi khách (Meta chỉ cho đọc chừng đó, tin cũ hơn xem trên Meta Business Suite). Chọn khoảng ngày theo <strong>lần nhắn gần nhất</strong> của khách để chia nhiều đợt, mỗi đợt tối đa 3.000 khách. Tin đã có thì bỏ qua, nên các đợt có trùng nhau cũng không sao. Khách mới hiện trong Hộp thư với trạng thái <strong>Đã xem</strong>, không báo nhân viên, không gửi gì cho khách. Bạn đóng hộp này cũng được, máy chủ vẫn chạy.
       </p>
-      {data?.dang && <p role="status" className="text-sm font-medium">Đang lấy: {data.xong}/{data.tong || '?'} khách, đã thêm {data.khachMoi} khách mới và {data.tinThem} tin{data.loi ? `, ${data.loi} lỗi` : ''}...</p>}
+      {!data?.dang && (
+        <>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Chọn nhanh khoảng ngày">
+            {KHOANG_NHANH.map((k) => {
+              const a = k.lui == null ? '' : ngayVN(k.lui);
+              const b = k.lui == null ? '' : ngayVN();
+              const dangChon = tu === a && den === b;
+              return (
+                <button key={k.ten} type="button" aria-pressed={dangChon} onClick={() => { setTu(a); setDen(b); }} className="chip min-h-11">{k.ten}</button>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-body">
+              Từ ngày
+              <input type="date" value={tu} max={den || undefined} onChange={(e) => setTu(e.target.value)} className={inputClass} />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-body">
+              Đến ngày
+              <input type="date" value={den} min={tu || undefined} onChange={(e) => setDen(e.target.value)} className={inputClass} />
+            </label>
+          </div>
+          <p className="text-xs text-muted">Sẽ lấy: {khoangChu(tu, den)}. Để trống một ô là không giới hạn đầu đó.</p>
+        </>
+      )}
+      {data?.dang && (
+        <p role="status" className="text-sm font-medium">
+          {data.tong ? `Đang lấy: ${data.xong}/${data.tong} khách` : 'Đang lấy danh sách khách từ Facebook'} ({khoangChu(data.tuNgay, data.denNgay)}), đã thêm {data.khachMoi} khách mới và {data.tinThem} tin{data.loi ? `, ${data.loi} lỗi` : ''}...
+        </p>
+      )}
       {xongRoi && !data.lyDo && (
         <p role="status" className="rounded-lg border border-green-soft bg-green-soft/40 px-3 py-2 text-sm text-green-ink">
-          Xong: {data.xong} khách ({data.khachMoi} khách mới), thêm {data.tinThem} tin mới; {Math.max(0, data.tinFacebook - data.tinThem)} tin đã có sẵn nên bỏ qua{data.loi ? `, ${data.loi} khách lỗi` : ''}. Tải lại Hộp thư để xem.
+          {data.daDung ? 'Đã dừng' : 'Xong'} ({khoangChu(data.tuNgay, data.denNgay)}): {data.xong} khách ({data.khachMoi} khách mới), thêm {data.tinThem} tin mới; {Math.max(0, data.tinFacebook - data.tinThem)} tin đã có sẵn nên bỏ qua{data.loi ? `, ${data.loi} khách lỗi` : ''}. Tải lại Hộp thư để xem.
+          {chamTran && <span className="mt-1 block text-xs text-body">Khoảng này có từ {data.toiDa?.toLocaleString('vi-VN')} khách trở lên, mới lấy {data.toiDa?.toLocaleString('vi-VN')} khách nhắn gần nhất. Chọn khoảng ngày cũ hơn để lấy tiếp.</span>}
           {data.loiDau && <span className="mt-1 block text-xs text-body">Lỗi đầu tiên: {data.loiDau}</span>}
         </p>
       )}
       {xongRoi && data.lyDo && <ErrorText>{data.lyDo}</ErrorText>}
       <ErrorText>{loi}</ErrorText>
-      <button type="button" disabled={data?.dang} onClick={() => void bat()} className={`${secondaryClass} self-start`}>{data?.dang ? 'Đang lấy...' : xongRoi ? 'Lấy lại' : 'Lấy hội thoại cũ từ Facebook'}</button>
+      <div className="flex flex-wrap gap-2">
+        {data?.dang ? (
+          <button type="button" disabled={dangDung} onClick={() => void dung()} className={secondaryClass}>{dangDung ? 'Đang dừng...' : 'Dừng'}</button>
+        ) : (
+          <button type="button" onClick={() => void bat()} className={secondaryClass}>Lấy hội thoại cũ từ Facebook</button>
+        )}
+      </div>
     </div>
   );
 }

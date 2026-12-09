@@ -1,5 +1,30 @@
 import { createHmac } from 'crypto';
-import { appSecretProof, bangNhau, chiaDoan, chuKyFacebookHopLe, docCuocTroChuyen, docTinCu, loiGraph, loiToken, phanTichFacebook } from './facebook';
+import { appSecretProof, bangNhau, chiaDoan, chuKyFacebookHopLe, docCuocTroChuyen, docTinCu, khoangNgayVN, locTheoKhoang, loiGraph, loiToken, phanTichFacebook } from './facebook';
+
+describe('khoangNgayVN', () => {
+  it('đầu ngày và cuối ngày theo giờ Việt Nam', () => {
+    const k = khoangNgayVN('2026-12-01', '2026-12-09');
+    expect(k).toEqual({ tu: new Date('2026-11-30T17:00:00.000Z'), den: new Date('2026-12-09T16:59:59.999Z') });
+  });
+  it('bỏ trống một đầu, ngày sai, từ sau đến', () => {
+    expect(khoangNgayVN(undefined, null)).toEqual({ tu: null, den: null });
+    expect(khoangNgayVN('2026-02-31', null)).toBe('Ngày không hợp lệ');
+    expect(khoangNgayVN('2026-12-09', '2026-12-01')).toMatch(/phải trước/);
+  });
+});
+
+describe('locTheoKhoang', () => {
+  const c = (id: string, iso: string) => ({ id, psid: id, ten: null, gio: new Date(iso) });
+  const ds = [c('a', '2026-12-09T05:00:00Z'), c('b', '2026-12-05T05:00:00Z'), c('c', '2026-11-20T05:00:00Z'), c('d', '2026-11-01T05:00:00Z')];
+  it('bỏ cuộc mới hơn "đến", dừng ở cuộc cũ hơn "từ"', () => {
+    const r = locTheoKhoang(ds, new Date('2026-11-15T00:00:00Z'), new Date('2026-12-06T00:00:00Z'));
+    expect(r.giu.map((x) => x.id)).toEqual(['b', 'c']);
+    expect(r.het).toBe(true);
+  });
+  it('không giới hạn thì giữ hết', () => {
+    expect(locTheoKhoang(ds, null, null)).toEqual({ giu: ds, het: false });
+  });
+});
 
 describe('docCuocTroChuyen', () => {
   it('lấy người không phải Trang làm khách, bỏ mục thiếu id / giờ / khách', () => {

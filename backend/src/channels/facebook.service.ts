@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GIOI_HAN_TEP_TOI_DA } from '../common/attachments';
-import { GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, loiGraph, loiToken, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
+import { GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, locTheoKhoang, loiGraph, loiToken, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
 import { giaiMa, maHoa } from '../common/secret-box';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttachmentsService, type TepDaLuu } from '../storage/attachments.service';
@@ -21,6 +21,11 @@ export class FacebookService {
   private guiLoi = { ngay: '', so: 0, lyDo: '' };
   /** Lý do lần đọc hồ sơ khách (tên, ảnh) gần nhất thất bại, để trang Kênh kết nối hiện ra thay vì phải xem log máy chủ. */
   private hoSoLoi: { luc: string; lyDo: string } | null = null;
+  /**
+   * Đếm số lần lấy được / không lấy được ảnh đại diện từ lúc máy chủ chạy, kèm lý do Facebook trả lần thiếu ảnh gần nhất
+   * (2026-12-09: khách Facebook nhập về đều không có ảnh mà không có lỗi nào hiện ra, vì tên vẫn lấy được từ danh sách cuộc trò chuyện).
+   */
+  private anh = { coAnh: 0, khongAnh: 0, lyDo: null as string | null, luc: null as string | null };
 
   constructor(private prisma: PrismaService, private config: ConfigService, private tep: AttachmentsService) {}
 
@@ -149,7 +154,7 @@ export class FacebookService {
       ketNoi = null;
     }
     const ngay = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-    return { ketNoi, guiLoiHomNay: this.guiLoi.ngay === ngay ? this.guiLoi.so : 0, loiGuiGanNhat: this.guiLoi.ngay === ngay ? this.guiLoi.lyDo : null, loiHoSoGanNhat: this.hoSoLoi };
+    return { ketNoi, guiLoiHomNay: this.guiLoi.ngay === ngay ? this.guiLoi.so : 0, loiGuiGanNhat: this.guiLoi.ngay === ngay ? this.guiLoi.lyDo : null, loiHoSoGanNhat: this.hoSoLoi, anhDaiDien: this.anh };
   }
 
   /** Gửi tin chữ trả lời khách (trong khung 24 giờ). Tin dài hơn 2.000 ký tự được cắt thành nhiều tin. */
@@ -179,15 +184,19 @@ export class FacebookService {
     let ten: string | null = null;
     let anh: string | null = null;
     const loi: string[] = [];
+    // Lý do không có ảnh, lấy từ lần hỏi có trường profile_pic (lỗi của các lần sau, như /picture, ít giá trị chẩn đoán hơn).
+    let lyDoAnh: string | null = null;
     for (const fields of ['name,first_name,last_name,profile_pic', 'first_name,last_name,profile_pic', 'profile_pic', 'name']) {
       try {
         const j = await this.goi(`/${encodeURIComponent(psid)}`, { query: { fields } });
         const t = (typeof j.name === 'string' && j.name.trim()) || [j.last_name, j.first_name].filter((x) => typeof x === 'string' && x.trim()).join(' ').trim();
         ten = t ? t.slice(0, 120) : null;
         anh = typeof j.profile_pic === 'string' && /^https:\/\//.test(j.profile_pic) && j.profile_pic.length <= 1000 ? j.profile_pic : null;
+        if (!anh && fields.includes('profile_pic')) lyDoAnh ??= j.profile_pic === undefined ? 'Facebook trả hồ sơ nhưng không có trường profile_pic' : 'Facebook trả link ảnh không dùng được';
         if (ten || anh) break;
       } catch (e) {
         loi.push((e as Error).message);
+        if (fields.includes('profile_pic')) lyDoAnh ??= (e as Error).message;
       }
     }
     if (!ten) {
@@ -206,10 +215,13 @@ export class FacebookService {
         const j = await this.goi(`/${encodeURIComponent(psid)}/picture`, { query: { redirect: 'false', type: 'large' } });
         const u = j.data?.url;
         if (typeof u === 'string' && /^https:\/\//.test(u) && u.length <= 1000 && !j.data?.is_silhouette) anh = u;
+        else if (j.data?.is_silhouette) lyDoAnh ??= 'Khách để ảnh mặc định hoặc ẩn ảnh đại diện';
       } catch (e) {
         loi.push((e as Error).message);
       }
     }
+    if (anh) this.anh.coAnh++;
+    else this.anh = { ...this.anh, khongAnh: this.anh.khongAnh + 1, lyDo: lyDoAnh ?? 'Facebook không trả ảnh cho người này', luc: new Date().toISOString() };
     if (ten || anh) this.hoSoLoi = null;
     else {
       this.hoSoLoi = { luc: new Date().toISOString(), lyDo: loi.at(-1) || 'Facebook không trả tên hay ảnh cho người này' };
@@ -222,17 +234,18 @@ export class FacebookService {
    * Mọi cuộc trò chuyện Messenger của Trang, mới nhất trước (`GET /{page-id}/conversations`, lật trang bằng con trỏ `after`).
    * Meta không có lọc theo ngày cho API này. Cần quyền `pages_messaging` và ứng dụng đã được duyệt để thấy khách không có vai trò trong ứng dụng.
    */
-  async cuocTroChuyen(toiDa = 3000): Promise<CuocTroChuyenFb[]> {
+  async cuocTroChuyen(toiDa = 3000, khoang: { tu: Date | null; den: Date | null } = { tu: null, den: null }, dungChua: () => boolean = () => false): Promise<CuocTroChuyenFb[]> {
     const c = await this.doc();
     if (!c.pageId) throw new BadRequestException('Facebook chưa được kết nối (thiếu ID Trang)');
     const tat: CuocTroChuyenFb[] = [];
     let after: string | undefined;
-    while (tat.length < toiDa) {
+    // Giới hạn số trang lật (50 cuộc mỗi trang) để khoảng ngày quá xa không lật mãi.
+    for (let soTrang = 0; tat.length < toiDa && soTrang < 400 && !dungChua(); soTrang++) {
       const j = await this.goi(`/${encodeURIComponent(c.pageId)}/conversations`, { query: { platform: 'messenger', fields: 'participants,updated_time', limit: '50', ...(after ? { after } : {}) }, c });
-      const trang = docCuocTroChuyen(j.data, c.pageId);
-      tat.push(...trang);
+      const { giu, het } = locTheoKhoang(docCuocTroChuyen(j.data, c.pageId), khoang.tu, khoang.den);
+      tat.push(...giu);
       const tiep = typeof j.paging?.cursors?.after === 'string' ? j.paging.cursors.after : undefined;
-      if (!j.paging?.next || !tiep || !Array.isArray(j.data) || !j.data.length) break;
+      if (het || !j.paging?.next || !tiep || !Array.isArray(j.data) || !j.data.length) break;
       after = tiep;
       await new Promise((r) => setTimeout(r, 200));
     }

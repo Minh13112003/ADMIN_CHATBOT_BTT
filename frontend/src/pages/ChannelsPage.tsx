@@ -33,7 +33,7 @@ const DETAILS = {
     description: "Chưa kết nối. Cần quyền quản trị Trang.",
   },
 };
-type TrangThaiFacebook = { ketNoi: { luc: string; trang: string } | null; guiLoiHomNay: number; loiGuiGanNhat: string | null; loiHoSoGanNhat: { luc: string; lyDo: string } | null };
+type TrangThaiFacebook = { ketNoi: { luc: string; trang: string } | null; guiLoiHomNay: number; loiGuiGanNhat: string | null; loiHoSoGanNhat: { luc: string; lyDo: string } | null; anhDaiDien?: { coAnh: number; khongAnh: number; lyDo: string | null; luc: string | null } };
 
 function ChiTietFacebook({ f }: { f: TrangThaiFacebook }) {
   const dong = "flex items-center justify-between gap-3 rounded-lg border border-line px-3.5 py-2.5 text-[0.8125rem]";
@@ -53,6 +53,15 @@ function ChiTietFacebook({ f }: { f: TrangThaiFacebook }) {
         <div className={`${dong} flex-col items-stretch`}>
           <span className="font-medium">Chưa lấy được tên và ảnh khách từ Facebook</span>
           <span className="text-xs text-muted [overflow-wrap:anywhere]">{f.loiHoSoGanNhat.lyDo}</span>
+        </div>
+      )}
+      {f.anhDaiDien && f.anhDaiDien.coAnh + f.anhDaiDien.khongAnh > 0 && (
+        <div className={`${dong} flex-col items-stretch`}>
+          <span className="flex justify-between gap-3">
+            <span>Ảnh đại diện khách lấy được (từ lần khởi động máy chủ gần nhất)</span>
+            <strong className={f.anhDaiDien.coAnh === 0 ? "text-alert-ink" : ""}>{f.anhDaiDien.coAnh}/{f.anhDaiDien.coAnh + f.anhDaiDien.khongAnh} khách</strong>
+          </span>
+          {f.anhDaiDien.lyDo && <span className="text-xs text-muted [overflow-wrap:anywhere]">Lý do thiếu ảnh gần nhất: {f.anhDaiDien.lyDo}</span>}
         </div>
       )}
     </div>
