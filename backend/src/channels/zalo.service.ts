@@ -463,6 +463,19 @@ export class ZaloService {
     });
   }
 
+  /** Đọc bài gốc trên Zalo (`getdetail`, phần `data`) để sửa. */
+  async layBaiGoc(id: string): Promise<any> {
+    const j = await this.goiApi(`${OPENAPI}/v2.0/article/getdetail?${new URLSearchParams({ id }).toString()}`, { method: 'GET' });
+    const d = j?.data;
+    if (!d || typeof d !== 'object') throw new BadRequestException('Không đọc được bài viết trên Zalo');
+    return d;
+  }
+
+  /** Sửa bài viết thường: `POST /v2.0/article/update` với toàn bộ nội dung mới (theo thư viện bên thứ ba, chưa chạy với OA thật). */
+  async suaBai(body: Record<string, unknown>): Promise<void> {
+    await this.goiApi(`${OPENAPI}/v2.0/article/update`, { method: 'POST', body });
+  }
+
   /** Xoá hẳn một bài viết trên OA: `POST /v2.0/article/remove` với `{id}` (theo thư viện bên thứ ba, chưa chạy với OA thật). Không khôi phục được. */
   async xoaBai(id: string): Promise<void> {
     await this.goiApi(`${OPENAPI}/v2.0/article/remove`, { method: 'POST', body: { id } });

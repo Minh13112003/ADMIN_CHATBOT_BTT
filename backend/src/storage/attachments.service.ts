@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import sharp from 'sharp';
 import { duongDanLuuTru, kyLinkTep, loiTep, nhanRaLoaiTep, tenTepAnToan } from '../common/attachments';
+import { ANH_BAI_TOI_DA_BYTE, duongDanAnhBai } from '../common/bai-viet-zalo';
 import { StorageService } from './storage.service';
 
 export type TepDaLuu = { path: string; type: string; name: string; size: number };
@@ -58,6 +59,35 @@ export class AttachmentsService {
       }
     }
     return { data, type: loai.type, ext: loai.ext, name: tenTepAnToan(file.originalname, loai.ext), anh: loai.anh };
+  }
+
+  /**
+   * Ảnh cho bài viết Zalo (2026-12-09). Zalo không có API tải ảnh bài viết, chỉ nhận link công khai, nên ảnh lưu ở đây
+   * và phát qua `GET /public/article-images/:ten`. Luôn đổi sang JPEG (bỏ EXIF, không phát được SVG/HTML), ép dưới 1 MB
+   * theo giới hạn ảnh bài viết của Zalo. Trả tên file (uuid.jpg).
+   */
+  async luuAnhBai(file: { buffer: Buffer }): Promise<string> {
+    const loi = loiTep(file.buffer, true);
+    if (loi) throw new BadRequestException(loi);
+    if (!nhanRaLoaiTep(file.buffer)?.anh) throw new BadRequestException('Chỉ tải lên được ảnh');
+    let data: Buffer | null = null;
+    try {
+      for (const [canh, q] of [[1600, 82], [1600, 70], [1280, 70], [1024, 65], [800, 60]] as const) {
+        data = await sharp(file.buffer, { limitInputPixels: 80_000_000 })
+          .rotate()
+          .resize({ width: canh, height: canh, fit: 'inside', withoutEnlargement: true })
+          .flatten({ background: '#ffffff' })
+          .jpeg({ quality: q, mozjpeg: true })
+          .toBuffer();
+        if (data.length <= ANH_BAI_TOI_DA_BYTE) break;
+      }
+    } catch {
+      throw new BadRequestException('Không đọc được ảnh này, bạn thử ảnh khác nhé');
+    }
+    if (!data || data.length > ANH_BAI_TOI_DA_BYTE) throw new BadRequestException('Ảnh quá lớn, Zalo chỉ nhận ảnh bài viết dưới 1 MB');
+    const ten = `${randomUUID()}.jpg`;
+    await this.storage.upload(duongDanAnhBai(ten), data, 'image/jpeg');
+    return ten;
   }
 
   /** Đọc lại ảnh đã lưu (ảnh của mẫu quảng cáo) để gửi tiếp sang Zalo / Facebook. */

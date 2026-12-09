@@ -209,6 +209,10 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       return { group: 'MESSAGE', action: 'broadcast.article_create', summary: `Soạn bài viết Zalo (đang ẩn): "${chu(b.title, 80)}"`, targetId: '' };
     case 'POST /broadcasts/articles/:id/status':
       return { group: 'MESSAGE', action: 'broadcast.article_status', summary: b.status === 'show' ? 'Hiện bài viết Zalo cho khách thấy' : 'Ẩn bài viết Zalo', targetId: cid };
+    case 'POST /broadcasts/articles/images':
+      return { group: 'MESSAGE', action: 'broadcast.article_image', summary: 'Tải ảnh cho bài viết Zalo', targetId: '' };
+    case 'PUT /broadcasts/articles/:id':
+      return { group: 'MESSAGE', action: 'broadcast.article_update', summary: `Sửa bài viết Zalo: "${chu(b.title, 80)}"`, targetId: cid };
     case 'DELETE /broadcasts/articles/:id':
       return { group: 'MESSAGE', action: 'broadcast.article_delete', summary: 'Xoá bài viết Zalo trên OA', targetId: cid };
     case 'POST /broadcasts/templates':

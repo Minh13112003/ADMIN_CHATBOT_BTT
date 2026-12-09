@@ -1,12 +1,13 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { AuthUser, CurrentUser, Roles } from '../auth/auth.decorators';
 import { ZaloService } from '../channels/zalo.service';
 import { DO_DAI_TOI_DA, LOI_CHAO_TOI_DA, SO_BAI_TOI_DA, SO_KHACH_TOI_DA } from '../common/broadcast';
-import { BAI_DO_DAI_KHOI_TOI_DA, BAI_SO_KHOI_TOI_DA, dungBaiViet } from '../common/bai-viet-zalo';
+import { BAI_DO_DAI_KHOI_TOI_DA, BAI_SO_KHOI_TOI_DA, baiDeSua, dungBaiViet, ghepBaiSua } from '../common/bai-viet-zalo';
 import { Channel, Role } from '../generated/prisma/client';
+import { AttachmentsService } from '../storage/attachments.service';
 import { BroadcastsService } from './broadcasts.service';
 
 class KhachQuery {
@@ -100,7 +101,7 @@ class MauDto {
 /** Gửi quảng cáo đồng loạt (2026-11-30): sale, admin, admin phòng (trong phạm vi phòng) đều dùng được; Digital không. */
 @Controller('broadcasts')
 export class BroadcastsController {
-  constructor(private svc: BroadcastsService, private zalo: ZaloService) {}
+  constructor(private svc: BroadcastsService, private zalo: ZaloService, private tep: AttachmentsService) {}
 
   @Get('recipients')
   khach(@CurrentUser() me: AuthUser, @Query() q: KhachQuery) {
@@ -126,6 +127,15 @@ export class BroadcastsController {
     return this.zalo.taoBai(r.body);
   }
 
+  /** Tải ảnh cho bài viết (ảnh bìa, ảnh trong bài). Trả link công khai để Zalo tự tải. */
+  @Post('articles/images')
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
+  async taiAnhBai(@UploadedFile() file?: Express.Multer.File) {
+    if (!file) throw new BadRequestException('Chọn một ảnh');
+    const ten = await this.tep.luuAnhBai(file);
+    return { url: `${this.zalo.goc()}/api/v1/public/article-images/${ten}` };
+  }
+
   @Get('articles/progress')
   tienDoBai(@Query() q: TienDoQuery) {
     return this.zalo.tienDoBai(q.token);
@@ -146,6 +156,28 @@ export class BroadcastsController {
   async xoaBai(@Param('id') id: string) {
     if (!/^[\w-]{1,64}$/.test(id)) throw new BadRequestException('Mã bài viết không hợp lệ');
     await this.zalo.xoaBai(id);
+    return { ok: true };
+  }
+
+  /** Nội dung bài để mở khung sửa (2026-12-09): chỉ admin toàn quyền và admin phòng. */
+  @Get('articles/:id/edit')
+  @Roles(Role.ADMIN, Role.DEPT_ADMIN)
+  async baiDeSua(@Param('id') id: string) {
+    if (!/^[\w-]{1,64}$/.test(id)) throw new BadRequestException('Mã bài viết không hợp lệ');
+    return baiDeSua(await this.zalo.layBaiGoc(id));
+  }
+
+  /** Sửa bài: giữ nguyên trạng thái hiện/ẩn của bài. Bài có video, thẻ sản phẩm... thì từ chối để không làm mất các khối đó. */
+  @Put('articles/:id')
+  @Roles(Role.ADMIN, Role.DEPT_ADMIN)
+  async suaBai(@Param('id') id: string, @Body() dto: TaoBaiDto) {
+    if (!/^[\w-]{1,64}$/.test(id)) throw new BadRequestException('Mã bài viết không hợp lệ');
+    const cu = await this.zalo.layBaiGoc(id);
+    const khongHoTro = baiDeSua(cu).khongHoTro;
+    if (khongHoTro.length) throw new BadRequestException(`Bài có ${khongHoTro.join(', ')} nên chỉ sửa được trên web Zalo OA`);
+    const r = dungBaiViet({ title: dto.title, author: dto.author, description: dto.description, coverUrl: dto.coverUrl, blocks: dto.blocks });
+    if ('loi' in r) throw new BadRequestException(r.loi);
+    await this.zalo.suaBai(ghepBaiSua(id, r.body, cu));
     return { ok: true };
   }
 

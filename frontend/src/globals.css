@@ -267,6 +267,25 @@ textarea {
 .app-modal {
   width: min(var(--w, 560px), calc(100vw - 32px));
 }
+/* Khung soạn và xem trước bài viết Zalo: đoạn cách nhau, trích dẫn có vạch trái, chữ mờ khi trống. */
+.bai-soan p,
+.bai-soan blockquote {
+  margin: 0 0 0.75em;
+}
+.bai-soan blockquote {
+  border-left: 3px solid var(--color-line);
+  padding-left: 0.75em;
+  color: var(--color-muted);
+  font-style: italic;
+}
+.bai-soan img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+.bai-soan:empty::before {
+  content: attr(data-trong);
+  color: var(--color-muted);
+}
 .app-modal.app-full {
   margin: 0;
   width: 100vw;

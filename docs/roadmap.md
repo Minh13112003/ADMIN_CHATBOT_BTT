@@ -49,7 +49,7 @@ Chủ dự án xác nhận 11/11/2026: Inbound sẽ có tour riêng, không có 
 
 ## Nợ: quản lý bài viết Zalo giống trang Zalo OA (chủ dự án ghi 2026-12-09)
 Trang OA có sẵn các chức năng sau, chủ dự án muốn có trong trang này (chưa làm, chưa biết API Zalo nào hỗ trợ, cần đối chiếu tài liệu chính thức):
-- Menu mỗi bài: Sửa bài viết, Sao chép bài viết, Lấy URL bài viết, Tracking link, Tắt bình luận, Xoá bài viết, Quảng cáo bài viết.
+- Menu mỗi bài (đã làm 2026-12-09: Xem, Sửa, Xoá ở nút Thao tác của bảng số liệu; còn lại): Sao chép bài viết, Lấy URL bài viết, Tracking link, Tắt bình luận, Quảng cáo bài viết.
 - Cột số liệu: lượt xem, lượt thích, bình luận, chia sẻ; ngày xuất bản; trạng thái "Đã xuất bản".
 - Hạn mức xuất bản: OA đang hiện "Đã xuất bản 2/15 nội dung, thiết lập lại ngày 28/12/2026". Soạn bài, cho hiện bài phải tính hạn mức này.
 - Lọc: tìm kiếm bài viết, chọn trạng thái, lọc theo thời gian.

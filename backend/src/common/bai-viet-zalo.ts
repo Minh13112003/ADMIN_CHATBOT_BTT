@@ -26,7 +26,7 @@ const laHttps = (v: unknown): v is string => {
 /**
  * Dựng thân yêu cầu "tạo bài viết thường" của Zalo (`POST /v2.0/article/create`) từ dữ liệu sale nhập (2026-12-09).
  * Luôn đặt `status: 'hide'`: bài tạo ra chưa hiện cho khách, người có quyền xem lại rồi mới bấm hiện.
- * Chỉ nhận khối chữ và ảnh (ảnh phải là link https); chữ được đổi xuống dòng thành các đoạn riêng.
+ * Chỉ nhận khối chữ (HTML đã qua `lamSachHtmlBai`) và ảnh (link https).
  * Trả `loi` (tiếng Việt, dùng thẳng cho giao diện) hoặc `body`. Cấu trúc theo thư viện bên thứ ba, chưa đối chiếu tài liệu chính thức của Zalo.
  */
 export function dungBaiViet(v: BaiVao): { loi: string } | { body: Record<string, unknown> } {
@@ -44,8 +44,8 @@ export function dungBaiViet(v: BaiVao): { loi: string } | { body: Record<string,
   const body: Record<string, unknown>[] = [];
   for (const k of v.blocks) {
     if (k?.type === 'text') {
-      const chu = String(k.content ?? '').trim();
-      if (!chu) continue;
+      const chu = lamSachHtmlBai(String(k.content ?? ''));
+      if (!htmlSangChu(chu)) continue;
       if (chu.length > BAI_DO_DAI_KHOI_TOI_DA) return { loi: `Mỗi đoạn chữ tối đa ${BAI_DO_DAI_KHOI_TOI_DA} ký tự` };
       body.push({ type: 'text', content: chu });
     } else if (k?.type === 'image') {
@@ -70,6 +70,100 @@ export function dungBaiViet(v: BaiVao): { loi: string } | { body: Record<string,
     },
   };
 }
+
+export type BaiDeSua = {
+  title: string;
+  author: string;
+  description: string;
+  coverUrl: string;
+  blocks: ({ type: 'text'; content: string } | { type: 'image'; url: string })[];
+  /** Loại khối trong bài mà trang này chưa sửa được (video, thẻ sản phẩm...). Có thì không cho sửa ở đây. */
+  khongHoTro: string[];
+  /** Bài có định dạng ngoài đậm/nghiêng/gạch chân/trích dẫn (link, tiêu đề, màu chữ...): lưu lại sẽ mất định dạng đó. */
+  matDinhDang: boolean;
+};
+
+const TEN_KHOI: Record<string, string> = { video: 'video', product: 'thẻ sản phẩm', form: 'biểu mẫu', gift: 'hộp quà' };
+
+/**
+ * Đổi chi tiết bài Zalo (`getdetail`, phần `data`) thành dữ liệu cho khung soạn khi bấm Sửa (2026-12-09).
+ * Khối chữ làm sạch như khi tạo; ảnh chỉ nhận link https. Khối loại khác ghi vào `khongHoTro` để giao diện báo sửa trên Zalo OA.
+ */
+export function baiDeSua(d: any): BaiDeSua {
+  const khoi: any[] = Array.isArray(d?.body) ? d.body : [];
+  const blocks: BaiDeSua['blocks'] = [];
+  const khongHoTro = new Set<string>();
+  let matDinhDang = false;
+  for (const k of khoi) {
+    if (k?.type === 'text' && typeof k.content === 'string') {
+      const sach = lamSachHtmlBai(k.content);
+      if (!htmlSangChu(sach)) continue;
+      if ([...k.content.matchAll(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b/g)].some((m) => !THE_GIU.has(m[1]!.toLowerCase()) && m[1]!.toLowerCase() !== 'span')) matDinhDang = true;
+      blocks.push({ type: 'text', content: sach });
+    } else if (k?.type === 'image') {
+      const url = [k.url, k.photo_url].find(laHttps);
+      if (url) blocks.push({ type: 'image', url });
+    } else khongHoTro.add(TEN_KHOI[k?.type] ?? `khối "${String(k?.type ?? 'lạ')}"`);
+  }
+  if (d?.type === 'video') khongHoTro.add('video');
+  return {
+    title: htmlSangChu(String(d?.title ?? '')),
+    author: htmlSangChu(String(d?.author ?? '')),
+    description: htmlSangChu(String(d?.description ?? '')),
+    coverUrl: [d?.cover?.photo_url].find(laHttps) ?? '',
+    blocks,
+    khongHoTro: [...khongHoTro],
+    matDinhDang,
+  };
+}
+
+/**
+ * Thân yêu cầu `POST /v2.0/article/update` khi sửa bài: nội dung mới do `dungBaiViet` dựng, nhưng giữ nguyên trạng thái
+ * (đang hiện thì vẫn hiện), bình luận, link theo dõi và media liên quan của bài cũ. Chưa chạy với OA thật.
+ */
+export function ghepBaiSua(id: string, moi: Record<string, unknown>, cu: any): Record<string, unknown> {
+  return {
+    ...moi,
+    id,
+    status: cu?.status === 'show' ? 'show' : 'hide',
+    comment: cu?.comment === 'hide' ? 'hide' : 'show',
+    tracking_link: laHttps(cu?.tracking_link) ? cu.tracking_link : moi.tracking_link,
+    related_medias: Array.isArray(cu?.related_medias) ? cu.related_medias : [],
+  };
+}
+
+/** Thẻ được giữ trong khối chữ của bài: đoạn, xuống dòng, đậm, nghiêng, gạch chân, trích dẫn. */
+const THE_GIU = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'blockquote']);
+
+/**
+ * Làm sạch HTML của khối chữ trước khi gửi Zalo (2026-12-09, trình soạn có định dạng). Chỉ giữ các thẻ trong `THE_GIU`,
+ * bỏ mọi thuộc tính (style, onclick, href...), bỏ hẳn `<script>`/`<style>` kèm nội dung, thẻ khác bỏ thẻ giữ chữ.
+ * Dấu `<` `>` lẻ trong chữ được mã hoá. Zalo trả nội dung bài dạng `<p>`, nhưng việc Zalo hiện đúng các thẻ còn lại khi tạo bài **chưa kiểm chứng**.
+ */
+export function lamSachHtmlBai(html: string): string {
+  const s = String(html ?? '').replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  const maHoa = (t: string) => t.replace(/&(?!(?:[a-z]+|#\d+|#x[0-9a-f]+);)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let ra = '';
+  let i = 0;
+  // Thẻ thật không có khoảng trắng sau "<" (trình duyệt cũng coi "a < b" là chữ).
+  const the = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g;
+  for (let m = the.exec(s); m; m = the.exec(s)) {
+    ra += maHoa(s.slice(i, m.index));
+    i = m.index + m[0].length;
+    const ten = m[2]!.toLowerCase();
+    if (!THE_GIU.has(ten)) continue;
+    if (ten === 'br') ra += '<br>';
+    else ra += m[1] ? `</${ten}>` : `<${ten}>`;
+  }
+  ra += maHoa(s.slice(i));
+  return ra.trim();
+}
+
+/** Tên file ảnh bài viết lưu trên máy chủ: chỉ nhận đúng dạng do máy chủ tự đặt (uuid + .jpg), chặn đường dẫn lạ. */
+export const TEN_ANH_BAI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
+export const duongDanAnhBai = (ten: string) => `bai-viet/${ten}`;
+/** Zalo giới hạn ảnh bài viết 1 MB (theo thư viện bên thứ ba). */
+export const ANH_BAI_TOI_DA_BYTE = 1024 * 1024;
 
 export function htmlSangChu(html: string): string {
   const chu = html

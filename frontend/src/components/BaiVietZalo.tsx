@@ -141,6 +141,7 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
   const [chon, setChon] = useState<Map<string, BaiViet>>(new Map());
   const [guiNhieu, setGuiNhieu] = useState(false);
   const [soan, setSoan] = useState(false);
+  const [sua, setSua] = useState<BaiViet | null>(null);
   const [kieuHien, setKieuHien] = useState<'the' | 'bang'>('the');
   const [xoa, setXoa] = useState<BaiViet | null>(null);
   const [dangXoa, setDangXoa] = useState(false);
@@ -289,8 +290,12 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
                     <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${tamThoi || b.hidden ? 'bg-neutral-soft text-neutral-ink' : 'bg-green-soft text-green-ink'}`}>{tamThoi ? 'Chờ duyệt' : b.hidden ? 'Đã ẩn' : 'Đã xuất bản'}</span>
                   </td>
                   <td className="whitespace-nowrap px-4 py-2 text-right">
-                    <button type="button" onClick={() => setDangXem(b)} className="btn btn-ghost btn-sm">Xem</button>
-                    {duocXoa && <button type="button" onClick={() => { setLoiXoa(''); setXoa(b); }} aria-label={`Xoá bài ${b.title}`} className="btn btn-danger btn-sm ml-2">Xoá</button>}
+                    <NutThaoTac
+                      ten={b.title}
+                      onXem={() => setDangXem(b)}
+                      onSua={duocXoa && loai === 'normal' ? () => setSua(b) : undefined}
+                      onXoa={duocXoa ? () => { setLoiXoa(''); setXoa(b); } : undefined}
+                    />
                   </td>
                 </tr>
               ))}
@@ -316,7 +321,6 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
               <div className="flex items-center gap-2 border-t border-line px-4 py-3">
                 <button type="button" onClick={() => setDangXem(b)} className="btn btn-primary btn-sm flex-1">Xem bài viết</button>
                 {b.link && <a href={b.link} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">Mở trên Zalo</a>}
-                {duocXoa && <button type="button" onClick={() => { setLoiXoa(''); setXoa(b); }} aria-label={`Xoá bài ${b.title}`} className="btn btn-danger btn-sm">Xoá</button>}
               </div>
             </li>
           ))}
@@ -381,6 +385,7 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
 
       {dangXem && <XemBaiViet bai={dangXem} onClose={() => setDangXem(null)} />}
       {soan && <SoanBaiViet onClose={() => setSoan(false)} onDaTao={() => void mutate()} />}
+      {sua && <SoanBaiViet suaId={sua.id} onClose={() => setSua(null)} onDaTao={() => { void mutate(); thongBao('Đã lưu bài viết', 'Zalo có thể mất ít phút để cập nhật nội dung mới. Bấm "Làm mới" nếu chưa thấy thay đổi.'); }} />}
       {xoa && (
         <Modal
           title="Xoá bài viết trên Zalo?"
@@ -489,5 +494,75 @@ export function TimBaiVietDialog({ khach, onClose, onChen }: { khach: KhachMot; 
       {conNua && <div className="flex justify-center pt-3"><span ref={ganCuoi} aria-hidden="true" /><button type="button" disabled={dangTaiThem} onClick={() => void setSize(size + 1)} className="btn btn-ghost">{dangTaiThem ? 'Đang tải thêm...' : 'Tải thêm bài viết'}</button></div>}
       {hopTB}
     </Modal>
+  );
+}
+
+/**
+ * Nút "Thao tác" ở bảng số liệu bài viết (2026-12-09): Xem, Sửa, Xoá (Sửa và Xoá chỉ admin toàn quyền, admin phòng).
+ * Bảng nằm trong khung cuộn ngang nên menu dùng vị trí cố định theo nút, đóng khi cuộn, đổi cỡ, bấm ra ngoài hoặc Esc.
+ */
+function NutThaoTac({ ten, onXem, onSua, onXoa }: { ten: string; onXem: () => void; onSua?: () => void; onXoa?: () => void }) {
+  const [viTri, setViTri] = useState<{ top: number; right: number } | null>(null);
+  const nut = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!viTri) return;
+    const dong = () => setViTri(null);
+    const bam = (e: MouseEvent | TouchEvent) => {
+      const n = e.target as Node;
+      if (!menu.current?.contains(n) && !nut.current?.contains(n)) dong();
+    };
+    const phim = (e: KeyboardEvent) => { if (e.key === 'Escape') { dong(); nut.current?.focus(); } };
+    document.addEventListener('mousedown', bam);
+    document.addEventListener('touchstart', bam);
+    document.addEventListener('keydown', phim);
+    window.addEventListener('scroll', dong, true);
+    window.addEventListener('resize', dong);
+    menu.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    return () => {
+      document.removeEventListener('mousedown', bam);
+      document.removeEventListener('touchstart', bam);
+      document.removeEventListener('keydown', phim);
+      window.removeEventListener('scroll', dong, true);
+      window.removeEventListener('resize', dong);
+    };
+  }, [viTri]);
+  const bat = () => {
+    if (viTri) return setViTri(null);
+    const r = nut.current?.getBoundingClientRect();
+    if (!r) return;
+    // Gần đáy màn hình thì mở lên trên để không bị che.
+    const cao = 44 * (1 + (onSua ? 1 : 0) + (onXoa ? 1 : 0)) + 8;
+    setViTri({ top: window.innerHeight - r.bottom < cao + 8 ? r.top - cao - 4 : r.bottom + 4, right: window.innerWidth - r.right });
+  };
+  const chon = (f: () => void) => () => { setViTri(null); f(); };
+  const muc = 'flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm hover:bg-fill';
+  return (
+    <>
+      <button ref={nut} type="button" onClick={bat} aria-haspopup="menu" aria-expanded={!!viTri} aria-label={`Thao tác với bài ${ten}`} className="btn btn-ghost btn-sm gap-1.5">
+        Thao tác
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      {viTri && (
+        <div ref={menu} role="menu" aria-label={`Thao tác với bài ${ten}`} style={{ top: viTri.top, right: viTri.right }} className="fixed z-40 w-40 rounded-xl border border-line bg-surface p-1 text-left shadow-lg">
+          <button type="button" role="menuitem" onClick={chon(onXem)} className={muc}>
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+            Xem
+          </button>
+          {onSua && (
+            <button type="button" role="menuitem" onClick={chon(onSua)} className={muc}>
+              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+              Sửa
+            </button>
+          )}
+          {onXoa && (
+            <button type="button" role="menuitem" onClick={chon(onXoa)} className={`${muc} text-brand-text hover:bg-brand-faint`}>
+              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
+              Xoá
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 }
