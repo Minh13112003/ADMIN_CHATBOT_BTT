@@ -33,9 +33,13 @@ export function linkHopLe(raw: string): URL | null {
   return u;
 }
 
-const giaiMa = (s: string) => s
-  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#x27;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-  .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+const TEN_KY_TU: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+const maSo = (n: number) => (Number.isInteger(n) && n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : null);
+
+/** Giải mã ký tự HTML một lượt (`&#x1b0;` hex như Facebook dùng, `&#432;` thập phân, tên thường gặp), để `&amp;#x1b0;` không bị giải mã 2 lần. */
+export const giaiMa = (s: string) => s
+  .replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]+));/gi, (goc, hex?: string, so?: string, ten?: string) =>
+    (hex ? maSo(parseInt(hex, 16)) : so ? maSo(Number(so)) : TEN_KY_TU[ten!.toLowerCase()]) ?? goc)
   .replace(/\s+/g, ' ').trim();
 
 /** Đọc og:title / og:description / og:image (thiếu thì <title>, meta description). Ảnh tương đối đổi thành tuyệt đối, chỉ nhận https. */

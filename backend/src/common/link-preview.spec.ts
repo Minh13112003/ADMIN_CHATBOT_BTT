@@ -1,4 +1,16 @@
-import { docTheMeta, ipNoiBo, linkHopLe } from './link-preview';
+import { docTheMeta, giaiMa, ipNoiBo, linkHopLe } from './link-preview';
+
+describe('giaiMa', () => {
+  it('giải mã ký tự hex Facebook dùng cho chữ có dấu', () => {
+    expect(giaiMa('8K l&#x1b0;&#x1ee3;t xem &#xb7; 294 c&#x1ea3;m x&#xfa;c')).toBe('8K lượt xem · 294 cảm xúc');
+    expect(giaiMa('&#x201c;&#x110;&#x1ea0;I TI&#x1ec6;C&#x201d; &#x1f389;')).toBe('“ĐẠI TIỆC” 🎉');
+  });
+  it('giải mã thập phân, tên, và chỉ một lượt', () => {
+    expect(giaiMa('Ti&#7871;ng Vi&#7879;t &amp; &quot;a&quot; &lt;b&gt;&nbsp;c')).toBe('Tiếng Việt & "a" <b> c');
+    expect(giaiMa('&amp;#x1b0;')).toBe('&#x1b0;');
+    expect(giaiMa('&#xd800; &foo;')).toBe('&#xd800; &foo;');
+  });
+});
 
 describe('linkHopLe', () => {
   it('chỉ nhận https tên miền công khai', () => {
