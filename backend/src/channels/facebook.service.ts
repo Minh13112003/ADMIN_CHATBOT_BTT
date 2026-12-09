@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GIOI_HAN_TEP_TOI_DA } from '../common/attachments';
-import { GRAPH, SU_KIEN_WEBHOOK, appSecretProof, chiaDoan, loiGraph, loiToken } from '../common/facebook';
+import { GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, loiGraph, loiToken, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
 import { giaiMa, maHoa } from '../common/secret-box';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttachmentsService, type TepDaLuu } from '../storage/attachments.service';
@@ -216,6 +216,34 @@ export class FacebookService {
       this.log.warn(`Không lấy được hồ sơ khách Facebook: ${this.hoSoLoi.lyDo}`);
     }
     return { ten, anh };
+  }
+
+  /**
+   * Mọi cuộc trò chuyện Messenger của Trang, mới nhất trước (`GET /{page-id}/conversations`, lật trang bằng con trỏ `after`).
+   * Meta không có lọc theo ngày cho API này. Cần quyền `pages_messaging` và ứng dụng đã được duyệt để thấy khách không có vai trò trong ứng dụng.
+   */
+  async cuocTroChuyen(toiDa = 3000): Promise<CuocTroChuyenFb[]> {
+    const c = await this.doc();
+    if (!c.pageId) throw new BadRequestException('Facebook chưa được kết nối (thiếu ID Trang)');
+    const tat: CuocTroChuyenFb[] = [];
+    let after: string | undefined;
+    while (tat.length < toiDa) {
+      const j = await this.goi(`/${encodeURIComponent(c.pageId)}/conversations`, { query: { platform: 'messenger', fields: 'participants,updated_time', limit: '50', ...(after ? { after } : {}) }, c });
+      const trang = docCuocTroChuyen(j.data, c.pageId);
+      tat.push(...trang);
+      const tiep = typeof j.paging?.cursors?.after === 'string' ? j.paging.cursors.after : undefined;
+      if (!j.paging?.next || !tiep || !Array.isArray(j.data) || !j.data.length) break;
+      after = tiep;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return tat.slice(0, toiDa);
+  }
+
+  /** 20 tin gần nhất của một cuộc trò chuyện (giới hạn của Meta), cũ nhất trước. */
+  async tinCu(conversationId: string): Promise<TinFbCu[]> {
+    const c = await this.doc();
+    const j = await this.goi(`/${encodeURIComponent(conversationId)}/messages`, { query: { fields: 'id,created_time,from,message,attachments,sticker', limit: String(SO_TIN_CU_TOI_DA) }, c });
+    return docTinCu(j.data, c.pageId ?? '');
   }
 
   /** Tải ảnh/PDF khách gửi về máy chủ (link Facebook có hạn). Không được thì null để ghi dòng chữ thay thế. */

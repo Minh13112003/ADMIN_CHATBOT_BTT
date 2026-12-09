@@ -1,5 +1,38 @@
 import { createHmac } from 'crypto';
-import { appSecretProof, bangNhau, chiaDoan, chuKyFacebookHopLe, loiGraph, loiToken, phanTichFacebook } from './facebook';
+import { appSecretProof, bangNhau, chiaDoan, chuKyFacebookHopLe, docCuocTroChuyen, docTinCu, loiGraph, loiToken, phanTichFacebook } from './facebook';
+
+describe('docCuocTroChuyen', () => {
+  it('lấy người không phải Trang làm khách, bỏ mục thiếu id / giờ / khách', () => {
+    const ds = docCuocTroChuyen(
+      [
+        { id: 't_1', updated_time: '2026-12-08T10:00:00+0000', participants: { data: [{ id: 'PAGE', name: 'BenThanh' }, { id: '123', name: ' Nguyễn Nhật Minh ' }] } },
+        { id: 't_2', updated_time: '2026-12-08T10:00:00+0000', participants: { data: [{ id: 'PAGE' }] } },
+        { updated_time: '2026-12-08T10:00:00+0000', participants: { data: [{ id: '9' }] } },
+      ],
+      'PAGE',
+    );
+    expect(ds).toEqual([{ id: 't_1', psid: '123', ten: 'Nguyễn Nhật Minh', gio: new Date('2026-12-08T10:00:00Z') }]);
+    expect(docCuocTroChuyen(undefined, 'PAGE')).toEqual([]);
+  });
+});
+
+describe('docTinCu', () => {
+  it('xếp cũ trước, phân biệt tin khách / Trang, đọc ảnh, tệp, sticker, bỏ tin rỗng và link không https', () => {
+    const tin = docTinCu(
+      [
+        { id: 'm_3', created_time: '2026-12-08T10:02:00+0000', from: { id: 'PAGE' }, message: 'Dạ em chào anh' },
+        { id: 'm_2', created_time: '2026-12-08T10:01:00+0000', from: { id: '123' }, message: '', attachments: { data: [{ image_data: { url: 'https://x/a.jpg' } }, { name: 'a.pdf', file_url: 'https://x/a.pdf' }, { file_url: 'http://x/b' }] } },
+        { id: 'm_1', created_time: '2026-12-08T10:00:00+0000', from: { id: '123' }, message: 'Tour Nhật còn chỗ không' },
+        { id: 'm_4', created_time: '2026-12-08T10:03:00+0000', from: { id: '123' }, sticker: 'https://x/s.png' },
+        { id: 'm_5', created_time: '2026-12-08T10:04:00+0000', from: { id: '123' }, message: '' },
+      ],
+      'PAGE',
+    );
+    expect(tin.map((t) => [t.mid, t.tuKhach])).toEqual([['m_1', true], ['m_2', true], ['m_3', false], ['m_4', true]]);
+    expect(tin[1].tep).toEqual([{ loai: 'image', url: 'https://x/a.jpg', ten: null }, { loai: 'file', url: 'https://x/a.pdf', ten: 'a.pdf' }]);
+    expect(tin[3].tep[0].loai).toBe('sticker');
+  });
+});
 
 describe('chuKyFacebookHopLe', () => {
   const goc = '{"object":"page","entry":[]}';

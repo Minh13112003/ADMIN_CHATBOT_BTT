@@ -210,7 +210,7 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
       onClose={onClose}
       footer={
         <div className="flex w-full flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setXemTruoc(true)} className="btn btn-ghost">Xem trước</button>
+          <button type="button" onClick={() => setXemTruoc(true)} className="btn btn-ghost lg:hidden">Xem trước</button>
           <div className="min-w-0 flex-1 px-2"><ErrorText>{loi}</ErrorText></div>
           <button type="button" onClick={onClose} className="btn btn-ghost">Huỷ</button>
           {suaId && <button type="button" onClick={() => void gui(false)} disabled={!!dangGui} className="btn btn-primary">{dangGui ? 'Đang lưu...' : 'Lưu thay đổi'}</button>}
@@ -219,7 +219,7 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
         </div>
       }
     >
-      <div className="mx-auto grid w-full max-w-[1120px] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mx-auto grid w-full max-w-[1400px] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
         <div className="flex min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 max-sm:p-4">
           <O ten="Ảnh đại diện" batBuoc>
             <AnhDaiDien url={bia} dangTai={dangTaiBia} onChon={(f) => void doiBia(f)} onXoa={() => setBia('')} />
@@ -248,8 +248,24 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
           </O>
         </div>
 
-        <aside aria-label="Mẫu và điền nhanh" className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-0">
-          {!suaId && <section aria-labelledby="mau-co-san" className="rounded-xl border border-line bg-surface p-4">
+        <aside aria-label="Xem trước bài viết" className="hidden min-w-0 lg:sticky lg:top-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:max-h-[calc(100dvh-11rem)] lg:flex-col">
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold">Xem trước</h3>
+            <span className="text-xs text-muted">Cập nhật ngay khi bạn gõ</span>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto rounded-[28px] border-[6px] border-line bg-surface p-4 shadow-sm">
+            <NoiDungXemTruoc bia={bia} tieuDe={tieuDe} tacGia={tacGia} moTa={moTa} bien={bien} noiDung={TH(noiDung)} chuNut={chuNut} linkNut={linkNut} />
+          </div>
+          <p className="mt-2 text-xs text-muted">Gần giống cách bài hiện trên Zalo, không giống hoàn toàn.</p>
+        </aside>
+
+        <details className="group min-w-0 rounded-xl border border-line bg-surface lg:col-start-1">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-semibold">
+            {suaId ? 'Điền nhanh và đoạn hay dùng' : 'Mẫu có sẵn, Điền nhanh và đoạn hay dùng'}
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-open:rotate-180"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+        <div className="grid gap-4 border-t border-line p-4 md:grid-cols-3">
+          {!suaId && <section aria-labelledby="mau-co-san" className="min-w-0">
             <h3 id="mau-co-san" className="text-sm font-semibold">Mẫu có sẵn</h3>
             <p className="mb-2 text-xs text-muted">Không bắt buộc. Chọn mẫu sẽ điền tiêu đề, mô tả và nội dung.</p>
             <ul className="flex flex-col gap-1.5">
@@ -263,7 +279,7 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
               ))}
             </ul>
           </section>}
-          <section aria-labelledby="dien-nhanh" className="rounded-xl border border-line bg-surface p-4">
+          <section aria-labelledby="dien-nhanh" className="min-w-0">
             <h3 id="dien-nhanh" className="text-sm font-semibold">Điền nhanh</h3>
             <p className="mb-3 text-xs text-muted">Chỗ dạng {'{tên}'} trong bài tự thay bằng thông tin ở đây.</p>
             <div className="flex flex-col gap-2.5">
@@ -279,7 +295,7 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
               ))}
             </div>
           </section>
-          <section aria-labelledby="doan-hay-dung" className="rounded-xl border border-line bg-surface p-4">
+          <section aria-labelledby="doan-hay-dung" className="min-w-0">
             <h3 id="doan-hay-dung" className="mb-2 text-sm font-semibold">Đoạn hay dùng <span className="font-normal text-muted">(thêm vào cuối bài)</span></h3>
             <div className="flex flex-wrap gap-2">
               {DOAN_HAY_DUNG.map((d) => (
@@ -287,7 +303,8 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
               ))}
             </div>
           </section>
-        </aside>
+        </div>
+        </details>
       </div>
 
       {xemTruoc && (
@@ -503,8 +520,19 @@ function KhungNoiDung({ khung, onDoi, onLoi, onChuaHoTro }: { khung: RefObject<H
   );
 }
 
-/** Xem trước bài như trên điện thoại. Chỗ chưa điền được tô nổi. */
-function XemTruoc({ onClose, bia, tieuDe, tacGia, moTa, bien, noiDung, chuNut, linkNut }: { onClose: () => void; bia: string; tieuDe: string; tacGia: string; moTa: string; bien: Record<string, string>; noiDung: string; chuNut: string; linkNut: string }) {
+type XemTruocProps = { bia: string; tieuDe: string; tacGia: string; moTa: string; bien: Record<string, string>; noiDung: string; chuNut: string; linkNut: string };
+
+/** Xem trước trên màn hình hẹp (dưới 1024px): mở thành hộp vì không đủ chỗ cho cột bên phải. */
+function XemTruoc({ onClose, ...p }: XemTruocProps & { onClose: () => void }) {
+  return (
+    <Modal title="Xem trước bài viết" subtitle="Gần giống cách bài hiện trên Zalo, không giống hoàn toàn." onClose={onClose} width={440}>
+      <NoiDungXemTruoc {...p} />
+    </Modal>
+  );
+}
+
+/** Thân bài xem trước như trên điện thoại. Chỗ chưa điền được tô nổi. */
+function NoiDungXemTruoc({ bia, tieuDe, tacGia, moTa, bien, noiDung, chuNut, linkNut }: XemTruocProps) {
   const tam = document.createElement('div');
   tam.innerHTML = noiDung;
   const khoi = tachKhoi(tam);
@@ -512,7 +540,6 @@ function XemTruoc({ onClose, bia, tieuDe, tacGia, moTa, bien, noiDung, chuNut, l
   const toNoi = (html: string) => lamSachHtml(html).replace(/\{(\w+)\}/g, '<mark class="rounded bg-brand-faint px-1 font-semibold text-brand-text">{$1}</mark>');
   const chu = (x: string) => toNoi(maHoa(thayBien(x, bien)));
   return (
-    <Modal title="Xem trước bài viết" subtitle="Gần giống cách bài hiện trên Zalo, không giống hoàn toàn." onClose={onClose} width={440}>
       <article className="flex flex-col gap-3 text-[0.9375rem] leading-relaxed">
         {laHttps(bia) ? <img src={bia} alt="" className="aspect-[16/9] w-full rounded-lg object-cover" /> : <div className="grid aspect-[16/9] place-items-center rounded-lg bg-fill text-sm text-muted">Chưa có ảnh đại diện</div>}
         <h3 className="break-words text-lg font-semibold leading-snug" dangerouslySetInnerHTML={{ __html: tieuDe.trim() ? chu(tieuDe) : '(Chưa có tiêu đề)' }} />
@@ -524,7 +551,6 @@ function XemTruoc({ onClose, bia, tieuDe, tacGia, moTa, bien, noiDung, chuNut, l
         {khoi.length === 0 && <p className="text-sm text-muted">Chưa có nội dung.</p>}
         {chuNut.trim() && linkNut.trim() && <p className="break-words"><b dangerouslySetInnerHTML={{ __html: chu(chuNut) }} />: <span className="text-brand-text">{linkNut}</span></p>}
       </article>
-    </Modal>
   );
 }
 

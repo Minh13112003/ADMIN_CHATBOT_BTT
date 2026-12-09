@@ -93,6 +93,8 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(e) => {
+        // Đóng hộp chọn file (input type=file) cũng phát sự kiện cancel nổi lên dialog: chỉ đóng khi chính dialog bị huỷ (Esc).
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         onClose();
       }}
@@ -169,6 +171,8 @@ export function Modal({
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(e) => {
+        // Đóng hộp chọn file (input type=file) cũng phát sự kiện cancel nổi lên dialog: chỉ đóng khi chính dialog bị huỷ (Esc).
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         onClose();
       }}
@@ -400,7 +404,12 @@ export function HopThongBao({ tieuDe, noiDung, onClose }: { tieuDe: string; noiD
       role="alertdialog"
       aria-labelledby={titleId}
       aria-describedby={textId}
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onCancel={(e) => {
+        // Đóng hộp chọn file (input type=file) cũng phát sự kiện cancel nổi lên dialog: chỉ đóng khi chính dialog bị huỷ (Esc).
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       className="app-dialog"
       style={{ width: 'min(420px, calc(100vw - 32px))' }}

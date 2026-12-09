@@ -89,6 +89,60 @@ export function phanTichFacebook(body: unknown): SuKienFb[] {
   return ra;
 }
 
+/** Meta chỉ cho đọc chi tiết 20 tin gần nhất của mỗi cuộc trò chuyện (tài liệu Conversations API); tin cũ hơn báo "đã bị xoá". */
+export const SO_TIN_CU_TOI_DA = 20;
+
+export type CuocTroChuyenFb = { id: string; psid: string; ten: string | null; gio: Date };
+export type TinFbCu = { mid: string; tuKhach: boolean; text: string; tep: DinhKemFb[]; thoiGian: Date };
+
+const ngay = (v: unknown): Date | null => {
+  const d = typeof v === 'string' || typeof v === 'number' ? new Date(typeof v === 'number' && v < 1e12 ? v * 1000 : v) : null;
+  return d && !Number.isNaN(d.getTime()) ? d : null;
+};
+
+/** Danh sách cuộc trò chuyện của Trang (`GET /{page-id}/conversations?fields=participants,updated_time`): người không phải Trang là khách. */
+export function docCuocTroChuyen(data: unknown, pageId: string): CuocTroChuyenFb[] {
+  if (!Array.isArray(data)) return [];
+  const ra: CuocTroChuyenFb[] = [];
+  for (const c of data as Record<string, any>[]) {
+    const id = chu(c?.id);
+    const gio = ngay(c?.updated_time);
+    const nguoi = (Array.isArray(c?.participants?.data) ? c.participants.data : []) as { id?: unknown; name?: unknown }[];
+    const khach = nguoi.find((n) => n && String(n.id ?? '') && String(n.id) !== pageId);
+    if (!id || !gio || !khach) continue;
+    ra.push({ id, psid: String(khach.id), ten: chu(khach.name).slice(0, 120) || null, gio });
+  }
+  return ra;
+}
+
+/**
+ * Tin của một cuộc trò chuyện (`GET /{conversation-id}/messages?fields=id,created_time,from,message,attachments,sticker`), cũ nhất trước.
+ * Người gửi khác Trang là khách. Tệp: ảnh (`image_data.url`), video (`video_data.url`), tệp khác (`file_url`), sticker (`sticker`).
+ */
+export function docTinCu(data: unknown, pageId: string): TinFbCu[] {
+  if (!Array.isArray(data)) return [];
+  const ra: TinFbCu[] = [];
+  for (const m of data as Record<string, any>[]) {
+    const mid = chu(m?.id);
+    const thoiGian = ngay(m?.created_time);
+    const tu = chu(m?.from?.id);
+    if (!mid || !thoiGian || !tu) continue;
+    const tep: DinhKemFb[] = [];
+    if (/^https:\/\//.test(chu(m.sticker))) tep.push({ loai: 'sticker', url: chu(m.sticker), ten: null });
+    for (const d of (Array.isArray(m?.attachments?.data) ? m.attachments.data : []) as Record<string, any>[]) {
+      const anh = chu(d?.image_data?.url);
+      const video = chu(d?.video_data?.url);
+      const tepKhac = chu(d?.file_url);
+      const [loai, url] = /^https:\/\//.test(anh) ? ['image', anh] : /^https:\/\//.test(video) ? ['video', video] : ['file', tepKhac];
+      if (/^https:\/\//.test(url)) tep.push({ loai, url, ten: chu(d?.name) || null });
+    }
+    const text = chu(m.message);
+    if (!text && !tep.length) continue;
+    ra.push({ mid, tuKhach: tu !== pageId, text, tep, thoiGian });
+  }
+  return ra.sort((a, b) => a.thoiGian.getTime() - b.thoiGian.getTime());
+}
+
 /** Cắt tin dài thành các đoạn không quá `toiDa` ký tự, ưu tiên cắt ở xuống dòng rồi khoảng trắng. */
 export function chiaDoan(text: string, toiDa = DO_DAI_TIN_TOI_DA): string[] {
   const ra: string[] = [];

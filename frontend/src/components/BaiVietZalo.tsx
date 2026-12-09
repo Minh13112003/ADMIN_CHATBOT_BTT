@@ -50,6 +50,35 @@ function useTuTaiThem(can: boolean, taiThem: () => void) {
 }
 
 /**
+ * Mã QR mở bài trên Zalo, giống khung "Quét để xem trên Zalo" của trang Quản lý OA. Tạo ngay trên máy từ link bài,
+ * không gửi link đi đâu. Chỉ hiện ở màn hình rộng (quét bằng điện thoại khi đang xem trên máy tính).
+ */
+function MaQrBai({ link }: { link: string }) {
+  const [anh, setAnh] = useState<string | null>(null);
+  const [loi, setLoi] = useState(false);
+  useEffect(() => {
+    let con = true;
+    setAnh(null);
+    setLoi(false);
+    import('qrcode')
+      .then((q) => q.toDataURL(link, { margin: 1, width: 360, errorCorrectionLevel: 'M' }))
+      .then((u) => { if (con) setAnh(u); })
+      .catch(() => { if (con) setLoi(true); });
+    return () => { con = false; };
+  }, [link]);
+  return (
+    <aside aria-label="Mã QR của bài" className="hidden shrink-0 lg:sticky lg:top-0 lg:block lg:w-56">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-surface p-5 text-center shadow-sm">
+        <p className="text-sm text-muted">Quét để xem trên Zalo</p>
+        {anh && <img src={anh} alt="Mã QR mở bài viết trên Zalo" className="size-40 rounded bg-white p-1" />}
+        {!anh && !loi && <div role="status" aria-label="Đang tạo mã QR" className="size-40 animate-pulse rounded bg-fill" />}
+        {loi && <p className="text-xs text-muted">Không tạo được mã QR. Bấm "Mở trên Zalo" để xem.</p>}
+      </div>
+    </aside>
+  );
+}
+
+/**
  * Xem nội dung bài ngay trong trang (hộp có nền mờ). Ưu tiên nội dung: đọc hết bài trước, kéo xuống cuối là phần
  * "Gửi bài này cho khách" (một bài cho nhiều khách). Bài đang chờ duyệt (chưa có link) chỉ xem.
  */
@@ -78,6 +107,8 @@ export function XemBaiViet({ bai, onClose }: { bai: BaiViet; onClose: () => void
         </div>
       }
     >
+      <div className="lg:flex lg:items-start lg:gap-6">
+      <div className="min-w-0 flex-1">
       {bia && <img src={bia} alt="" referrerPolicy="no-referrer" className="mb-4 aspect-[16/9] w-full rounded-lg border border-line object-cover" />}
       <h3 className="text-xl font-semibold leading-snug">{data?.title || bai.title || '(Không có tiêu đề)'}</h3>
       <p className="mt-1 text-xs text-muted">{meta}</p>
@@ -110,6 +141,9 @@ export function XemBaiViet({ bai, onClose }: { bai: BaiViet; onClose: () => void
           {data.body.length === 0 && !data.description && <p className="text-sm text-muted">Bài này chưa có nội dung hiển thị. Bấm "Mở trên Zalo" để xem.</p>}
         </div>
       )}
+      </div>
+      {bai.link && <MaQrBai link={bai.link} />}
+      </div>
       {bai.link && (
         <section ref={phanGui} aria-labelledby="gui-bai-nay" className="mt-8 scroll-mt-2 border-t border-line pt-5">
           <h3 id="gui-bai-nay" className="text-lg font-semibold">Gửi bài này cho khách</h3>
@@ -263,12 +297,12 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
             <thead>
               <tr className="border-b border-line text-left text-xs text-muted">
                 <th className="px-4 py-2.5 font-medium">Ngày đăng</th>
-                <th className="px-2 py-2.5 font-medium">Bài viết</th>
-                <th className="px-3 py-2.5 text-right font-medium">Lượt xem</th>
-                <th className="px-3 py-2.5 text-right font-medium">Lượt thích</th>
-                <th className="px-3 py-2.5 text-right font-medium">Bình luận</th>
-                <th className="px-3 py-2.5 text-right font-medium">Chia sẻ</th>
-                <th className="px-3 py-2.5 font-medium">Trạng thái</th>
+                <th className="w-[38%] px-2 py-2.5 font-medium">Bài viết</th>
+                <th className="px-3 py-2.5 text-right font-medium whitespace-nowrap">Lượt xem</th>
+                <th className="px-3 py-2.5 text-right font-medium whitespace-nowrap">Lượt thích</th>
+                <th className="px-3 py-2.5 text-right font-medium whitespace-nowrap">Bình luận</th>
+                <th className="px-3 py-2.5 text-right font-medium whitespace-nowrap">Chia sẻ</th>
+                <th className="whitespace-nowrap px-3 py-2.5 font-medium">Trạng thái</th>
                 <th className="px-4 py-2.5"><span className="sr-only">Thao tác</span></th>
               </tr>
             </thead>
@@ -287,7 +321,7 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
                   <td className="px-3 py-2 text-right tabular-nums">{soHoacGach(b.comments)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{so(b.shares)}</td>
                   <td className="px-3 py-2">
-                    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${tamThoi || b.hidden ? 'bg-neutral-soft text-neutral-ink' : 'bg-green-soft text-green-ink'}`}>{tamThoi ? 'Chờ duyệt' : b.hidden ? 'Đã ẩn' : 'Đã xuất bản'}</span>
+                    <span className={`whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ${tamThoi || b.hidden ? 'bg-neutral-soft text-neutral-ink' : 'bg-green-soft text-green-ink'}`}>{tamThoi ? 'Chờ duyệt' : b.hidden ? 'Đã ẩn' : 'Đã xuất bản'}</span>
                   </td>
                   <td className="whitespace-nowrap px-4 py-2 text-right">
                     <NutThaoTac
