@@ -47,6 +47,13 @@ Chủ dự án xác nhận 11/11/2026: Inbound sẽ có tour riêng, không có 
 - **Cập nhật 2026-11-18:** chủ dự án đã nối thành công ở chế độ thử (token từ tài khoản có toàn quyền Trang). Còn: gửi **Xét duyệt ứng dụng** cho `pages_messaging` và `pages_manage_metadata` (cần video quay màn hình, mô tả cách dùng, link chính sách quyền riêng tư; có thể bị đòi xác minh doanh nghiệp), chuyển ứng dụng sang Live, và thay token bằng token Người dùng hệ thống (xem Lưu ý trước khi bàn giao).
 - **Còn lại sau khi chạy thật:** thẻ `HUMAN_AGENT` để nhân viên trả lời trong 7 ngày (cần Meta duyệt); chatbot bttAI trả lời trên Messenger.
 
+## Nợ: quản lý bài viết Zalo giống trang Zalo OA (chủ dự án ghi 2026-12-09)
+Trang OA có sẵn các chức năng sau, chủ dự án muốn có trong trang này (chưa làm, chưa biết API Zalo nào hỗ trợ, cần đối chiếu tài liệu chính thức):
+- Menu mỗi bài: Sửa bài viết, Sao chép bài viết, Lấy URL bài viết, Tracking link, Tắt bình luận, Xoá bài viết, Quảng cáo bài viết.
+- Cột số liệu: lượt xem, lượt thích, bình luận, chia sẻ; ngày xuất bản; trạng thái "Đã xuất bản".
+- Hạn mức xuất bản: OA đang hiện "Đã xuất bản 2/15 nội dung, thiết lập lại ngày 28/12/2026". Soạn bài, cho hiện bài phải tính hạn mức này.
+- Lọc: tìm kiếm bài viết, chọn trạng thái, lọc theo thời gian.
+
 ## Về sau
 - Zalo OA, Facebook: skill `add-channel`.
 - **Ảnh đại diện khách Facebook (ghi 2026-11-19):** Meta chỉ cho đọc ảnh/tên khách qua mã khách (PSID) khi ứng dụng có tính năng **Business Asset User Profile Access** (Advanced Access, qua App Review); chế độ thử bị từ chối ("Unsupported get request"), tên đang lấy được qua `/me/conversations?user_id=`. Xin tính năng này sau khi các quyền nhắn tin đã được duyệt, kèm video cho thấy ảnh khách trong Hộp thư. Tới lúc đó hộp thư hiện chữ cái đầu của tên.

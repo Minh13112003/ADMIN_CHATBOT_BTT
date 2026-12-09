@@ -205,6 +205,12 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       const bai = Array.isArray(b.articles) ? (b.articles as { title?: unknown }[]).map((x) => chu(x?.title, 80)).filter(Boolean) : [];
       return { group: 'MESSAGE', action: 'broadcast.articles', summary: `Gửi ${bai.length} bài viết Zalo cho ${so} khách: ${bai.map((t) => `"${t}"`).join(', ')}`, targetId: String(truong(kq, 'id') ?? '') };
     }
+    case 'POST /broadcasts/articles':
+      return { group: 'MESSAGE', action: 'broadcast.article_create', summary: `Soạn bài viết Zalo (đang ẩn): "${chu(b.title, 80)}"`, targetId: '' };
+    case 'POST /broadcasts/articles/:id/status':
+      return { group: 'MESSAGE', action: 'broadcast.article_status', summary: b.status === 'show' ? 'Hiện bài viết Zalo cho khách thấy' : 'Ẩn bài viết Zalo', targetId: cid };
+    case 'DELETE /broadcasts/articles/:id':
+      return { group: 'MESSAGE', action: 'broadcast.article_delete', summary: 'Xoá bài viết Zalo trên OA', targetId: cid };
     case 'POST /broadcasts/templates':
       return { group: 'MESSAGE', action: 'broadcast.template_save', summary: `Lưu mẫu quảng cáo: "${chu(b.text)}"`, targetId: String(truong(kq, 'id') ?? '') };
     case 'DELETE /broadcasts/templates/:id':

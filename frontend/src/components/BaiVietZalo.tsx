@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import useSWR from 'swr';
 import { GuiBaiModal, GuiBaiPanel, SO_BAI_TOI_DA, type BaiChon, type KhachMot } from '@/components/GuiBaiViet';
+import SoanBaiViet from '@/components/SoanBaiViet';
 import { Modal, useThongBao } from '@/components/ui';
-import { fetcher, loiCua } from '@/lib/api';
+import { del, fetcher, loiCua } from '@/lib/api';
 
 export type BaiViet = {
   id: string;
@@ -12,6 +13,8 @@ export type BaiViet = {
   hidden: boolean;
   views: number;
   shares: number;
+  likes: number | null;
+  comments: number | null;
   createdAt: string | null;
   updatedAt: string | null;
   thumb: string | null;
@@ -22,6 +25,7 @@ type Trang = { total: number; items: BaiViet[] };
 export const MOI_LAN = 20;
 export const ngay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
 export const so = (n: number) => n.toLocaleString('vi-VN');
+const soHoacGach = (n: number | null) => (n == null ? '–' : so(n));
 const baiChon = (b: BaiViet): BaiChon => ({ id: b.id, title: b.title, link: b.link ?? '', thumb: b.thumb });
 
 type ChiTiet = {
@@ -123,7 +127,7 @@ const IconTim = () => (
 );
 
 /**
- * Bài viết trên Zalo OA (2026-12-07, làm lại 2026-12-08 theo bản thử chủ dự án duyệt). Chỉ xem và gửi cho khách, không soạn hay đăng bài.
+ * Bài viết trên Zalo OA (2026-12-07, làm lại 2026-12-08 theo bản thử chủ dự án duyệt). Xem, gửi cho khách và soạn bài mới (2026-12-09, nút Soạn bài viết, bài tạo ra luôn ở trạng thái ẩn).
  * - `chinh-thuc`: bài đã duyệt (có link). Bình thường là thẻ; bấm "Gửi đồng loạt" thì thành bảng có ô tick để chọn nhiều bài gửi cho nhiều khách.
  * - `tam-thoi`: bài chưa có link (soạn dở / chờ Zalo duyệt), chỉ xem. Duyệt xong có link thì tự sang tab Bài viết Zalo.
  *   Chưa kiểm chứng Zalo có trả bài chưa duyệt trong danh sách không; nếu không thì tab này luôn trống.
@@ -136,6 +140,13 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
   const [nhieu, setNhieu] = useState(false);
   const [chon, setChon] = useState<Map<string, BaiViet>>(new Map());
   const [guiNhieu, setGuiNhieu] = useState(false);
+  const [soan, setSoan] = useState(false);
+  const [kieuHien, setKieuHien] = useState<'the' | 'bang'>('the');
+  const [xoa, setXoa] = useState<BaiViet | null>(null);
+  const [dangXoa, setDangXoa] = useState(false);
+  const [loiXoa, setLoiXoa] = useState('');
+  const { data: me } = useSWR<{ role: string }>('/auth/me', fetcher);
+  const duocXoa = me?.role === 'ADMIN' || me?.role === 'DEPT_ADMIN';
   const { data, error, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite<Trang>(
     (i, truoc: Trang | null) => (truoc && truoc.items.length < MOI_LAN ? null : `/broadcasts/articles?type=${loai}&skip=${i * MOI_LAN}&take=${MOI_LAN}`),
     fetcher,
@@ -172,6 +183,20 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
     });
   };
   const thoatNhieu = () => { setNhieu(false); setChon(new Map()); };
+  const xacNhanXoa = async () => {
+    if (!xoa) return;
+    setDangXoa(true);
+    setLoiXoa('');
+    try {
+      await del(`/broadcasts/articles/${encodeURIComponent(xoa.id)}`);
+      setXoa(null);
+      await mutate();
+    } catch (e) {
+      setLoiXoa(loiCua(e));
+    } finally {
+      setDangXoa(false);
+    }
+  };
 
   return (
     <section aria-label={tamThoi ? 'Bài tạm thời' : 'Bài viết Zalo'} className="flex flex-col gap-4 px-6 py-5 max-sm:px-4">
@@ -185,10 +210,18 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
             <button key={k} type="button" aria-pressed={loai === k} onClick={() => { setLoai(k); setTim(''); setChon(new Map()); }}>{ten}</button>
           ))}
         </div>
+        {!nhieu && (
+          <div role="group" aria-label="Kiểu hiển thị" className="seg">
+            {([['the', 'Thẻ'], ['bang', 'Bảng số liệu']] as const).map(([k, ten]) => (
+              <button key={k} type="button" aria-pressed={kieuHien === k} onClick={() => setKieuHien(k)}>{ten}</button>
+            ))}
+          </div>
+        )}
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => void mutate()} disabled={isValidating} className="btn btn-ghost btn-sm">
             {isValidating && !dangTaiThem ? 'Đang tải...' : 'Làm mới'}
           </button>
+          {!tamThoi && <button type="button" onClick={() => setSoan(true)} className="btn btn-ghost">Soạn bài viết</button>}
           {!tamThoi && (
             <button type="button" aria-pressed={nhieu} onClick={() => (nhieu ? thoatNhieu() : setNhieu(true))} className={`btn ${nhieu ? 'btn-secondary' : 'btn-primary'}`}>
               {nhieu ? 'Thoát gửi đồng loạt' : 'Gửi đồng loạt'}
@@ -223,7 +256,50 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
       )}
       {data && tatCa.length > 0 && ds.length === 0 && <p className="py-8 text-center text-sm text-muted">Không có bài nào khớp trong các bài đã tải. Bấm "Tải thêm" để tìm tiếp.</p>}
 
-      {ds.length > 0 && !nhieu && (
+      {ds.length > 0 && !nhieu && kieuHien === 'bang' && (
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+          <table className="w-full min-w-[820px] text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-xs text-muted">
+                <th className="px-4 py-2.5 font-medium">Ngày đăng</th>
+                <th className="px-2 py-2.5 font-medium">Bài viết</th>
+                <th className="px-3 py-2.5 text-right font-medium">Lượt xem</th>
+                <th className="px-3 py-2.5 text-right font-medium">Lượt thích</th>
+                <th className="px-3 py-2.5 text-right font-medium">Bình luận</th>
+                <th className="px-3 py-2.5 text-right font-medium">Chia sẻ</th>
+                <th className="px-3 py-2.5 font-medium">Trạng thái</th>
+                <th className="px-4 py-2.5"><span className="sr-only">Thao tác</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line-soft">
+              {ds.map((b) => (
+                <tr key={b.id} className="hover:bg-fill">
+                  <td className="whitespace-nowrap px-4 py-2 text-muted">{ngay(b.createdAt)}</td>
+                  <td className="px-2 py-2">
+                    <div className="flex items-center gap-3">
+                      <span className="h-12 w-20 shrink-0 overflow-hidden rounded-md border border-line bg-fill">{b.thumb && <img src={b.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />}</span>
+                      <span className="line-clamp-2 min-w-0 font-medium">{b.title || '(Không có tiêu đề)'}</span>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">{so(b.views)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{soHoacGach(b.likes)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{soHoacGach(b.comments)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{so(b.shares)}</td>
+                  <td className="px-3 py-2">
+                    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${tamThoi || b.hidden ? 'bg-neutral-soft text-neutral-ink' : 'bg-green-soft text-green-ink'}`}>{tamThoi ? 'Chờ duyệt' : b.hidden ? 'Đã ẩn' : 'Đã xuất bản'}</span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2 text-right">
+                    <button type="button" onClick={() => setDangXem(b)} className="btn btn-ghost btn-sm">Xem</button>
+                    {duocXoa && <button type="button" onClick={() => { setLoiXoa(''); setXoa(b); }} aria-label={`Xoá bài ${b.title}`} className="btn btn-danger btn-sm ml-2">Xoá</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {ds.length > 0 && !nhieu && kieuHien === 'the' && (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {ds.map((b) => (
             <li key={b.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
@@ -240,6 +316,7 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
               <div className="flex items-center gap-2 border-t border-line px-4 py-3">
                 <button type="button" onClick={() => setDangXem(b)} className="btn btn-primary btn-sm flex-1">Xem bài viết</button>
                 {b.link && <a href={b.link} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">Mở trên Zalo</a>}
+                {duocXoa && <button type="button" onClick={() => { setLoiXoa(''); setXoa(b); }} aria-label={`Xoá bài ${b.title}`} className="btn btn-danger btn-sm">Xoá</button>}
               </div>
             </li>
           ))}
@@ -303,6 +380,24 @@ export default function BaiVietZalo({ loc = 'chinh-thuc' }: { loc?: 'chinh-thuc'
       )}
 
       {dangXem && <XemBaiViet bai={dangXem} onClose={() => setDangXem(null)} />}
+      {soan && <SoanBaiViet onClose={() => setSoan(false)} onDaTao={() => void mutate()} />}
+      {xoa && (
+        <Modal
+          title="Xoá bài viết trên Zalo?"
+          onClose={() => { if (!dangXoa) setXoa(null); }}
+          width={480}
+          footer={
+            <div className="flex w-full justify-end gap-2">
+              <button type="button" disabled={dangXoa} onClick={() => setXoa(null)} className="btn btn-ghost">Giữ lại</button>
+              <button type="button" disabled={dangXoa} onClick={() => void xacNhanXoa()} className="btn btn-danger">{dangXoa ? 'Đang xoá...' : 'Xoá bài'}</button>
+            </div>
+          }
+        >
+          <p className="break-words text-sm font-semibold">{xoa.title || '(Không có tiêu đề)'}</p>
+          <p className="mt-2 text-sm text-muted">Bài bị xoá khỏi Zalo OA, không khôi phục được. Khách đã nhận link bài này sẽ không mở được nữa.</p>
+          {loiXoa && <p role="alert" className="mt-3 rounded-lg border border-alert-line bg-brand-faint px-3 py-2 text-sm text-brand-text">Không xoá được: {loiXoa}</p>}
+        </Modal>
+      )}
       {hopTB}
       {guiNhieu && <GuiBaiModal bai={[...chon.values()].map(baiChon)} onClose={() => setGuiNhieu(false)} onDaHen={() => { setGuiNhieu(false); thoatNhieu(); }} />}
     </section>

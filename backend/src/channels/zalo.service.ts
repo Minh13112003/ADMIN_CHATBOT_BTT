@@ -382,6 +382,9 @@ export class ZaloService {
         hidden: b.status !== 'show',
         views: Number(b.total_view) || 0,
         shares: Number(b.total_share) || 0,
+        // Tên trường lượt thích, bình luận chưa đối chiếu tài liệu Zalo (getslice có thể không trả): thiếu thì là null, giao diện hiện "–".
+        likes: Number.isFinite(Number(b.total_like ?? b.total_likes)) && (b.total_like ?? b.total_likes) != null ? Number(b.total_like ?? b.total_likes) : null,
+        comments: Number.isFinite(Number(b.total_comment ?? b.total_comments)) && (b.total_comment ?? b.total_comments) != null ? Number(b.total_comment ?? b.total_comments) : null,
         createdAt: Number(b.create_date) ? new Date(Number(b.create_date)).toISOString() : null,
         updatedAt: Number(b.update_date) ? new Date(Number(b.update_date)).toISOString() : null,
         thumb: typeof b.thumb === 'string' && b.thumb.startsWith('https://') ? b.thumb : null,
@@ -421,6 +424,48 @@ export class ZaloService {
       cover: https(d.cover?.photo_url),
       body,
     };
+  }
+
+  /**
+   * Tạo bài viết thường trên OA (2026-12-09, soạn bài). `POST /v2.0/article/create`, cần quyền quản lý bài viết của ứng dụng Zalo.
+   * Thân yêu cầu do `dungBaiViet` dựng, luôn ở trạng thái ẩn. Zalo xử lý không đồng bộ và trả `token` để hỏi tiến độ.
+   * Đường dẫn và cấu trúc theo thư viện bên thứ ba, **chưa chạy với OA thật**.
+   */
+  async taoBai(body: Record<string, unknown>): Promise<{ token: string | null }> {
+    const j = await this.goiApi(`${OPENAPI}/v2.0/article/create`, { method: 'POST', body });
+    const token = j?.data?.token ?? j?.token;
+    if (typeof token !== 'string' || !token) this.log.warn(`Tạo bài Zalo: không thấy token trong phản hồi, khoá: ${Object.keys(j?.data ?? j ?? {}).join(',')}`);
+    return { token: typeof token === 'string' && token ? token : null };
+  }
+
+  /** Hỏi tiến độ tạo bài (`POST /v2.0/article/verify`). Có mã bài (`id`) nghĩa là Zalo đã tạo xong. Chưa chạy với OA thật. */
+  async tienDoBai(token: string): Promise<{ xong: boolean; id: string | null }> {
+    const j = await this.goiApi(`${OPENAPI}/v2.0/article/verify`, { method: 'POST', body: { token } });
+    const id = j?.data?.id ?? j?.id;
+    return { xong: !!id, id: id ? String(id) : null };
+  }
+
+  /**
+   * Hiện hoặc ẩn một bài viết thường. Zalo không có lệnh riêng: đọc bài hiện có rồi gửi lại `update` với `status` mới
+   * (cách làm của thư viện bên thứ ba, chưa chạy với OA thật). Bài video chưa hỗ trợ.
+   */
+  async doiTrangThaiBai(id: string, status: 'show' | 'hide'): Promise<void> {
+    const j = await this.goiApi(`${OPENAPI}/v2.0/article/getdetail?${new URLSearchParams({ id }).toString()}`, { method: 'GET' });
+    const d = j?.data;
+    if (!d || typeof d !== 'object') throw new BadRequestException('Không đọc được bài viết trên Zalo');
+    if (d.type === 'video') throw new BadRequestException('Chưa hỗ trợ đổi trạng thái bài video');
+    await this.goiApi(`${OPENAPI}/v2.0/article/update`, {
+      method: 'POST',
+      body: {
+        id, type: 'normal', title: d.title, author: d.author, cover: d.cover, description: d.description, body: d.body,
+        related_medias: d.related_medias ?? [], tracking_link: d.tracking_link, status, comment: d.comment ?? 'show',
+      },
+    });
+  }
+
+  /** Xoá hẳn một bài viết trên OA: `POST /v2.0/article/remove` với `{id}` (theo thư viện bên thứ ba, chưa chạy với OA thật). Không khôi phục được. */
+  async xoaBai(id: string): Promise<void> {
+    await this.goiApi(`${OPENAPI}/v2.0/article/remove`, { method: 'POST', body: { id } });
   }
 
   /**
