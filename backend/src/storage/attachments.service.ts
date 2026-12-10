@@ -12,6 +12,23 @@ export type TepChuanBi = { data: Buffer; type: string; ext: string; name: string
 export type TepTraVe = { url: string; type: string; name: string; size: number };
 
 const CANH_DAI_TOI_DA = 1600;
+
+/**
+ * Đổi ảnh sang JPEG (xoay theo EXIF, bỏ EXIF, nền trong suốt thành trắng) và nén dần tới khi không quá `toiDa` byte.
+ * Nén mức thấp nhất vẫn quá thì trả null. Ảnh hỏng thì ném lỗi của sharp.
+ */
+export async function nenJpeg(buffer: Buffer, toiDa: number): Promise<Buffer | null> {
+  for (const [canh, q] of [[1600, 82], [1600, 70], [1280, 70], [1024, 65], [800, 60]] as const) {
+    const data = await sharp(buffer, { limitInputPixels: 80_000_000 })
+      .rotate()
+      .resize({ width: canh, height: canh, fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: q, mozjpeg: true })
+      .toBuffer();
+    if (data.length <= toiDa) return data;
+  }
+  return null;
+}
 const HAN_LINK_NHAN_VIEN_GIAY = 12 * 3600;
 export const HAN_LINK_KHACH_GIAY = 7 * 24 * 3600;
 
@@ -70,21 +87,13 @@ export class AttachmentsService {
     const loi = loiTep(file.buffer, true);
     if (loi) throw new BadRequestException(loi);
     if (!nhanRaLoaiTep(file.buffer)?.anh) throw new BadRequestException('Chỉ tải lên được ảnh');
-    let data: Buffer | null = null;
+    let data: Buffer | null;
     try {
-      for (const [canh, q] of [[1600, 82], [1600, 70], [1280, 70], [1024, 65], [800, 60]] as const) {
-        data = await sharp(file.buffer, { limitInputPixels: 80_000_000 })
-          .rotate()
-          .resize({ width: canh, height: canh, fit: 'inside', withoutEnlargement: true })
-          .flatten({ background: '#ffffff' })
-          .jpeg({ quality: q, mozjpeg: true })
-          .toBuffer();
-        if (data.length <= ANH_BAI_TOI_DA_BYTE) break;
-      }
+      data = await nenJpeg(file.buffer, ANH_BAI_TOI_DA_BYTE);
     } catch {
       throw new BadRequestException('Không đọc được ảnh này, bạn thử ảnh khác nhé');
     }
-    if (!data || data.length > ANH_BAI_TOI_DA_BYTE) throw new BadRequestException('Ảnh quá lớn, Zalo chỉ nhận ảnh bài viết dưới 1 MB');
+    if (!data) throw new BadRequestException('Ảnh quá lớn, Zalo chỉ nhận ảnh bài viết dưới 1 MB');
     const ten = `${randomUUID()}.jpg`;
     await this.storage.upload(duongDanAnhBai(ten), data, 'image/jpeg');
     return ten;

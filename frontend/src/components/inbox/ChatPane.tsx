@@ -563,6 +563,7 @@ function Composer({
     if (!anh && f.type !== 'application/pdf') return setLoi('Chỉ gửi được ảnh (JPG, PNG, WebP) hoặc file PDF');
     if (anh && f.size > 10 * 1024 * 1024) return setLoi('Ảnh quá lớn, tối đa 10 MB');
     if (!anh && f.size > 20 * 1024 * 1024) return setLoi('File PDF quá lớn, tối đa 20 MB');
+    if (!anh && conv.channel === 'ZALO' && f.size > 5 * 1024 * 1024) return setLoi('Zalo chỉ nhận file PDF tối đa 5 MB');
     setLoi('');
     setTep(f);
   };
@@ -741,8 +742,8 @@ function Composer({
         <button
           type="button"
           onClick={() => chonTep.current?.click()}
-          aria-label={conv.channel === 'ZALO' ? 'Đính kèm ảnh JPG/PNG (tối đa 1 MB) hoặc PDF (tối đa 5 MB) gửi qua Zalo' : 'Đính kèm ảnh hoặc PDF'}
-          title={conv.channel === 'ZALO' ? 'Zalo: ảnh JPG/PNG tối đa 1 MB, PDF tối đa 5 MB' : undefined}
+          aria-label={conv.channel === 'ZALO' ? 'Đính kèm ảnh hoặc PDF (tối đa 5 MB) gửi qua Zalo' : 'Đính kèm ảnh hoặc PDF'}
+          title={conv.channel === 'ZALO' ? 'Zalo: ảnh lớn tự nén cho vừa 1 MB, PDF tối đa 5 MB' : undefined}
           className="btn btn-secondary btn-icon shrink-0"
         >
           <svg

@@ -4,20 +4,21 @@ import useSWR from 'swr';
 import { inputClass, Pager, usePaged } from '@/components/ui';
 import { fetcher } from '@/lib/api';
 import { CHANNEL, dinhDangSo, STATUS } from '@/lib/labels';
-import type { CustomerRow } from '@/lib/types';
+import type { Channel, CustomerRow } from '@/lib/types';
 
 const COT = ['Họ tên', 'Số điện thoại', 'Nguồn', 'Quan tâm', 'Trạng thái', 'Phụ trách'];
 
 export default function CustomersPage() {
   const [search, setSearch] = useState('');
   const [tu, setTu] = useState('');
-  const [channel, setChannel] = useState<'ALL' | 'WEB' | 'APP' | 'ZALO'>('ALL');
+  const [channel, setChannel] = useState<'ALL' | Channel>('ALL');
   const [urgent, setUrgent] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setTu(search.trim()), 300);
     return () => clearTimeout(t);
   }, [search]);
-  const { data, error, isLoading } = useSWR<CustomerRow[]>(`/customers${tu ? `?search=${encodeURIComponent(tu)}` : ''}`, fetcher, { keepPreviousData: true });
+  const qs = new URLSearchParams({ ...(tu ? { search: tu } : {}), ...(channel !== 'ALL' ? { channel } : {}) }).toString();
+  const { data, error, isLoading } = useSWR<CustomerRow[]>(`/customers${qs ? `?${qs}` : ''}`, fetcher, { keepPreviousData: true });
 
   const allRows = (data ?? []).flatMap((k) => k.conversations.map((c) => ({ k, c })));
   const dong = allRows.filter(({ c }) => (channel === 'ALL' || c.channel === channel) && (!urgent || c.status === 'CONTACT' || c.status === 'UNREAD'));
@@ -44,13 +45,13 @@ export default function CustomersPage() {
       </div>
       <div className="grid grid-cols-4 gap-3.5 max-[1100px]:grid-cols-2 max-[700px]:grid-cols-1 [&>div]:flex [&>div]:min-h-[88px] [&>div]:flex-col [&>div]:gap-0.5 [&>div]:rounded-[13px] [&>div]:border [&>div]:border-line [&>div]:bg-surface [&>div]:shadow-sm [&>div]:p-[18px] [&_span]:text-[0.82rem] [&_span]:text-muted [&_strong]:text-[1.8rem] [&_strong]:leading-[1.1] [&_small]:text-xs [&_small]:text-muted [&_.attention]:border-alert-line [&_.attention_strong]:text-brand-text">
         <div><span>Khách hàng tìm thấy</span><strong>{(data ?? []).length.toLocaleString('vi-VN')}</strong><small>Trong danh sách đang tìm kiếm</small></div>
-        <div><span>Hội thoại</span><strong>{allRows.length.toLocaleString('vi-VN')}</strong><small>Trên Web và ứng dụng</small></div>
+        <div><span>Hội thoại</span><strong>{allRows.length.toLocaleString('vi-VN')}</strong><small>{channel === 'ALL' ? 'Trên mọi kênh' : `Kênh ${CHANNEL[channel].label}`}</small></div>
         <div className="attention"><span>Cần tư vấn</span><strong>{needsHelp.toLocaleString('vi-VN')}</strong><small>Liên hệ hoặc chưa xem</small></div>
         <div><span>Hội thoại đã chốt</span><strong>{allRows.filter(({ c }) => c.status === 'CLOSED').length.toLocaleString('vi-VN')}</strong><small>Đã hoàn tất tư vấn</small></div>
       </div>
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface shadow-sm p-3.5 [&>span:first-child]:mr-1 [&>span:first-child]:text-[0.8rem] [&>span:first-child]:text-muted" role="group" aria-label="Lọc khách hàng">
         <span>Bộ lọc nhanh</span>
-        {([{ key: 'ALL', label: 'Tất cả nguồn' }, { key: 'WEB', label: 'bttAI Web' }, { key: 'APP', label: 'bttAI App' }, { key: 'ZALO', label: 'Zalo OA' }] as const).map((item) => <button key={item.key} type="button" className="chip" aria-pressed={channel === item.key} onClick={() => setChannel(item.key)}>{item.label}</button>)}
+        {([{ key: 'ALL', label: 'Tất cả nguồn' }, { key: 'WEB', label: 'bttAI Web' }, { key: 'APP', label: 'bttAI App' }, { key: 'ZALO', label: 'Zalo OA' }, { key: 'FACEBOOK', label: 'Facebook' }] as const).map((item) => <button key={item.key} type="button" className="chip" aria-pressed={channel === item.key} onClick={() => setChannel(item.key)}>{item.label}</button>)}
         <button type="button" className="chip" aria-pressed={urgent} onClick={() => setUrgent(!urgent)}>Cần hỗ trợ ngay ({needsHelp})</button>
         <span className="ml-auto text-[0.78rem] text-muted">{dong.length} hội thoại</span>
       </div>

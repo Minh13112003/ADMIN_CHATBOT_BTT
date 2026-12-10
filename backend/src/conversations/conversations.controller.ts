@@ -204,13 +204,18 @@ export class ConversationsController {
   }
 }
 
+class CustomersQuery {
+  @IsOptional() @IsString() @MaxLength(200) search?: string;
+  @IsOptional() @IsEnum(Channel, { message: 'Kênh không hợp lệ' }) channel?: Channel;
+}
+
 @Controller('customers')
 export class CustomersController {
   constructor(private svc: ConversationsService) {}
 
   @Get()
-  list(@CurrentUser() me: AuthUser, @Query('search') search?: string) {
-    return this.svc.customers(me, search);
+  list(@CurrentUser() me: AuthUser, @Query() q: CustomersQuery) {
+    return this.svc.customers(me, q.search, 200, q.channel);
   }
 
   @Get(':id/deals')

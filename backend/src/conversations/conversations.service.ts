@@ -521,8 +521,9 @@ export class ConversationsService {
     }
   }
 
-  async customers(user: AuthUser, search?: string, take = 200) {
-    const pham = { ...this.pham(user), isAvailable: true };
+  async customers(user: AuthUser, search?: string, take = 200, channel?: Channel) {
+    // Lọc kênh ở đây, không ở trình duyệt: chỉ trả 200 khách mới nhất nên lọc sau sẽ sót khách của kênh đó.
+    const pham = { ...this.pham(user), isAvailable: true, ...(channel ? { channel } : {}) };
     return this.prisma.customer.findMany({
       // Khách chỉ còn hội thoại đã xoá (đang ở tab Khôi phục) thì không hiện.
       where: { ...(timKhach(search) ?? {}), conversations: { some: pham } },

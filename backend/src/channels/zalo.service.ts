@@ -6,9 +6,13 @@ import { randomBytes } from 'crypto';
 import sharp from 'sharp';
 import { GIOI_HAN_TEP_TOI_DA } from '../common/attachments';
 import { giaiMa, maHoa } from '../common/secret-box';
-import { AttachmentsService, type TepDaLuu } from '../storage/attachments.service';
+import { AttachmentsService, nenJpeg, type TepDaLuu } from '../storage/attachments.service';
+
 import { chuanHoaChatGanDay, chuanHoaLichSu, daQuaMoc, taoPkce, type ChatGanDay, type TinLichSu } from '../common/zalo';
 import { PrismaService } from '../prisma/prisma.service';
+
+/** Ảnh gửi qua `/v2.0/oa/upload/image` của Zalo: tối đa 1 MB. */
+const ANH_ZALO_TOI_DA = 1024 * 1024;
 
 const OAUTH = 'https://oauth.zaloapp.com/v4/oa';
 const OPENAPI = 'https://openapi.zalo.me';
@@ -311,9 +315,14 @@ export class ZaloService {
       return this.guiTep(zaloUserId, { data: png, type: 'image/png', name: tep.name.replace(/\.gif$/i, '') + '.png', anh: true }, chu);
     }
     if (tep.anh) {
-      if (tep.type === 'image/webp') throw new BadRequestException('Zalo chỉ nhận ảnh JPG hoặc PNG');
-      if (tep.data.length > 1024 * 1024) throw new BadRequestException('Ảnh gửi sang Zalo tối đa 1 MB');
-      const ma = await this.taiLenZalo('image', tep.data, tep.name, tep.type);
+      // Zalo chỉ nhận JPG/PNG tối đa 1 MB: ảnh WebP hoặc lớn hơn thì nén thành JPEG cho riêng bản gửi Zalo (bản lưu trong trang giữ nguyên).
+      let data = tep.data, type = tep.type, ten = tep.name;
+      if (type === 'image/webp' || data.length > ANH_ZALO_TOI_DA) {
+        const nen = await nenJpeg(data, ANH_ZALO_TOI_DA).catch(() => null);
+        if (!nen) throw new BadRequestException('Ảnh quá lớn, nén rồi vẫn trên 1 MB nên Zalo không nhận. Bạn thử ảnh nhỏ hơn nhé');
+        data = nen; type = 'image/jpeg'; ten = ten.replace(/\.[a-z0-9]+$/i, '') + '.jpg';
+      }
+      const ma = await this.taiLenZalo('image', data, ten, type);
       await this.goiApi(`${OPENAPI}/v3.0/oa/message/cs`, {
         method: 'POST',
         body: { recipient: { user_id: zaloUserId }, message: { ...(chu ? { text: chu } : {}), attachment: { type: 'template', payload: { template_type: 'media', elements: [{ media_type: 'image', attachment_id: ma }] } } } },
