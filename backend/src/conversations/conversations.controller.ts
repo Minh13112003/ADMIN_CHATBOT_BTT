@@ -207,6 +207,9 @@ export class ConversationsController {
 class CustomersQuery {
   @IsOptional() @IsString() @MaxLength(200) search?: string;
   @IsOptional() @IsEnum(Channel, { message: 'Kênh không hợp lệ' }) channel?: Channel;
+  @IsOptional() @Transform(({ value }) => value === '1' || value === 'true' || value === true) @IsBoolean() urgent?: boolean;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100000) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) take?: number;
 }
 
 @Controller('customers')
@@ -215,7 +218,7 @@ export class CustomersController {
 
   @Get()
   list(@CurrentUser() me: AuthUser, @Query() q: CustomersQuery) {
-    return this.svc.customers(me, q.search, 200, q.channel);
+    return this.svc.customers(me, q);
   }
 
   @Get(':id/deals')

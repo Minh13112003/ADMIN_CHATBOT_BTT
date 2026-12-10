@@ -521,22 +521,41 @@ export class ConversationsService {
     }
   }
 
-  async customers(user: AuthUser, search?: string, take = 200, channel?: Channel) {
-    // Lọc kênh ở đây, không ở trình duyệt: chỉ trả 200 khách mới nhất nên lọc sau sẽ sót khách của kênh đó.
-    const pham = { ...this.pham(user), isAvailable: true, ...(channel ? { channel } : {}) };
-    return this.prisma.customer.findMany({
-      // Khách chỉ còn hội thoại đã xoá (đang ở tab Khôi phục) thì không hiện.
-      where: { ...(timKhach(search) ?? {}), conversations: { some: pham } },
-      include: {
-        conversations: {
-          where: pham,
-          orderBy: { lastMessageAt: 'desc' },
-          select: { id: true, channel: true, status: true, interest: true, lastMessageAt: true, assignee: { select: { fullName: true } } },
+  /**
+   * Trang Khách hàng (đổi 2026-12-10): mỗi dòng là một hội thoại, chia trang ở máy chủ, các ô đếm là tổng thật
+   * (trước đây chỉ lấy 200 khách mới nhất nên mọi số dừng ở 200).
+   */
+  async customers(user: AuthUser, q: { search?: string; channel?: Channel; urgent?: boolean; page?: number; take?: number }) {
+    const tim = timKhach(q.search);
+    const where: Prisma.ConversationWhereInput = {
+      ...this.pham(user),
+      isAvailable: true,
+      ...(q.channel ? { channel: q.channel } : {}),
+      ...(tim ? { customer: tim } : {}),
+    };
+    const canTuVan: Prisma.ConversationWhereInput = { ...where, status: { in: [ConversationStatus.CONTACT, ConversationStatus.UNREAD] } };
+    const loc = q.urgent ? canTuVan : where;
+    const take = Math.min(q.take ?? 10, 100);
+    const page = Math.max(1, q.page ?? 1);
+    const [items, total, hoiThoai, khach, canTuVanSo, daChot] = await Promise.all([
+      this.prisma.conversation.findMany({
+        where: loc,
+        orderBy: [{ lastMessageAt: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * take,
+        take,
+        select: {
+          id: true, channel: true, status: true, interest: true, lastMessageAt: true,
+          assignee: { select: { fullName: true } },
+          customer: { select: { id: true, name: true, phone: true } },
         },
-      },
-      orderBy: { updatedAt: 'desc' },
-      take: Math.min(take, 500),
-    });
+      }),
+      this.prisma.conversation.count({ where: loc }),
+      this.prisma.conversation.count({ where }),
+      this.prisma.customer.count({ where: { ...(tim ?? {}), conversations: { some: where } } }),
+      this.prisma.conversation.count({ where: canTuVan }),
+      this.prisma.conversation.count({ where: { ...where, status: ConversationStatus.CLOSED } }),
+    ]);
+    return { items, total, page, take, counts: { customers: khach, conversations: hoiThoai, needsHelp: canTuVanSo, closed: daChot } };
   }
 
   /** Lịch sử đơn của khách ở mọi kênh, mới nhất trước. */

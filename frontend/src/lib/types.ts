@@ -124,11 +124,23 @@ export type Rule = {
   sentCount: number;
 };
 
+/** Một dòng trang Khách hàng = một hội thoại kèm khách (2026-12-10, chia trang ở máy chủ). */
 export type CustomerRow = {
   id: string;
-  name: string;
-  phone: string | null;
-  conversations: { id: string; channel: Channel; status: Status; interest: string | null; lastMessageAt: string; assignee: { fullName: string } | null }[];
+  channel: Channel;
+  status: Status;
+  interest: string | null;
+  lastMessageAt: string;
+  assignee: { fullName: string } | null;
+  customer: { id: string; name: string; phone: string | null };
+};
+
+export type CustomerPage = {
+  items: CustomerRow[];
+  total: number;
+  page: number;
+  take: number;
+  counts: { customers: number; conversations: number; needsHelp: number; closed: number };
 };
 
 export type Stats = {
