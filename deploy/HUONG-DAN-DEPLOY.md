@@ -55,8 +55,8 @@ Mỗi đêm `backup.sh` xuất database (nén), đẩy lên Drive, rồi chép c
 4. Thử: `sudo rclone lsd gdrive:` không báo lỗi là nối được.
 5. **Mã hoá** (nên làm, vì bản sao lưu chứa tên và số điện thoại khách): `sudo rclone config`, chọn `n`, tên `gdrive-mahoa`, loại `crypt`, ô `remote` điền `gdrive:btt-backup-mahoa`, mã hoá tên file chọn `standard`, mã hoá tên thư mục `true`, mật khẩu chọn `g` (rclone tự tạo mật khẩu mạnh) hoặc `y` (tự nhập), mật khẩu muối chọn `g`, rồi `y` để lưu. Khi rclone in mật khẩu ra, **chép cất ở nơi an toàn ngoài VPS** (trình quản lý mật khẩu, giấy). Mất mật khẩu này là không khôi phục được bản sao lưu.
 6. Chạy thử một lần: `sudo /opt/btt-chat-admin/deploy/backup.sh`, rồi xem thư mục `btt-backup-mahoa` trên Drive: tên file là chuỗi ký tự lạ, mở ra không đọc được. Muốn xem nội dung thật thì dùng `sudo rclone ls gdrive-mahoa:`.
-7. Bật tự động: `chmod +x /opt/btt-chat-admin/deploy/backup.sh`, `sudo crontab -e`, thêm dòng:
-   `30 2 * * * /opt/btt-chat-admin/deploy/backup.sh >> /var/log/btt-backup.log 2>&1`
+7. Bật tự động: nếu báo `crontab: command not found` thì cài trước `sudo apt install -y cron && sudo systemctl enable --now cron`. Rồi `chmod +x /opt/btt-chat-admin/deploy/backup.sh`, `sudo crontab -e`, thêm dòng (VPS dùng giờ UTC nên `19` giờ là 2 giờ sáng giờ Việt Nam):
+   `30 19 * * * /opt/btt-chat-admin/deploy/backup.sh >> /var/log/btt-backup.log 2>&1`
 
 Phải dùng `sudo rclone config` (không phải `rclone config`) vì cron chạy bằng root, root mới đọc được kết nối vừa tạo. Kiểm tra mỗi sáng: `sudo tail -5 /var/log/btt-backup.log`.
 
