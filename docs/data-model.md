@@ -25,6 +25,7 @@ Nguồn chuẩn: `backend/prisma/schema.prisma`.
 | `app_feedbacks` | Góp ý khách gửi trong app |
 | `message_reactions` | Biểu cảm thả vào tin (2026-11-26): `like`, `heart`, `haha`, `wow`, `sad`, `angry`. Mỗi người một biểu cảm mỗi tin, khoá `(messageId, actorKey)`: `actorKey` = id nhân viên, hoặc `customer` khi khách Zalo thả |
 | `activity_logs` | Nhật ký thao tác nhân viên (2026-11-26), chỉ admin toàn quyền xem theo từng ngày. Giữ tên, vai trò lúc làm; `group` (MESSAGE, CONVERSATION, DEAL, ACCOUNT, VOUCHER, SETTINGS, AUTH, RESTORE), `action`, `summary` dễ đọc, `conversationId`. Không bao giờ chứa mật khẩu, token, khoá bí mật |
+| `app_settings` | Cài đặt chung (2026-12-11, migration `20261211090000_app_settings`): khoá `key` -> chuỗi `value`. Hiện có `autoAssign` (`1` bật, `0` tắt tự chia việc). Admin toàn quyền đổi ở trang Cài đặt. Không lưu bí mật. |
 
 Quan hệ chính: một khách có nhiều mã kênh và nhiều hội thoại (mỗi kênh một), một hội thoại có nhiều tin và nhiều đơn.
 

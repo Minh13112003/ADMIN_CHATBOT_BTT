@@ -271,6 +271,7 @@ export default function SettingsPage() {
         Khôi phục mặc định
       </button>
       <section id="settings-account" className="rounded-2xl border border-line bg-surface shadow-sm p-5"><h2 className="mb-3 font-semibold">Tài khoản của tôi</h2>{!me ? <p className="text-sm text-muted">Đang tải...</p> : <><p className="font-medium">{me.fullName}</p><p className="text-sm text-muted">{me.email} · {me.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên tư vấn'}</p>{me.role === 'SALE' && <div className="mt-4 flex items-center justify-between gap-3"><span className="text-sm">Đang trực, nhận khách tự động</span><Switch label="Đang trực" checked={me.onDuty} onChange={async (onDuty) => { await patch('/users/me/duty', { onDuty }); await mutateMe(); }} /></div>}<div className="mt-5 flex flex-wrap gap-2"><Link to="/profile" className="btn btn-secondary">Trang cá nhân (ảnh, họ tên, mật khẩu)</Link><button className="btn btn-secondary" onClick={async () => { await post('/auth/logout'); window.location.href = '/login'; }}>Đăng xuất</button></div></>}</section>
+      {me?.role === 'ADMIN' && <AssignSettings />}
         </div>
       </div>
     </main>
@@ -317,3 +318,42 @@ function ThemePreview({ label, dark, accent, season, active }: { label: string; 
     </div>
   );
 }
+
+/** Công tắc chia việc tự động (chỉ admin toàn quyền): tắt khi chưa có nhân viên trực để khỏi lặp dòng "Quá N phút...". */
+function AssignSettings() {
+  const { data, mutate, error } = useSWR<{ autoAssign: boolean }>('/app-settings', fetcher);
+  const [busy, setBusy] = useState(false);
+  const [loi, setLoi] = useState('');
+  const doi = async (autoAssign: boolean) => {
+    setBusy(true);
+    setLoi('');
+    try {
+      await patch('/app-settings', { autoAssign });
+      await mutate({ autoAssign }, { revalidate: false });
+    } catch (e) {
+      setLoi(e instanceof Error ? e.message : 'Không lưu được, thử lại sau');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section id="settings-assign" className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+      <h2 className="mb-1 font-semibold">Chia việc tự động</h2>
+      <p className="mb-3 text-sm text-muted">
+        Khi bật, khách đòi gặp nhân viên được chia cho sale đang trực, và nếu sau vài phút chưa ai trả lời thì hệ thống chuyển cho người khác (hiện dòng "Quá 3 phút chưa ai trả lời khách..." trong hội thoại). Tắt khi chưa có nhân viên trực để tránh lặp dòng này. Bật lại khi nhân viên online.
+      </p>
+      {error ? (
+        <p className="text-sm text-alert-ink">Không tải được cài đặt này.</p>
+      ) : !data ? (
+        <p className="text-sm text-muted">Đang tải...</p>
+      ) : (
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <span className="text-sm">{data.autoAssign ? 'Đang bật' : 'Đang tắt'}</span>
+          <Switch label="Chia việc tự động" checked={data.autoAssign} disabled={busy} onChange={doi} />
+        </div>
+      )}
+      {loi && <p className="mt-2 text-sm text-alert-ink">{loi}</p>}
+    </section>
+  );
+}
+

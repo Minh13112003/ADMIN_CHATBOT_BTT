@@ -181,6 +181,8 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       return { group: 'SETTINGS', action: 'channel.save', summary: `Lưu thông tin kết nối ${KENH[String(y.params.channel)] ?? y.params.channel}` };
     case 'DELETE /channel-settings/:channel':
       return { group: 'SETTINGS', action: 'channel.delete', summary: `Xoá kết nối ${KENH[String(y.params.channel)] ?? y.params.channel}` };
+    case 'PATCH /app-settings':
+      return { group: 'SETTINGS', action: 'settings.autoAssign', summary: b.autoAssign === false ? 'Tắt tự chia việc cho sale' : 'Bật tự chia việc cho sale' };
     case 'POST /channel-settings/facebook/test':
       return { group: 'SETTINGS', action: 'channel.test', summary: 'Kiểm tra kết nối Facebook' };
     case 'POST /channel-settings/zalo/import-old':

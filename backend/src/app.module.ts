@@ -18,6 +18,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
 import { AssignmentService } from './conversations/assignment.service';
+import { AppSettingsController } from './app-settings/app-settings.controller';
+import { AppSettingsService } from './app-settings/app-settings.service';
 import { ConversationsController, CustomersController, MessagesController } from './conversations/conversations.controller';
 import { DealsController } from './conversations/deals.controller';
 import { ConversationsService } from './conversations/conversations.service';
@@ -90,6 +92,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     ToursController,
     VouchersController,
     ChannelSettingsController,
+    AppSettingsController,
     ZaloOAuthController,
     ZaloWebhookController,
     ZaloSyncController,
@@ -147,6 +150,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     ConversationScopeGuard,
     ConversationsService,
     AssignmentService,
+    AppSettingsService,
     StatsService,
     StatsBoardService,
     RealtimeGateway,

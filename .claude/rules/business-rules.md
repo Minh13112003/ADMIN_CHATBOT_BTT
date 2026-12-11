@@ -74,7 +74,7 @@
 - Nội dung chat nội bộ không ghi vào nhật ký thao tác và không bao giờ ra phía khách. Quy tắc ở `common/noi-bo.ts`.
 
 ## Chia việc
-Không có phân công tay. Khi khách đòi gặp nhân viên: khách cũ về người phụ trách cũ nếu đang trực; không thì người đang giữ ít khách nhất (`CONTACT` + `PENDING`), hoà thì người lâu chưa được chia. Sau `CONTACT_ACCEPT_MINUTES` chưa ai trả lời khách (bot vẫn chạy) thì tự chuyển người khác. Khách có đơn chờ xác nhận mà chưa ai phụ trách cũng được chia. Sale tắt "Đang trực" thì không nhận khách mới.
+Không có phân công tay. Khi khách đòi gặp nhân viên: khách cũ về người phụ trách cũ nếu đang trực; không thì người đang giữ ít khách nhất (`CONTACT` + `PENDING`), hoà thì người lâu chưa được chia. Sau `CONTACT_ACCEPT_MINUTES` chưa ai trả lời khách (bot vẫn chạy) thì tự chuyển người khác. Khách có đơn chờ xác nhận mà chưa ai phụ trách cũng được chia. Sale tắt "Đang trực" thì không nhận khách mới. Admin toàn quyền bật/tắt **Chia việc tự động** ở trang Cài đặt (2026-12-11, bảng `app_settings`): tắt thì không tự chuyển người sau N phút và không tự chia khách chưa có người, dùng khi chưa có nhân viên trực để không bị lặp dòng "Quá N phút...". Chưa đặt thì theo `TU_DONG_CHIA_LAI` trong `.env`.
 
 ## Ai được nhắn (`common/locks.ts`, đổi ngày 2026-11-06)
 Không còn khoá khung nhắn và các nút Tiếp quản, Nhận xử lý, Xử lý hộ, Lấy lại. Sale nào cũng nhắn được:

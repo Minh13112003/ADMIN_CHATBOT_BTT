@@ -781,3 +781,13 @@ model InternalReaction {
   @@id([messageId, userId])
   @@map("internal_reactions")
 }
+
+// Cài đặt chung của hệ thống do admin toàn quyền bật/tắt ở trang Cài đặt (khoá -> giá trị chữ). Không lưu bí mật ở đây.
+model AppSetting {
+  key         String   @id
+  value       String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("app_settings")
+}

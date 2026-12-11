@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { Prisma, Role } from '../generated/prisma/client';
 import { canAssignAgain, chonNguoiXuLy, StaffLoad } from '../common/assignment';
+import { AppSettingsService } from '../app-settings/app-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
@@ -12,7 +13,7 @@ const KHOA_CHIA_VIEC = 738_201; // Số bất kỳ cho pg_advisory_xact_lock, tr
 export class AssignmentService {
   private log = new Logger('Assignment');
 
-  constructor(private prisma: PrismaService, private config: ConfigService, private realtime: RealtimeGateway) {}
+  constructor(private prisma: PrismaService, private config: ConfigService, private realtime: RealtimeGateway, private settings: AppSettingsService) {}
 
   /** Gọi trong transaction. Trả id người được chia, null nếu không còn ai đang trực. */
   async chia(tx: Prisma.TransactionClient, nguoiCu: string | null, boQua: string[] = []): Promise<{ id: string; fullName: string } | null> {
@@ -43,6 +44,8 @@ export class AssignmentService {
    */
   @Cron('*/30 * * * * *')
   async chiaLai() {
+    // Admin tắt ở trang Cài đặt (hoặc TU_DONG_CHIA_LAI=0 trong .env khi chưa đặt) thì ngừng hẳn tự chia và tự chuyển người.
+    if (!(await this.settings.tuDongChiaLai())) return;
     const phut = Number(this.config.get('CONTACT_ACCEPT_MINUTES') ?? 3);
     const han = new Date(Date.now() - phut * 60_000);
     const convs = await this.prisma.conversation.findMany({
