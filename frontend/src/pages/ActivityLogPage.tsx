@@ -1,3 +1,4 @@
+import { DatePicker } from '@/components/DatePicker';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import useSWR from 'swr';
@@ -108,10 +109,7 @@ export default function ActivityLogPage() {
         </div>
         <div className="flex items-center gap-1.5 rounded-xl border border-line bg-surface p-1 shadow-sm">
           <button type="button" aria-label="Ngày trước" onClick={() => setNgay(congNgay(ngay, -1))} className="btn btn-ghost btn-icon size-10 text-lg">‹</button>
-          <label className="relative">
-            <span className="sr-only">Chọn ngày</span>
-            <input type="date" value={ngay} max={homNay} onChange={(e) => e.target.value && setNgay(e.target.value)} className="min-h-10 rounded-lg border-0 bg-transparent px-2 text-sm font-semibold text-ink" />
-          </label>
+          <div className="w-36"><DatePicker label="Chọn ngày" value={ngay} max={homNay} clearable={false} onChange={(v) => v && setNgay(v)} className="min-h-10 border-0 bg-transparent font-semibold" /></div>
           <button type="button" aria-label="Ngày sau" disabled={ngay >= homNay} onClick={() => setNgay(congNgay(ngay, 1))} className="btn btn-ghost btn-icon size-10 text-lg">›</button>
           {ngay !== homNay && <button type="button" onClick={() => setNgay(homNay)} className="btn btn-secondary btn-sm min-h-10">Hôm nay</button>}
         </div>

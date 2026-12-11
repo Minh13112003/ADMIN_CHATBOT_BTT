@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { api, del, fetcher, loiCua } from '@/lib/api';
+import { DatePicker } from './DatePicker';
 import { ErrorText, inputClass, Modal, primaryClass, secondaryClass } from './ui';
 
 type Field = { name: string; label: string; secret: boolean; hint?: string; set: boolean; preview: string | null; updatedAt: string | null };
@@ -225,14 +226,14 @@ function NhapHoiThoaiFacebook() {
             })}
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-body">
+            <div className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-body">
               Từ ngày
-              <input type="date" value={tu} max={den || undefined} onChange={(e) => setTu(e.target.value)} className={inputClass} />
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-body">
+              <DatePicker label="Từ ngày" value={tu} max={den || undefined} onChange={setTu} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-body">
               Đến ngày
-              <input type="date" value={den} min={tu || undefined} onChange={(e) => setDen(e.target.value)} className={inputClass} />
-            </label>
+              <DatePicker alignRight label="Đến ngày" value={den} min={tu || undefined} onChange={setDen} />
+            </div>
           </div>
           <p className="text-xs text-muted">Sẽ lấy: {khoangChu(tu, den)}. Để trống một ô là không giới hạn đầu đó.</p>
         </>
