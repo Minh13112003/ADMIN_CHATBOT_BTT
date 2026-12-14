@@ -181,6 +181,14 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       return { group: 'SETTINGS', action: 'channel.save', summary: `Lưu thông tin kết nối ${KENH[String(y.params.channel)] ?? y.params.channel}` };
     case 'DELETE /channel-settings/:channel':
       return { group: 'SETTINGS', action: 'channel.delete', summary: `Xoá kết nối ${KENH[String(y.params.channel)] ?? y.params.channel}` };
+    case 'POST /facebook-page/comments/:id/reply':
+      return { group: 'SETTINGS', action: 'fbComment.reply', summary: `Trả lời bình luận Facebook: ${chu(b.message, 120)}`, targetId: cid };
+    case 'POST /facebook-page/comments/:id/private-reply':
+      return { group: 'SETTINGS', action: 'fbComment.private', summary: `Nhắn riêng người bình luận Facebook: ${chu(b.message, 120)}`, targetId: cid };
+    case 'PATCH /facebook-page/comments/:id':
+      return { group: 'SETTINGS', action: 'fbComment.hide', summary: b.hidden ? 'Ẩn một bình luận Facebook' : 'Hiện lại một bình luận Facebook', targetId: cid };
+    case 'DELETE /facebook-page/comments/:id':
+      return { group: 'SETTINGS', action: 'fbComment.delete', summary: 'Xoá một bình luận Facebook', targetId: cid };
     case 'PATCH /app-settings':
       return { group: 'SETTINGS', action: 'settings.autoAssign', summary: b.autoAssign === false ? 'Tắt tự chia việc cho sale' : 'Bật tự chia việc cho sale' };
     case 'POST /channel-settings/facebook/test':

@@ -304,3 +304,44 @@ export function loiGraph(j: unknown): string {
   if (laLoiGioiHan(j)) return 'Ứng dụng Facebook đã dùng hết hạn mức gọi API, Meta khoá tạm (thường dưới 1 giờ). Trong lúc này tin khách vẫn về, nhưng trả lời từ đây sẽ lỗi; trả lời gấp thì dùng Meta Business Suite.';
   return `Facebook báo lỗi ${Number.isFinite(code) ? code : ''}${sub ? `/${sub}` : ''}: ${msg || 'không rõ'}`;
 }
+
+/** ID bài viết / bình luận của Meta chỉ gồm số và dấu gạch dưới. Chặn chuỗi lạ trước khi ghép vào đường dẫn Graph API. */
+export const laIdFacebook = (id: string) => /^\d+(_\d+)*$/.test(id) && id.length <= 100;
+
+export type BaiFb = { id: string; noiDung: string; thoiGian: string | null; link: string | null; anh: string | null; soBinhLuan: number };
+export type BinhLuanFb = {
+  id: string; nguoi: string; cuaTrang: boolean; noiDung: string; thoiGian: string | null; anh: string | null;
+  daAn: boolean; anDuoc: boolean; xoaDuoc: boolean; nhanRiengDuoc: boolean; traLoi: BinhLuanFb[];
+};
+
+const link = (v: unknown) => (/^https:\/\//.test(chu(v)) ? chu(v) : null);
+
+export function docBaiViet(data: unknown): BaiFb[] {
+  if (!Array.isArray(data)) return [];
+  return (data as Record<string, any>[]).filter((p) => chu(p?.id)).map((p) => ({
+    id: chu(p.id),
+    noiDung: chu(p.message),
+    thoiGian: ngay(p.created_time)?.toISOString() ?? null,
+    link: link(p.permalink_url),
+    anh: link(p.full_picture),
+    soBinhLuan: Number(p.comments?.summary?.total_count ?? 0),
+  }));
+}
+
+/** Bình luận của một bài, kèm một tầng trả lời. Meta có thể giấu người bình luận (`from`) khi ứng dụng chưa đủ quyền. */
+export function docBinhLuan(data: unknown, pageId: string): BinhLuanFb[] {
+  if (!Array.isArray(data)) return [];
+  return (data as Record<string, any>[]).filter((c) => chu(c?.id)).map((c) => ({
+    id: chu(c.id),
+    nguoi: chu(c.from?.name) || 'Người dùng Facebook',
+    cuaTrang: chu(c.from?.id) === pageId,
+    noiDung: chu(c.message),
+    thoiGian: ngay(c.created_time)?.toISOString() ?? null,
+    anh: link(c.attachment?.media?.image?.src),
+    daAn: c.is_hidden === true,
+    anDuoc: c.can_hide === true || c.is_hidden === true,
+    xoaDuoc: c.can_remove === true,
+    nhanRiengDuoc: c.can_reply_privately === true,
+    traLoi: docBinhLuan(c.comments?.data, pageId),
+  }));
+}

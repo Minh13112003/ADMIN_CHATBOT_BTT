@@ -53,6 +53,8 @@ Miễn phí, không cần App Review nếu chỉ dùng cho Page của công ty. 
 - Gửi: `POST /me/messages`, `messaging_type: RESPONSE`, chữ cắt 2.000 ký tự/tin, ảnh/PDF multipart `filedata`. Quá 24 giờ từ tin cuối của khách thì lỗi 10/2018278, báo sale. Chưa dùng thẻ `HUMAN_AGENT` (7 ngày, cần Meta duyệt).
 - Ứng dụng ở chế độ thử chỉ nhận tin của tài khoản có vai trò trong ứng dụng. Chế độ Live cần link chính sách quyền riêng tư; dùng cho Trang của chính công ty thường chỉ cần quyền tiêu chuẩn (chưa kiểm chứng, nếu Meta đòi App Review thì xin `pages_messaging`). **2026-12-09:** chủ dự án báo Meta đã duyệt ứng dụng, nhận được tin của mọi khách nhắn Trang. Chưa thử webhook với khách thật trên VPS.
 
+- **Bình luận trên bài viết** (2026-12-14, chưa chạy thật): trang `/facebook`, `channels/facebook-page.service.ts`, đọc thẳng Graph API mỗi lần mở (danh sách bài đã đăng và bình luận), không lưu database, không đăng ký webhook `feed` (nên chưa báo bình luận mới). Cần `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_engagement` và tạo lại Page token. Nhắn riêng: mỗi bình luận 1 tin, trong 7 ngày. Xem, trả lời, ẩn: sale, admin, admin phòng; xoá: admin và admin phòng. **Không đăng bài từ trang này** (chủ dự án chốt 2026-12-14).
+
 ## Gemini
 Giá nhập trong `.env` (`GEMINI_PRICE_*`), tỷ giá `USD_VND_RATE`. Chatbot phải gửi số token từ mỗi phản hồi thì mới có số chi phí.
 

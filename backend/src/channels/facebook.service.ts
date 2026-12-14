@@ -69,7 +69,7 @@ export class FacebookService {
   }
 
   /** Gọi Graph API bằng Page token. Lỗi thì ném BadRequest với câu tiếng Việt (xem `loiGraph`). */
-  private async goi(duong: string, tuy: { method?: 'GET' | 'POST'; json?: unknown; form?: FormData; query?: Record<string, string>; c?: Record<string, string> } = {}) {
+  async goi(duong: string, tuy: { method?: 'GET' | 'POST' | 'DELETE'; json?: unknown; form?: FormData; query?: Record<string, string>; c?: Record<string, string> } = {}) {
     const c = tuy.c ?? (await this.doc());
     if (!c.pageAccessToken || !c.appSecret) throw new BadRequestException('Facebook chưa được kết nối (thiếu Page access token hoặc App Secret)');
     const q = new URLSearchParams({ ...(tuy.query ?? {}), access_token: c.pageAccessToken, appsecret_proof: appSecretProof(c.pageAccessToken, c.appSecret) });

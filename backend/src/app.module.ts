@@ -48,6 +48,8 @@ import { ZaloOAuthController, ZaloWebhookController } from './channels/zalo.cont
 import { ZaloService } from './channels/zalo.service';
 import { FacebookAdminController, FacebookWebhookController } from './channels/facebook.controller';
 import { FacebookService } from './channels/facebook.service';
+import { FacebookPageController } from './channels/facebook-page.controller';
+import { FacebookPageService } from './channels/facebook-page.service';
 import { FacebookImportController, FacebookSyncService } from './channels/facebook-sync.service';
 import { ZaloImportController, ZaloSyncController, ZaloSyncService } from './channels/zalo-sync.service';
 import { AppAccountService } from './app-mobile/app-account.service';
@@ -99,6 +101,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     ZaloImportController,
     FacebookAdminController,
     FacebookImportController,
+    FacebookPageController,
     FacebookWebhookController,
     AppAuthController,
     AppUsersController,
@@ -138,6 +141,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     ZaloSyncService,
     FacebookService,
     FacebookSyncService,
+    FacebookPageService,
     IngestService,
     TourInterestService,
     AppAccountService,
