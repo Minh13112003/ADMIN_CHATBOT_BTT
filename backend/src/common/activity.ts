@@ -191,6 +191,8 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       return { group: 'SETTINGS', action: 'fbComment.delete', summary: 'Xoá một bình luận Facebook', targetId: cid };
     case 'PATCH /app-settings':
       return { group: 'SETTINGS', action: 'settings.autoAssign', summary: b.autoAssign === false ? 'Tắt tự chia việc cho sale' : 'Bật tự chia việc cho sale' };
+    case 'PATCH /channel-settings/facebook/avatar':
+      return { group: 'SETTINGS', action: 'facebook.avatar', summary: b.layAnhKhach ? 'Bật lấy ảnh đại diện khách Facebook' : 'Tắt lấy ảnh đại diện khách Facebook' };
     case 'POST /channel-settings/facebook/test':
       return { group: 'SETTINGS', action: 'channel.test', summary: 'Kiểm tra kết nối Facebook' };
     case 'POST /channel-settings/zalo/import-old':

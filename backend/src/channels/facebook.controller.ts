@@ -1,12 +1,18 @@
-import { Controller, ForbiddenException, Get, Headers, HttpCode, Logger, Post, Req, Res, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Patch, ForbiddenException, Get, Headers, HttpCode, Logger, Post, Req, Res, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { IsBoolean } from 'class-validator';
 import type { Request, Response } from 'express';
-import { Public, Roles } from '../auth/auth.decorators';
-import { bangNhau, chuKyFacebookHopLe, phanTichFacebook, type DinhKemFb, type SuKienFb } from '../common/facebook';
+import { type AuthUser, CurrentUser, Public, Roles } from '../auth/auth.decorators';
+import { bangNhau, chuKyFacebookHopLe, layAnhKhachFb, phanTichFacebook, type DinhKemFb, type SuKienFb } from '../common/facebook';
 import { Role } from '../generated/prisma/client';
 import { IngestService } from '../ingest/ingest.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TepDaLuu } from '../storage/attachments.service';
 import { FacebookService } from './facebook.service';
+
+class CaiDatAnhKhachFacebookDto {
+  @IsBoolean()
+  layAnhKhach: boolean;
+}
 
 const TEN_CHUA_RO = 'Khách chưa rõ tên';
 const TEN_DINH_KEM: Record<string, string> = { image: 'ảnh', sticker: 'sticker', file: 'tệp', video: 'video', audio: 'tin thoại', fallback: 'liên kết', template: 'thẻ' };
@@ -21,6 +27,11 @@ export class FacebookAdminController {
   @HttpCode(200)
   kiemTra() {
     return this.fb.kiemTraKetNoi();
+  }
+
+  @Patch('avatar')
+  luuLayAnhKhach(@Body() body: CaiDatAnhKhachFacebookDto, @CurrentUser() me: AuthUser) {
+    return this.fb.luuLayAnhKhach(body.layAnhKhach, me.id);
   }
 
   @Get('status')
@@ -63,10 +74,11 @@ export class FacebookWebhookController {
       throw new UnauthorizedException('Chữ ký không hợp lệ');
     }
     // Lỗi một sự kiện chỉ ghi log, vẫn trả 200: trả lỗi thì Meta gửi lại cả gói, tin đã lưu thì bị bỏ qua nhờ mã chống trùng.
+    const layAnh = layAnhKhachFb(c);
     for (const e of phanTichFacebook(req.body)) {
       try {
         if (e.loai === 'trang') await this.tinTrang(e, c.appId);
-        else await this.tinKhach(e);
+        else await this.tinKhach(e, layAnh);
       } catch (err) {
         this.log.warn(`Không xử lý được tin Facebook: ${(err as Error).message}`);
       }
@@ -96,7 +108,7 @@ export class FacebookWebhookController {
     }
   }
 
-  private async tinKhach(e: Extract<SuKienFb, { loai: 'khach' }>) {
+  private async tinKhach(e: Extract<SuKienFb, { loai: 'khach' }>, layAnh: boolean) {
     const goc = e.traLoiMid ? await this.prisma.message.findUnique({ where: { externalMessageId: `fb:${e.traLoiMid}` }, select: { id: true } }) : null;
     const cacTin = await this.thanhTin(e.tep, e.text, 'Khách');
 
@@ -106,7 +118,7 @@ export class FacebookWebhookController {
       select: { customer: { select: { id: true, name: true, avatarUrl: true, conversations: { where: { channel: 'FACEBOOK' }, select: { lastCustomerMessageAt: true }, take: 1 } } } },
     });
     const lanCuoi = dt?.customer.conversations[0]?.lastCustomerMessageAt;
-    const thieu = !dt || !dt.customer.avatarUrl || dt.customer.name === TEN_CHUA_RO || !lanCuoi || Date.now() - lanCuoi.getTime() > 12 * 3600_000;
+    const thieu = !dt || dt.customer.name === TEN_CHUA_RO || (layAnh && (!dt.customer.avatarUrl || !lanCuoi || Date.now() - lanCuoi.getTime() > 12 * 3600_000));
     const hoSo = thieu ? await this.fb.hoSoKhach(e.psid) : { ten: null, anh: null };
 
     let kq: Awaited<ReturnType<IngestService['inbound']>> | undefined;

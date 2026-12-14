@@ -4,7 +4,7 @@ import useSWR from "swr";
 import { ChannelConnectDialog } from "@/components/ChannelConnectDialog";
 import { primaryClass, secondaryClass } from "@/components/ui";
 import type { Me } from "@/lib/types";
-import { fetcher } from "@/lib/api";
+import { fetcher, loiCua, patch } from "@/lib/api";
 import { thoiGianTruoc, thoiLuong, vnd } from "@/lib/labels";
 import type { CostSource } from "@/lib/types";
 
@@ -33,12 +33,42 @@ const DETAILS = {
     description: "Chưa kết nối. Cần quyền quản trị Trang.",
   },
 };
-type TrangThaiFacebook = { ketNoi: { luc: string; trang: string } | null; guiLoiHomNay: number; loiGuiGanNhat: string | null; loiHoSoGanNhat: { luc: string; lyDo: string } | null; anhDaiDien?: { coAnh: number; khongAnh: number; lyDo: string | null; luc: string | null }; mucDungApi?: { phanTram: number; choPhut: number; luc: string } | null };
+type TrangThaiFacebook = { layAnhKhach: boolean; ketNoi: { luc: string; trang: string } | null; guiLoiHomNay: number; loiGuiGanNhat: string | null; loiHoSoGanNhat: { luc: string; lyDo: string } | null; anhDaiDien?: { coAnh: number; khongAnh: number; lyDo: string | null; luc: string | null }; mucDungApi?: { phanTram: number; choPhut: number; luc: string } | null };
 
-function ChiTietFacebook({ f }: { f: TrangThaiFacebook }) {
+function ChiTietFacebook({ f, capNhat }: { f: TrangThaiFacebook; capNhat: (layAnhKhach: boolean) => Promise<void> }) {
+  const [dangLuu, setDangLuu] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+
+  async function doiLayAnh(layAnhKhach: boolean) {
+    setDangLuu(true);
+    setLoi(null);
+    try {
+      await capNhat(layAnhKhach);
+    } catch (error) {
+      setLoi(loiCua(error));
+    } finally {
+      setDangLuu(false);
+    }
+  }
+
   const dong = "flex items-center justify-between gap-3 rounded-lg border border-line px-3.5 py-2.5 text-[0.8125rem]";
   return (
     <div className="mt-3 flex flex-col gap-2">
+      <div className={`${dong} flex-col items-stretch gap-1`}>
+        <label className="flex items-center gap-2 font-medium">
+          <input
+            type="checkbox"
+            checked={f.layAnhKhach}
+            disabled={dangLuu}
+            aria-describedby="facebook-avatar-hint"
+            onChange={(e) => void doiLayAnh(e.currentTarget.checked)}
+          />
+          Lấy ảnh đại diện khách Facebook
+        </label>
+        <span id="facebook-avatar-hint" className="text-xs text-muted">Bỏ chọn để ngừng lấy ảnh mới từ Meta. Ảnh đã lưu vẫn hiển thị.</span>
+        {dangLuu && <span role="status" className="text-xs text-muted">Đang lưu…</span>}
+        {loi && <span role="alert" className="text-xs text-alert-ink">{loi}</span>}
+      </div>
       {f.ketNoi && (
         <div className={dong}>
           <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-on" />Trang {f.ketNoi.trang}</span>
@@ -55,7 +85,7 @@ function ChiTietFacebook({ f }: { f: TrangThaiFacebook }) {
           <span className="text-xs text-muted [overflow-wrap:anywhere]">{f.loiHoSoGanNhat.lyDo}</span>
         </div>
       )}
-      {f.anhDaiDien && f.anhDaiDien.coAnh + f.anhDaiDien.khongAnh > 0 && (
+      {f.layAnhKhach && f.anhDaiDien && f.anhDaiDien.coAnh + f.anhDaiDien.khongAnh > 0 && (
         <div className={`${dong} flex-col items-stretch`}>
           <span className="flex justify-between gap-3">
             <span>Ảnh đại diện khách lấy được (từ lần khởi động máy chủ gần nhất)</span>
@@ -204,7 +234,10 @@ export default function ChannelsPage() {
               </dl>
             ) : <div className="mt-[22px] flex flex-col gap-1 rounded-lg border border-dashed border-line bg-fill p-4 text-[0.8rem] [&_span]:text-muted"><strong>Điều kiện kết nối</strong><span>{c.channel === "ZALO" ? "Zalo OA cần được xác thực, dùng gói Tăng trưởng trở lên và cấu hình webhook." : "Cần quyền quản trị Trang Facebook và quyền truy cập tin nhắn Messenger."}</span></div>}
             {c.channel === "ZALO" && zalo && (zalo.coToken || c.connected) && <ChiTietZalo z={zalo} />}
-            {c.channel === "FACEBOOK" && fb && c.connected && <ChiTietFacebook f={fb} />}
+            {c.channel === "FACEBOOK" && fb && c.connected && <ChiTietFacebook f={fb} capNhat={async (layAnhKhach) => {
+              const daLuu = await patch<Pick<TrangThaiFacebook, "layAnhKhach">>("/channel-settings/facebook/avatar", { layAnhKhach });
+              await mutateFb((hienTai) => ({ ...(hienTai ?? fb), ...daLuu }), { revalidate: false });
+            }} />}
             {(c.channel === "ZALO" || c.channel === "FACEBOOK") && me?.role === "ADMIN" && (
               <button type="button" onClick={() => setKetNoi(c.channel as "ZALO" | "FACEBOOK")} className={`${c.connected ? secondaryClass : primaryClass} mt-4 self-start`}>{c.connected ? "Quản lý thông tin kết nối" : "Nhập thông tin kết nối"}</button>
             )}

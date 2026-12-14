@@ -44,6 +44,18 @@ describe('FacebookWebhookController', () => {
     expect(fb.guiTin).toHaveBeenCalledWith('PSID1', 'Dạ BenThanh Tourist xin chào');
   });
 
+  it('tắt lấy ảnh: nhận tin khách cũ thiếu ảnh mà không đọc lại hồ sơ', async () => {
+    const { ctl, fb, ingest, prisma } = tao(true);
+    fb.doc.mockResolvedValue({ ...cau, layAnhKhach: 'false' });
+    prisma.customerIdentity.findUnique.mockResolvedValue({
+      customer: { id: 'k1', name: 'Khách cũ', avatarUrl: null, conversations: [] },
+    });
+
+    await expect(goi(ctl, goiTin({ mid: 'm_no_avatar', text: 'Xin chào' }))).resolves.toEqual({ ok: true });
+    expect(fb.hoSoKhach).not.toHaveBeenCalled();
+    expect(ingest.inbound).toHaveBeenCalledTimes(1);
+  });
+
   it('tin Trang gửi: do chính hệ thống gửi (cùng App ID) thì bỏ; gửi từ Meta Business Suite thì ghi là tin nhân viên', async () => {
     const { ctl, ingest } = tao(true);
     await goi(ctl, goiTin({ mid: 'e_1', text: 'Dạ', is_echo: true, app_id: 999 }, 'PAGE1', 'PSID1'));

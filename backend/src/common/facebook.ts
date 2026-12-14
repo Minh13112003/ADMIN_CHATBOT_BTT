@@ -1,6 +1,13 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 
 /** Phiên bản Graph API. Gọi bản cũ đã hết hạn thì Meta tự nâng lên bản cũ nhất còn hỗ trợ, nên chỉ cần đổi khi muốn dùng tính năng mới. */
+export const CAI_DAT_ANH_KHACH_FB = 'layAnhKhach';
+export const TAT_ANH_KHACH_FB = 'đã tắt lấy ảnh đại diện';
+
+export function layAnhKhachFb(cauHinh: Record<string, string>): boolean {
+  return cauHinh[CAI_DAT_ANH_KHACH_FB] !== 'false';
+}
+
 export const GRAPH = 'https://graph.facebook.com/v23.0';
 /** Sự kiện webhook đăng ký cho Trang: tin khách, khách bấm nút, tin Trang gửi (để ghi tin nhân viên trả lời trên Meta Business Suite). */
 export const SU_KIEN_WEBHOOK = 'messages,messaging_postbacks,message_echoes';
@@ -165,9 +172,10 @@ export function dongKhachFb(k: KetQuaKhachFb): Omit<DongNhatKyFb, 'gio'> {
   const tin = k.tinThem
     ? `thêm ${k.tinThem} tin (Facebook trả ${k.tinFacebook})`
     : k.tinFacebook ? `${k.tinFacebook} tin đều đã có, không thêm` : 'Facebook không trả tin nào';
-  const anh = k.anh === 'co' ? 'có ảnh' : k.anh === 'daCo' ? 'ảnh đã có' : `không có ảnh: ${k.anh}`;
+  const boQuaAnh = k.anh === TAT_ANH_KHACH_FB;
+  const anh = boQuaAnh ? k.anh : k.anh === 'co' ? 'có ảnh' : k.anh === 'daCo' ? 'ảnh đã có' : `không có ảnh: ${k.anh}`;
   return {
-    muc: k.tinThem || k.moi ? 'ok' : k.anh !== 'co' && k.anh !== 'daCo' ? 'canh' : 'tt',
+    muc: k.tinThem || k.moi ? 'ok' : !boQuaAnh && k.anh !== 'co' && k.anh !== 'daCo' ? 'canh' : 'tt',
     chu: `[${k.thuTu}/${k.tong}] ${k.ten} · ${k.moi ? 'khách mới' : 'khách đã có'} · ${tin} · ${anh}`,
   };
 }

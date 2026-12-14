@@ -164,7 +164,7 @@ export class FacebookSyncService {
         return { conversationId: c.id, moi: false, ten: cu.customer.name, anh: anh ? 'co' : lyDoAnh ?? 'không rõ' };
       }
     }
-    const hoSo = !cu ? await this.fb.hoSoKhach(k.psid, true) : { ten: null, anh: null, lyDoAnh: null };
+    const hoSo = !cu ? await this.fb.hoSoKhach(k.psid, true, !k.ten) : { ten: null, anh: null, lyDoAnh: null };
     const anhKq = cu ? (cu.customer.avatarUrl ? 'daCo' : 'không thử lại (khách có từ kênh khác)') : hoSo.anh ? 'co' : hoSo.lyDoAnh ?? 'không rõ';
     const ten = k.ten ?? hoSo.ten ?? cu?.customer.name ?? TEN_CHUA_RO;
     const cuoi = tin.at(-1);

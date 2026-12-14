@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GIOI_HAN_TEP_TOI_DA } from '../common/attachments';
-import { GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, laLoiGioiHan, locTheoKhoang, loiGraph, loiToken, mucDungApi, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
+import { CAI_DAT_ANH_KHACH_FB, GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, TAT_ANH_KHACH_FB, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, laLoiGioiHan, layAnhKhachFb, locTheoKhoang, loiGraph, loiToken, mucDungApi, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
 import { giaiMa, maHoa } from '../common/secret-box';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttachmentsService, type TepDaLuu } from '../storage/attachments.service';
@@ -168,6 +168,17 @@ export class FacebookService {
     return `ID ${c.pageId}`;
   }
 
+  async luuLayAnhKhach(layAnhKhach: boolean, userId: string) {
+    const valueEnc = maHoa(String(layAnhKhach), this.khoa());
+    const name = CAI_DAT_ANH_KHACH_FB;
+    await this.prisma.channelSecret.upsert({
+      where: { channel_name: { channel: 'FACEBOOK', name } },
+      create: { channel: 'FACEBOOK', name, valueEnc, updatedById: userId },
+      update: { valueEnc, updatedById: userId },
+    });
+    return { layAnhKhach };
+  }
+
   async trangThai() {
     const c = await this.doc();
     let ketNoi: { luc: string; trang: string } | null = null;
@@ -177,7 +188,7 @@ export class FacebookService {
       ketNoi = null;
     }
     const ngay = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-    return { ketNoi, guiLoiHomNay: this.guiLoi.ngay === ngay ? this.guiLoi.so : 0, loiGuiGanNhat: this.guiLoi.ngay === ngay ? this.guiLoi.lyDo : null, loiHoSoGanNhat: this.hoSoLoi, anhDaiDien: this.anh, mucDungApi: this.mucDung };
+    return { ketNoi, layAnhKhach: layAnhKhachFb(c), guiLoiHomNay: this.guiLoi.ngay === ngay ? this.guiLoi.so : 0, loiGuiGanNhat: this.guiLoi.ngay === ngay ? this.guiLoi.lyDo : null, loiHoSoGanNhat: this.hoSoLoi, anhDaiDien: this.anh, mucDungApi: this.mucDung };
   }
 
   /** Gửi tin chữ trả lời khách (trong khung 24 giờ). Tin dài hơn 2.000 ký tự được cắt thành nhiều tin. */
@@ -205,7 +216,11 @@ export class FacebookService {
    * `nhe` (lấy hội thoại cũ hàng loạt, tên đã có từ danh sách cuộc trò chuyện): chỉ 1 lần hỏi hồ sơ + 1 lần `/picture`, và hết hạn mức gọi API thì ném
    * `GioiHanFbError` để dừng cả đợt (2026-12-09: bản cũ gọi tới 6 lần mỗi khách, làm ứng dụng bị Meta khoá). Hết hạn mức thì luôn ngừng hỏi tiếp.
    */
-  async hoSoKhach(psid: string, nhe = false): Promise<{ ten: string | null; anh: string | null; lyDoAnh: string | null }> {
+  async hoSoKhach(psid: string, nhe = false, canTen = !nhe): Promise<{ ten: string | null; anh: string | null; lyDoAnh: string | null }> {
+    const c = await this.doc();
+    const layAnh = layAnhKhachFb(c);
+    if (!layAnh && !canTen) return { ten: null, anh: null, lyDoAnh: TAT_ANH_KHACH_FB };
+
     let hetHanMuc = false;
     const batLoi = (e: unknown) => {
       if (e instanceof GioiHanFbError) {
@@ -218,13 +233,16 @@ export class FacebookService {
     const loi: string[] = [];
     // Lý do không có ảnh, lấy từ lần hỏi có trường profile_pic (lỗi của các lần sau, như /picture, ít giá trị chẩn đoán hơn).
     let lyDoAnh: string | null = null;
-    for (const fields of nhe ? ['first_name,last_name,profile_pic'] : ['name,first_name,last_name,profile_pic', 'first_name,last_name,profile_pic', 'profile_pic', 'name']) {
+    const truongHoSo = layAnh
+      ? (nhe ? ['first_name,last_name,profile_pic'] : ['name,first_name,last_name,profile_pic', 'first_name,last_name,profile_pic', 'profile_pic', 'name'])
+      : (nhe ? ['first_name,last_name'] : ['name,first_name,last_name', 'first_name,last_name', 'name']);
+    for (const fields of truongHoSo) {
       if (hetHanMuc) break;
       try {
-        const j = await this.goi(`/${encodeURIComponent(psid)}`, { query: { fields } });
+        const j = await this.goi(`/${encodeURIComponent(psid)}`, { c, query: { fields } });
         const t = (typeof j.name === 'string' && j.name.trim()) || [j.last_name, j.first_name].filter((x) => typeof x === 'string' && x.trim()).join(' ').trim();
         ten = t ? t.slice(0, 120) : null;
-        anh = typeof j.profile_pic === 'string' && /^https:\/\//.test(j.profile_pic) && j.profile_pic.length <= 1000 ? j.profile_pic : null;
+        anh = layAnh && typeof j.profile_pic === 'string' && /^https:\/\//.test(j.profile_pic) && j.profile_pic.length <= 1000 ? j.profile_pic : null;
         if (!anh && fields.includes('profile_pic')) lyDoAnh ??= j.profile_pic === undefined ? 'Facebook trả hồ sơ nhưng không có trường profile_pic' : 'Facebook trả link ảnh không dùng được';
         if (ten || anh) break;
       } catch (e) {
@@ -235,7 +253,7 @@ export class FacebookService {
     }
     if (!ten && !nhe && !hetHanMuc) {
       try {
-        const j = await this.goi('/me/conversations', { query: { user_id: psid, fields: 'participants' } });
+        const j = await this.goi('/me/conversations', { c, query: { user_id: psid, fields: 'participants' } });
         const nguoi = (j.data?.[0]?.participants?.data ?? []) as { id?: string; name?: string }[];
         const t = nguoi.find((n) => String(n.id) === psid)?.name;
         if (typeof t === 'string' && t.trim()) ten = t.trim().slice(0, 120);
@@ -244,10 +262,10 @@ export class FacebookService {
         loi.push((e as Error).message);
       }
     }
-    if (!anh && !hetHanMuc) {
+    if (layAnh && !anh && !hetHanMuc) {
       // Ảnh qua đường riêng /picture: có khi mở được dù hồ sơ bị từ chối. Ảnh mặc định (hình bóng người) bỏ qua để hộp thư hiện chữ cái đầu của tên.
       try {
-        const j = await this.goi(`/${encodeURIComponent(psid)}/picture`, { query: { redirect: 'false', type: 'large' } });
+        const j = await this.goi(`/${encodeURIComponent(psid)}/picture`, { c, query: { redirect: 'false', type: 'large' } });
         const u = j.data?.url;
         if (typeof u === 'string' && /^https:\/\//.test(u) && u.length <= 1000 && !j.data?.is_silhouette) anh = u;
         else if (j.data?.is_silhouette) lyDoAnh ??= 'Khách để ảnh mặc định hoặc ẩn ảnh đại diện';
@@ -257,17 +275,17 @@ export class FacebookService {
       }
     }
     if (anh) this.anh.coAnh++;
-    else if (!hetHanMuc) {
+    else if (layAnh && !hetHanMuc) {
       this.daThuAnh.add(psid);
       lyDoAnh ??= 'Facebook không trả ảnh cho người này';
       this.anh = { ...this.anh, khongAnh: this.anh.khongAnh + 1, lyDo: lyDoAnh, luc: new Date().toISOString() };
     }
     if (ten || anh) this.hoSoLoi = null;
     else {
-      this.hoSoLoi = { luc: new Date().toISOString(), lyDo: loi.at(-1) || 'Facebook không trả tên hay ảnh cho người này' };
+      this.hoSoLoi = { luc: new Date().toISOString(), lyDo: loi.at(-1) || (layAnh ? 'Facebook không trả tên hay ảnh cho người này' : 'Facebook không trả tên cho người này') };
       this.log.warn(`Không lấy được hồ sơ khách Facebook: ${this.hoSoLoi.lyDo}`);
     }
-    return { ten, anh, lyDoAnh: anh ? null : lyDoAnh };
+    return { ten, anh, lyDoAnh: layAnh ? (anh ? null : lyDoAnh) : TAT_ANH_KHACH_FB };
   }
 
   /**

@@ -14,6 +14,19 @@ describe('FacebookService.hoSoKhach', () => {
   };
   const fieldsCuaLan = (f: jest.Mock, i: number) => new URL(f.mock.calls[i][0]).searchParams.get('fields');
 
+  it('khi tắt lấy ảnh, vẫn đọc tên và bỏ qua API ảnh', async () => {
+    const svc = tao();
+    jest.mocked(svc.doc).mockResolvedValue({ pageAccessToken: 'tok', appSecret: 'sec', layAnhKhach: 'false' });
+    const f = tra({ name: 'An', profile_pic: 'https://fb/a.jpg' });
+
+    expect(await svc.hoSoKhach('U1')).toEqual({ ten: 'An', anh: null, lyDoAnh: 'đã tắt lấy ảnh đại diện' });
+    expect(fieldsCuaLan(f, 0)).toBe('name,first_name,last_name');
+    expect(await svc.hoSoKhach('U1', true)).toMatchObject({ ten: null, anh: null });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(svc.daThuAnhChua('U1')).toBe(false);
+    expect((await svc.trangThai()).anhDaiDien.khongAnh).toBe(0);
+  });
+
   it('lấy được cả tên và ảnh ngay lần đầu', async () => {
     const f = tra({ name: 'Trần Thị Bình', profile_pic: 'https://fb/a.jpg' });
     expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'Trần Thị Bình', anh: 'https://fb/a.jpg', lyDoAnh: null });
