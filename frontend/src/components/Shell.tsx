@@ -54,7 +54,7 @@ const NAV = [
 
 type NavItem = (typeof NAV)[number];
 const FEATURE_TITLES: Record<string, string> = {
-  '/customers': 'Khách hàng',
+  '/features/tour-library': 'Kho tài liệu tour',
   '/broadcast': 'Nội dung & Quảng cáo',
   '/facebook': 'Trang Facebook',
   '/templates': 'Thư viện trả lời',
@@ -65,7 +65,7 @@ function hienMuc(n: NavItem, role: Me['role']) {
   // Hiệu suất sale và Nhu cầu tour nằm trong menu con của Thống kê; riêng Digital không có Thống kê nên giữ mục Nhu cầu tour.
   if (n.href === '/tour-interest') return role === 'DIGITAL';
   if (role === 'ADMIN') return true;
-  if (role === 'DIGITAL') return n.href === '/settings';
+  if (role === 'DIGITAL') return n.href === '/settings' || n.href === '/features';
   if (role === 'DEPT_ADMIN') return !n.admin || !!n.dept;
   return !n.admin;
 }
@@ -145,8 +145,9 @@ export function Shell({ children }: { children: ReactNode }) {
 
   if (!me) return <p className="p-6 text-sm text-muted">Đang tải...</p>;
   const dsNav = NAV.filter((n) => hienMuc(n, me.role));
+  const featureTitle = FEATURE_TITLES[pathname];
   const navActive = (href: string) =>
-    pathname.startsWith(href) || (href === '/features' && ['/broadcast', '/facebook', '/templates'].includes(pathname));
+    pathname.startsWith(href) || (href === '/features' && Boolean(featureTitle));
   const tabDuoi = dsNav.filter((n) => !n.admin).slice(0, 4);
 
   return (
@@ -228,7 +229,17 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="workspace-header min-h-16 relative z-20 flex items-center gap-2 border-b border-line bg-surface px-4 py-2 md:px-6">
           <div className="min-w-0 flex-1">
-            <div className="text-base font-semibold md:text-xl">{NAV.find((n) => pathname.startsWith(n.href))?.label ?? FEATURE_TITLES[pathname] ?? 'BenThanh Tourist'}</div>
+            {featureTitle && (
+              <Link to="/features" className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-brand-text hover:underline">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" className="shrink-0" {...stroke}>
+                  <path d="m12 5-7 7 7 7M5 12h14" />
+                </svg>
+                Quay lại Tính năng &amp; tiện ích
+              </Link>
+            )}
+            <div className="text-base font-semibold md:text-xl">
+              {featureTitle ?? NAV.find((n) => pathname.startsWith(n.href))?.label ?? (pathname === '/customers' ? 'Khách hàng' : 'BenThanh Tourist')}
+            </div>
             {!connected && <p className="text-xs text-brand-text">Mất kết nối tức thời, tin mới có thể đến chậm</p>}
           </div>
 

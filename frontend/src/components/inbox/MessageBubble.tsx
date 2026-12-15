@@ -337,6 +337,14 @@ function TheXemTruoc({ url }: { url: string }) {
 
 function VanBan({ text, tuKhoa, nenDam = false }: { text: string | null; tuKhoa?: string; nenDam?: boolean }) {
   if (!text) return null;
+  const linkKho = text.match(/(?:^|\n)([^\n]+)\n(https?:\/\/[^\s/]+\/api\/v1\/tour-library\/shared\/[a-f0-9]{64}\?exp=\d+&sig=[a-f0-9]{32})$/u);
+  if (linkKho) {
+    const caption = text.slice(0, linkKho.index);
+    return <>
+      {caption && <VanBan text={caption} tuKhoa={tuKhoa} nenDam={nenDam} />}
+      <TheTep href={linkKho[2]} ten={linkKho[1]} phu="Tệp từ kho tài liệu" />
+    </>;
+  }
   const tu = (tuKhoa ?? '').split(/\s+/).map(boDau).filter(Boolean);
   const { text: chu, anh, tep } = tachTinZalo(text);
   const doan = tachLink(chu);

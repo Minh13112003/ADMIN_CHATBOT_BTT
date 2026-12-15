@@ -1,5 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, stat, unlink, writeFile } from 'fs/promises';
 import { dirname } from 'path';
 import { duongDanTrongThuMuc } from '../common/attachments';
@@ -92,12 +93,13 @@ export class StorageService {
   private async ghiODia(path: string, data: Buffer) {
     const dich = duongDanTrongThuMuc(this.thuMuc, path);
     if (!dich) throw new ServiceUnavailableException('Không lưu được file, bạn thử lại sau ít phút nhé');
-    const tam = `${dich}.${process.pid}.tmp`;
+    const tam = `${dich}.${randomUUID()}.tmp`;
     try {
       await mkdir(dirname(dich), { recursive: true });
       await writeFile(tam, data, { mode: 0o640 });
       await rename(tam, dich);
     } catch (e) {
+      await unlink(tam).catch(() => undefined);
       this.log.error(`Không ghi được file vào ${this.thuMuc}: ${(e as Error).message}`);
       throw new ServiceUnavailableException('Không lưu được file, bạn thử lại sau ít phút nhé');
     }

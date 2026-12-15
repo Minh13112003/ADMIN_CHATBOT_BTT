@@ -16,6 +16,8 @@ import { dungLuong, MessageBubble, type ThaoTacTin } from './MessageBubble';
 import { QuickReplyPicker } from './QuickReplyPicker';
 import { SoDienThoaiDialog } from './SoDienThoai';
 import { TimBaiVietDialog } from '../BaiVietZalo';
+import { TourFileLibrary, type TourFile } from '../TourFileLibrary';
+import { Icon } from '../icons';
 
 export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
   const convKey = `/conversations/${id}`;
@@ -511,6 +513,8 @@ function Composer({
   const [hoiLai, setHoiLai] = useState<string | null>(null);
   const lanGo = useRef(0);
   const [tep, setTep] = useState<File | null>(null);
+  const [tepKho, setTepKho] = useState<TourFile | null>(null);
+  const [moKho, setMoKho] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
   const [sticker, setSticker] = useState<Sticker | null>(null);
@@ -539,6 +543,8 @@ function Composer({
     setDraft('');
     setLoi('');
     setTep(null);
+    setTepKho(null);
+    setMoKho(false);
     setSticker(null);
     setStickerOpen(false);
   }, [id]);
@@ -566,6 +572,7 @@ function Composer({
     if (!anh && conv.channel === 'ZALO' && f.size > 5 * 1024 * 1024) return setLoi('Zalo chỉ nhận file PDF tối đa 5 MB');
     setLoi('');
     setTep(f);
+    setTepKho(null);
   };
 
   const go = useCallback(
@@ -600,7 +607,7 @@ function Composer({
 
   const guiThat = async (confirm: boolean) => {
     const nd = draft.trim();
-    if ((!nd && !tep && !sticker) || dangGui) return;
+    if ((!nd && !tep && !tepKho && !sticker) || dangGui) return;
     setDangGui(true);
     setLoi('');
     try {
@@ -615,9 +622,16 @@ function Composer({
         if (replyTo) f.append('replyToId', replyTo.id);
         await postForm(`/conversations/${id}/messages/file`, f);
       } else {
-        await post(`/conversations/${id}/messages`, { text: nd, ...(confirm ? { confirm: true } : {}), ...(replyTo ? { replyToId: replyTo.id } : {}) });
+        const link = tepKho && await post<{ url: string }>(`/tour-library/${tepKho.id}/share`);
+        const text = tepKho && link ? [nd, tepKho.name, link.url].filter(Boolean).join('\n') : nd;
+        if (Array.from(text).length > 4000) {
+          setLoi('Tin nhắn kèm link tệp quá dài. Hãy rút ngắn lời nhắn rồi gửi lại.');
+          return;
+        }
+        await post(`/conversations/${id}/messages`, { text, ...(confirm ? { confirm: true } : {}), ...(replyTo ? { replyToId: replyTo.id } : {}) });
       }
       setTep(null);
+      setTepKho(null);
       if (!sticker) setDraft('');
       setSticker(null);
       setHoiLai(null);
@@ -699,7 +713,24 @@ function Composer({
         <span className="min-w-0 flex-1 text-sm"><strong className="block truncate">{sticker.name}</strong><span className="text-xs text-muted">Bấm Gửi để gửi sticker. Nội dung đang soạn được giữ lại.</span></span>
         <button type="button" disabled={dangGui} className={secondaryClass} onClick={() => setSticker(null)}>Bỏ chọn</button>
       </div>}
-      {stickerOpen && <StickerPicker anchor={stickerButton} userId={me?.id ?? ''} onClose={closeStickers} onSelect={(s) => { setSticker(s); setTep(null); setStickerOpen(false); stickerButton.current?.focus(); }} />}
+      {stickerOpen && <StickerPicker anchor={stickerButton} userId={me?.id ?? ''} onClose={closeStickers} onSelect={(s) => { setSticker(s); setTep(null); setTepKho(null); setStickerOpen(false); stickerButton.current?.focus(); }} />}
+      {tepKho && <div className="flex items-center gap-3 rounded-xl border border-line bg-page p-2">
+        <Icon name="receipt" />
+        <span className="min-w-0 flex-1 text-sm">
+          <strong className="block truncate">{tepKho.name}</strong>
+          <span className="block truncate text-xs text-muted">{tepKho.folder} · Gửi dưới dạng link tải</span>
+        </span>
+        <button type="button" className={secondaryClass} disabled={dangGui} onClick={() => setTepKho(null)}>Gỡ</button>
+      </div>}
+      {moKho && <Dialog title="Chọn tệp từ kho tài liệu" onClose={() => setMoKho(false)}>
+        <TourFileLibrary onSelect={(file) => {
+          setTepKho(file);
+          setTep(null);
+          setSticker(null);
+          setMoKho(false);
+          setLoi('');
+        }} />
+      </Dialog>}
       {tep && (
         <div className="flex items-center gap-2 rounded-lg border border-line bg-page py-1 pl-1.5 pr-1 text-[0.8125rem]">
           {xemTruoc ? (
@@ -728,6 +759,10 @@ function Composer({
       )}
       {goiPhimTat.length > 0 && <ul aria-label="Gợi ý phím tắt" className="mb-2 overflow-hidden rounded-xl border border-line bg-surface shadow-sm">{goiPhimTat.map((t) => <li key={t.id}><button type="button" onClick={() => chonGoiY(t)} className="flex min-h-11 w-full items-center gap-3 px-3 text-left text-sm hover:bg-brand-soft"><code className="rounded bg-fill px-1.5 font-mono text-xs">/{t.shortcut}</code><strong className="truncate">{t.title}</strong></button></li>)}</ul>}
       <form onSubmit={gui} className="composer-input flex items-end gap-1.5 rounded-xl border border-field bg-surface p-1.5 focus-within:border-brand">
+        <button type="button" className="btn btn-secondary btn-icon shrink-0" disabled={dangGui}
+          onClick={() => setMoKho(true)} aria-label="Chọn tệp từ kho tài liệu" title="Kho tài liệu">
+          <Icon name="receipt" size={20} />
+        </button>
         <button ref={stickerButton} type="button" disabled={dangGui} aria-label="Chọn sticker" aria-expanded={stickerOpen} aria-controls="chat-sticker-picker" title="Sticker" onClick={() => setStickerOpen((v) => !v)} className={`btn btn-secondary btn-icon shrink-0 ${stickerOpen ? 'is-on' : ''}`}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M8 14s1 3 4 3 4-3 4-3M8 8h1M15 8h1" /></svg></button>
         <input
           ref={chonTep}
@@ -785,7 +820,7 @@ function Composer({
           className="max-h-28 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-sm leading-normal md:max-h-40"
         />
         <button type="button" title="Câu trả lời nhanh" aria-label="Câu trả lời nhanh" className="btn btn-soft btn-icon shrink-0" onClick={() => setQuickOpen(true)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg></button>
-        <button type="submit" disabled={dangGui || (!draft.trim() && !tep && !sticker)} className={primaryClass}>
+        <button type="submit" disabled={dangGui || (!draft.trim() && !tep && !tepKho && !sticker)} className={primaryClass}>
           {dangGui ? 'Đang gửi…' : 'Gửi'}
         </button>
       </form>

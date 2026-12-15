@@ -241,3 +241,13 @@ docker compose restart backend
 - Gộp ba lối vào Zalo thành thẻ Nội dung & Quảng cáo, mở trang `/broadcast` hiện có. Bài viết & bình luận và Thư viện trả lời mở các trang tương ứng.
 - Ẩn Khách hàng khỏi điều hướng, giữ `/customers` theo quyền cũ. Ô tìm đơn đặt tour chỉ hiện viền focus ở khung ngoài.
 - Typecheck, test (475 backend, 2 frontend) và build đều qua. Không có migration, chưa triển khai VPS.
+
+- 2026-12-15: thêm liên kết Quay lại Tính năng & tiện ích ở đầu các trang `/facebook`, `/broadcast` và `/templates`, kể cả khi mở trực tiếp bằng URL. Không có migration.
+
+## Kho tài liệu tour (2026-12-15)
+
+- Trang Kho tài liệu tour trong Tính năng & tiện ích cho phép ADMIN, DEPT_ADMIN, SALE và DIGITAL tải ảnh JPG/PNG/WebP, PDF và video MP4. Lọc theo thư mục hoặc tìm theo tên, loại và đường dẫn thư mục. Thư mục tạo cùng tệp đầu tiên.
+- Dữ liệu tệp nằm tại `STORAGE_DIR/tour-library/`, dùng mã SHA-256 của dữ liệu được lưu để dùng chung một bản. Tên, dung lượng và thư mục lưu bằng bảng `app_settings` hiện có. Không có migration.
+- Hội thoại có nút chọn nhanh từ kho và thẻ xác nhận trước khi gửi. Gửi URL có chữ ký 7 ngày qua luồng tin nhắn hiện có. Trang quản trị hiển thị thẻ theo tên gốc. Luồng đính kèm tệp trực tiếp từ máy vẫn dùng như cũ.
+- Chưa triển khai lên VPS và chưa gửi bằng tài khoản Meta/Zalo thật.
+- Kiểm tra cục bộ: typecheck, build, 475 test backend và 2 test frontend hiện có đều qua. Hai test mới chạy riêng kiểm tra dùng chung bản lưu theo nội dung và xác thực link tải. Đã mở kho với vai trò DIGITAL và dữ liệu giả trên Chrome ở 1440 px và 390 px, kiểm tra thư mục, nút Quay lại và form tải lên.

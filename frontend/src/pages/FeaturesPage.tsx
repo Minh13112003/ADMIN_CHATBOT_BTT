@@ -1,7 +1,10 @@
 ﻿import { useState } from 'react';
 import { Link } from 'react-router';
+import useSWR from 'swr';
 import { Icon, IconTile, type IconName } from '@/components/icons';
 import { Dialog } from '@/components/ui';
+import { fetcher } from '@/lib/api';
+import type { Me } from '@/lib/types';
 
 type Feature = { name: string; description: string; icon: IconName; href?: string };
 
@@ -17,7 +20,7 @@ const groups: { name: string; description: string; tone: 'blue' | 'brand' | 'gre
   {
     name: 'Dùng chung', description: 'Tiện ích cho cả hai kênh', tone: 'brand', icon: 'users',
     features: [
-      { name: 'Kho tài liệu tour', description: 'Tìm và gửi lại PDF, ảnh hoặc video đã lưu.', icon: 'receipt' },
+      { name: 'Kho tài liệu tour', description: 'Tìm và gửi lại PDF, ảnh hoặc video đã lưu.', icon: 'receipt', href: '/features/tour-library' },
       { name: 'Thư viện trả lời', description: 'Quản lý mẫu câu để chèn nhanh vào hội thoại.', icon: 'bolt', href: '/templates' },
     ],
   },
@@ -33,12 +36,14 @@ const normalizeSearch = (value: string) =>
   value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').trim();
 
 export default function FeaturesPage() {
+  const { data: me } = useSWR<Me>('/auth/me', fetcher);
   const [query, setQuery] = useState('');
   const [proposal, setProposal] = useState<Feature | null>(null);
   const search = normalizeSearch(query);
   const visible = groups.map((group) => ({
     ...group,
-    features: group.features.filter(({ name, description }) =>
+    features: group.features.filter(({ href, name, description }) =>
+      (me?.role !== 'DIGITAL' || href === '/features/tour-library') &&
       normalizeSearch([group.name, name, description].join(' ')).includes(search)),
   })).filter((group) => group.features.length);
 
