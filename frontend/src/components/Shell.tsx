@@ -15,23 +15,9 @@ import { Dialog, Switch } from './ui';
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 const NAV = [
   { href: '/inbox', label: 'Hội thoại', icon: <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /> },
-  {
-    href: '/customers',
-    label: 'Khách hàng',
-    icon: (
-      <>
-        <circle cx="9" cy="8" r="4" />
-        <path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1" />
-        <path d="M17 4a4 4 0 0 1 0 8" />
-        <path d="M22 21v-1a6 6 0 0 0-3-5" />
-      </>
-    ),
-  },
   { href: '/deals', label: 'Đơn đặt tour', icon: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></> },
   { href: '/reminders', label: 'Lịch hẹn nhắc', icon: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M8 15h8" /></> },
-  { href: '/broadcast', label: 'Nội dung & Quảng cáo', icon: <><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></> },
-  { href: '/facebook', label: 'Trang Facebook', icon: <path d="M17 3h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h3V3Z" /> },
-  { href: '/templates', label: 'Thư viện trả lời', icon: <path d="M13 2 4 14h7l-1 8 9-12h-7z" /> },
+  { href: '/features', label: 'Tính năng & tiện ích', icon: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></> },
   // Kho sticker tạm ẩn khỏi menu (chủ dự án yêu cầu 2026-12-02), đường dẫn /stickers vẫn còn. Cần mở lại thì khôi phục dòng này:
   // { href: '/stickers', label: 'Kho sticker', admin: true, icon: <><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M8 14s1 3 4 3 4-3 4-3M8 8h1M15 8h1" /></> },
   { href: '/settings', label: 'Cài đặt hiển thị', icon: <><circle cx="12" cy="12" r="3" /><path d="M4 7h4M16 7h4M4 17h4M16 17h4" /></> },
@@ -67,6 +53,12 @@ const NAV = [
 ] as { href: string; label: string; icon: ReactNode; admin?: boolean; dept?: boolean }[];
 
 type NavItem = (typeof NAV)[number];
+const FEATURE_TITLES: Record<string, string> = {
+  '/customers': 'Khách hàng',
+  '/broadcast': 'Nội dung & Quảng cáo',
+  '/facebook': 'Trang Facebook',
+  '/templates': 'Thư viện trả lời',
+};
 const TK_MUC = [{ id: 'customers', label: 'Khách & Quan tâm' }, { id: 'tours', label: 'Tour' }, { id: 'sales', label: 'Hiệu suất sale' }, { id: 'revenue', label: 'Doanh thu đã chốt' }, { id: 'channels', label: 'Kênh & Chi phí AI' }, { id: 'digital', label: 'Nhu cầu tour' }];
 /** Mục nào hiện với vai trò nào. Chỉ để dễ dùng, quyền thật do backend kiểm tra. */
 function hienMuc(n: NavItem, role: Me['role']) {
@@ -153,6 +145,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
   if (!me) return <p className="p-6 text-sm text-muted">Đang tải...</p>;
   const dsNav = NAV.filter((n) => hienMuc(n, me.role));
+  const navActive = (href: string) =>
+    pathname.startsWith(href) || (href === '/features' && ['/broadcast', '/facebook', '/templates'].includes(pathname));
   const tabDuoi = dsNav.filter((n) => !n.admin).slice(0, 4);
 
   return (
@@ -185,8 +179,8 @@ export function Shell({ children }: { children: ReactNode }) {
                     onClick={laTk && pathname.startsWith('/stats') ? () => setTkMo(!tkMo) : laTk ? () => setTkMo(true) : undefined}
                     aria-expanded={laTk ? tkDangMo : undefined}
                     title={thu ? n.label : undefined}
-                    aria-current={pathname.startsWith(n.href) ? 'page' : undefined}
-                    className={`${pathname.startsWith(n.href) && !thu ? 'muc-chon ' : ''}relative flex h-10 items-center gap-2.5 whitespace-nowrap rounded-md text-[0.8125rem] font-medium text-body transition-colors hover:bg-fill hover:text-ink aria-[current=page]:bg-brand-soft aria-[current=page]:font-semibold aria-[current=page]:text-brand-text ${thu ? 'justify-center px-0' : 'px-3'}`}
+                    aria-current={navActive(n.href) ? 'page' : undefined}
+                    className={`${navActive(n.href) && !thu ? 'muc-chon ' : ''}relative flex h-10 items-center gap-2.5 whitespace-nowrap rounded-md text-[0.8125rem] font-medium text-body transition-colors hover:bg-fill hover:text-ink aria-[current=page]:bg-brand-soft aria-[current=page]:font-semibold aria-[current=page]:text-brand-text ${thu ? 'justify-center px-0' : 'px-3'}`}
                   >
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" className="shrink-0" {...stroke}>
                       {n.icon}
@@ -198,7 +192,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     {n.href === '/inbox' && soCho > 0 && (
                       <span className={`flex h-[19px] min-w-[20px] items-center justify-center rounded-full bg-brand-button px-1.5 text-[0.6875rem] font-bold text-white ${thu ? 'absolute right-0.5 top-0.5' : ''}`}>{soCho}</span>
                     )}
-                    {pathname.startsWith(n.href) && !thu && <TrangTriChon />}
+                    {navActive(n.href) && !thu && <TrangTriChon />}
                   </Link>
                       {tkDangMo && (
                         <div className="ml-[22px] mt-1 space-y-0.5 border-l border-line-soft pl-2">
@@ -234,7 +228,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="workspace-header min-h-16 relative z-20 flex items-center gap-2 border-b border-line bg-surface px-4 py-2 md:px-6">
           <div className="min-w-0 flex-1">
-            <div className="text-base font-semibold md:text-xl">{NAV.find((n) => pathname.startsWith(n.href))?.label ?? 'BenThanh Tourist'}</div>
+            <div className="text-base font-semibold md:text-xl">{NAV.find((n) => pathname.startsWith(n.href))?.label ?? FEATURE_TITLES[pathname] ?? 'BenThanh Tourist'}</div>
             {!connected && <p className="text-xs text-brand-text">Mất kết nối tức thời, tin mới có thể đến chậm</p>}
           </div>
 
@@ -372,8 +366,8 @@ export function Shell({ children }: { children: ReactNode }) {
           {children}
         </div>
       </div>
-      <nav aria-label="Điều hướng điện thoại" className="z-25 flex h-[calc(56px+env(safe-area-inset-bottom))] shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden [&>a]:relative [&>a]:flex [&>a]:min-h-14 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:flex-col [&>a]:items-center [&>a]:justify-center [&>a]:gap-px [&>a]:text-[0.6875rem] [&>a]:font-medium [&>a]:text-muted [&>button]:relative [&>button]:flex [&>button]:min-h-14 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:flex-col [&>button]:items-center [&>button]:justify-center [&>button]:gap-px [&>button]:text-[0.6875rem] [&>button]:font-medium [&>button]:text-muted [&>a[aria-current=page]]:text-brand-text [&_i]:absolute [&_i]:right-[20%] [&_i]:top-px [&_i]:grid [&_i]:h-[17px] [&_i]:min-w-[17px] [&_i]:place-items-center [&_i]:rounded-lg [&_i]:bg-brand-button [&_i]:text-[0.6rem] [&_i]:not-italic [&_i]:text-white md:hidden hover:bg-brand-dark">{tabDuoi.map((n) => <Link key={n.href} to={n.href} aria-current={pathname.startsWith(n.href) ? 'page' : undefined}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}>{n.icon}</svg><span>{n.href === '/deals' ? 'Đơn tour' : n.href === '/reminders' ? 'Hẹn' : n.label}</span>{n.href === '/inbox' && soCho > 0 && <i>{soCho}</i>}</Link>)}<button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Thêm</span></button></nav>
-      {moreOpen && <Dialog title="Thêm" variant="drawer" onClose={() => setMoreOpen(false)}><nav aria-label="Mục khác" className="flex flex-col gap-0.5">{dsNav.filter((n) => !tabDuoi.includes(n)).map((n) => <Link key={n.href} to={n.href} onClick={() => setMoreOpen(false)} aria-current={pathname.startsWith(n.href) ? 'page' : undefined} className="flex min-h-11 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-[0.8125rem] font-medium text-body hover:bg-fill aria-[current=page]:bg-brand-soft aria-[current=page]:font-semibold aria-[current=page]:text-brand-text aria-[current=page]:shadow-[inset_3px_0_var(--color-brand)] [&_svg]:shrink-0"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}>{n.icon}</svg><span>{n.label}</span></Link>)}</nav></Dialog>}
+      <nav aria-label="Điều hướng điện thoại" className="z-25 flex h-[calc(56px+env(safe-area-inset-bottom))] shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden [&>a]:relative [&>a]:flex [&>a]:min-h-14 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:flex-col [&>a]:items-center [&>a]:justify-center [&>a]:gap-px [&>a]:text-[0.6875rem] [&>a]:font-medium [&>a]:text-muted [&>button]:relative [&>button]:flex [&>button]:min-h-14 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:flex-col [&>button]:items-center [&>button]:justify-center [&>button]:gap-px [&>button]:text-[0.6875rem] [&>button]:font-medium [&>button]:text-muted [&>a[aria-current=page]]:text-brand-text [&_i]:absolute [&_i]:right-[20%] [&_i]:top-px [&_i]:grid [&_i]:h-[17px] [&_i]:min-w-[17px] [&_i]:place-items-center [&_i]:rounded-lg [&_i]:bg-brand-button [&_i]:text-[0.6rem] [&_i]:not-italic [&_i]:text-white md:hidden hover:bg-brand-dark">{tabDuoi.map((n) => <Link key={n.href} to={n.href} aria-current={navActive(n.href) ? 'page' : undefined}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}>{n.icon}</svg><span>{n.href === '/deals' ? 'Đơn tour' : n.href === '/reminders' ? 'Hẹn' : n.label}</span>{n.href === '/inbox' && soCho > 0 && <i>{soCho}</i>}</Link>)}<button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Thêm</span></button></nav>
+      {moreOpen && <Dialog title="Thêm" variant="drawer" onClose={() => setMoreOpen(false)}><nav aria-label="Mục khác" className="flex flex-col gap-0.5">{dsNav.filter((n) => !tabDuoi.includes(n)).map((n) => <Link key={n.href} to={n.href} onClick={() => setMoreOpen(false)} aria-current={navActive(n.href) ? 'page' : undefined} className="flex min-h-11 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-[0.8125rem] font-medium text-body hover:bg-fill aria-[current=page]:bg-brand-soft aria-[current=page]:font-semibold aria-[current=page]:text-brand-text aria-[current=page]:shadow-[inset_3px_0_var(--color-brand)] [&_svg]:shrink-0"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" {...stroke}>{n.icon}</svg><span>{n.label}</span></Link>)}</nav></Dialog>}
       {doiMk && <ChangePasswordDialog onClose={() => setDoiMk(false)} />}
       <SeasonFall />
       <PhaoBong />

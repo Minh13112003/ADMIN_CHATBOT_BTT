@@ -24,6 +24,7 @@ import VouchersPage from '@/pages/VouchersPage';
 import StickersPage from '@/pages/StickersPage';
 import NhatKyKhoiPhucPage from '@/pages/NhatKyKhoiPhucPage';
 import BroadcastPage from '@/pages/BroadcastPage';
+import FeaturesPage from '@/pages/FeaturesPage';
 import FacebookPage from '@/pages/FacebookPage';
 
 /** Sale không thấy trang này. Chỉ để dễ dùng, quyền thật do backend kiểm tra. */
@@ -79,6 +80,7 @@ export function App() {
         <Route path="/customers" element={<NotDigital><CustomersPage /></NotDigital>} />
         <Route path="/deals" element={<NotDigital><DealsPage /></NotDigital>} />
         <Route path="/reminders" element={<NotDigital><RemindersPage /></NotDigital>} />
+        <Route path="/features" element={<NotDigital><FeaturesPage /></NotDigital>} />
         <Route path="/broadcast" element={<NotDigital><BroadcastPage /></NotDigital>} />
         <Route path="/facebook" element={<NotDigital><FacebookPage /></NotDigital>} />
         <Route path="/templates" element={<NotDigital><ReplyLibraryPage /></NotDigital>} />

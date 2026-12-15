@@ -228,3 +228,16 @@ docker compose restart backend
 - 2026-12-11 (**nút bật/tắt chia việc tự động ở trang Cài đặt**, chưa chạy thật, **có migration** `20261211090000_app_settings`, chưa áp lên Supabase): bảng `app_settings` (khoá, giá trị). Khung "Chia việc tự động" ở trang Cài đặt, chỉ admin toàn quyền thấy; API `GET/PATCH /app-settings` chỉ `ADMIN`, ghi nhật ký thao tác. `AssignmentService.chiaLai` đọc cài đặt mỗi 30 giây nên bấm là có tác dụng ngay, không cần khởi động lại. Tắt thì không tự chuyển người sau `CONTACT_ACCEPT_MINUTES` (hết dòng "Quá 3 phút chưa ai trả lời..." lặp lại) và không tự chia khách chưa có người; chia ngay lúc khách đòi gặp nhân viên không đổi. Chưa đặt trong database thì theo `TU_DONG_CHIA_LAI` trong `.env`, không có thì bật. Hàm thuần `common/cai-dat.ts` có test. Migration sinh bằng `prisma migrate diff` (không có `DROP`), chưa thử áp trên database thử. **Phải `db:deploy` trước khi bấm nút**, nếu chưa thì bật/tắt báo lỗi và hệ thống chia việc báo lỗi trong log.
 - 2026-12-14 (**Facebook: bình luận**, chưa chạy thật, không có migration): trang `/facebook` và API `/facebook-page/...` để xem bài đã đăng, xem và trả lời bình luận, nhắn riêng, ẩn, xoá. Chủ dự án bỏ đăng bài và trả lời quá 24 giờ (bản đủ có đăng bài còn trong `git stash`). Cần xin thêm `pages_read_user_content`, `pages_manage_engagement`, tạo lại Page access token. Mô tả và kịch bản video: `docs/meta-app-review.md`. Kiểm tra: typecheck, test, build; chưa mở trên trình duyệt, chưa gọi Meta thật.
 - 2026-12-14 (**Bật/tắt lấy ảnh đại diện khách Facebook**, chưa chạy thật, không có migration): quản trị viên đổi tại Kênh kết nối → Facebook Messenger. Mặc định bật. Khi tắt, webhook và đồng bộ hội thoại cũ bỏ yêu cầu ảnh khách, vẫn lấy tên khi cần. Ảnh đã lưu vẫn hiển thị. Tùy chọn lưu trong `channel_secrets`. Đã qua typecheck, test, build và thử bật/tắt, tải lại trên Chrome ở 1440 px và 390 px với PostgreSQL cục bộ. Smoke tổng dừng tại bước tạo sale do dữ liệu thử thiếu phòng ban; chưa gọi Meta thật.
+
+## Bản mẫu Tính năng & tiện ích (2026-12-15)
+
+- Bản HTML tương tác tại `out/tinh-nang-va-tien-ich.html`. Facebook bên trái, tiện ích dùng chung ở giữa, Zalo OA bên phải. Có tìm kiếm không dấu, lọc theo kênh và hộp chi tiết của từng thẻ.
+- Soạn bài Facebook, Quảng cáo Facebook và Kho tài liệu tour là đề xuất trong bản mẫu. Kho sticker tiếp tục ẩn theo yêu cầu đã ghi trong thanh bên.
+- Đã thử trên Chrome ở 1440 px và 390 px, gồm tìm kiếm, lọc theo kênh, mở thẻ, trạng thái rỗng và kiểm tra tràn ngang. Chưa tích hợp vào ứng dụng. Không có migration.
+
+### Tích hợp vào web (2026-12-15)
+
+- Thêm trang `/features` dùng chung theme với các trang trong Shell. Ô tìm kiếm nằm ở đầu vùng nội dung, không có bộ lọc theo kênh.
+- Gộp ba lối vào Zalo thành thẻ Nội dung & Quảng cáo, mở trang `/broadcast` hiện có. Bài viết & bình luận và Thư viện trả lời mở các trang tương ứng.
+- Ẩn Khách hàng khỏi điều hướng, giữ `/customers` theo quyền cũ. Ô tìm đơn đặt tour chỉ hiện viền focus ở khung ngoài.
+- Typecheck, test (475 backend, 2 frontend) và build đều qua. Không có migration, chưa triển khai VPS.
