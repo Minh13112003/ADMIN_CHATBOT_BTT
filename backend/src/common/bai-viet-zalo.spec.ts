@@ -55,6 +55,19 @@ describe('lamSachHtmlBai', () => {
   it('giữ ký tự đã mã hoá', () => {
     expect(lamSachHtmlBai('<p>A &amp; B &nbsp; &#39;</p>')).toBe('<p>A &amp; B &nbsp; &#39;</p>');
   });
+  it('mô tả để trống thì lấy đoạn chữ đầu bài, bài chỉ có ảnh thì lấy tiêu đề', () => {
+    const goc = { title: 'Tiêu đề', author: 'A', description: ' ', coverUrl: 'https://a.vn/b.jpg' };
+    const moTa = (blocks: { type: string; content?: string; url?: string }[]) => {
+      const r = dungBaiViet({ ...goc, blocks });
+      return 'body' in r ? (r.body.description as string) : r.loi;
+    };
+    expect(moTa([{ type: 'text', content: 'Dòng 1<br>Dòng <b>2</b>' }])).toBe('Dòng 1 Dòng 2');
+    expect(moTa([{ type: 'text', content: '<p>Đoạn 1</p><p>Đoạn 2</p>' }])).toBe('Đoạn 1');
+    expect(moTa([{ type: 'image', url: 'https://a.vn/c.jpg' }])).toBe('Tiêu đề');
+    expect(moTa([{ type: 'text', content: 'a'.repeat(300) }])).toBe('a'.repeat(300));
+    expect(moTa([{ type: 'text', content: 'a'.repeat(296) + '🌊bbb' }])).toBe('a'.repeat(296) + '...');
+  });
+
   it('dungBaiViet làm sạch khối chữ, bỏ khối chỉ có thẻ rỗng', () => {
     const r = dungBaiViet({ title: 'T', author: 'A', description: '', coverUrl: 'https://a.vn/b.jpg', blocks: [{ type: 'text', content: '<p><br></p>' }, { type: 'text', content: '<p onclick="x">Hi <b>đậm</b></p>' }] });
     expect('body' in r && r.body.body).toEqual([{ type: 'text', content: '<p>Hi <b>đậm</b></p>' }]);

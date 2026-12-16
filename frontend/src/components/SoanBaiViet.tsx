@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type ReactNode, type RefObj
 import useSWR from 'swr';
 import { Modal, inputClass, ErrorText, useThongBao } from '@/components/ui';
 import { api, fetcher, loiCua, post, postForm } from '@/lib/api';
-import { chuCuaHtml, chuSangHtml, lamSachHtml, maHoa, tachKhoi, type KhoiGui } from '@/lib/html-bai';
+import { chuCuaHtml, chuSangHtml, lamSachHtml, maHoa, moTaTuDong, tachKhoi, type KhoiGui } from '@/lib/html-bai';
 import { BIEN_MAU, DOAN_HAY_DUNG, MAU_BAI, choConTrong, thayBien, type Mau } from '@/lib/mau-bai-viet';
 import type { Me } from '@/lib/types';
 
@@ -129,10 +129,15 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
   };
 
   /** Các khối gửi Zalo, đã thay chỗ trống; nút thao tác thành đoạn cuối bài. */
-  const dungKhoi = (): KhoiGui[] => {
+  const khungTam = () => {
     const tam = document.createElement('div');
     tam.innerHTML = TH(khung.current?.innerHTML ?? noiDung);
-    const khoi = tachKhoi(tam);
+    return tam;
+  };
+  /** Mô tả gửi Zalo: sale nhập thì dùng, để trống thì lấy đoạn đầu nội dung (Zalo bắt buộc 1-300 ký tự). */
+  const moTaGui = () => T(moTa).trim() || moTaTuDong(khungTam()) || T(tieuDe).trim();
+  const dungKhoi = (): KhoiGui[] => {
+    const khoi = tachKhoi(khungTam());
     if (chuNut.trim() && linkNut.trim()) khoi.push({ type: 'text', content: `<p><b>${maHoa(T(chuNut).trim())}</b>: ${maHoa(linkNut.trim())}</p>` });
     return khoi;
   };
@@ -157,7 +162,7 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
     if (l) return setLoi(l);
     setLoi('');
     setDangGui(xuatBan ? 'xuat' : 'nhap');
-    const duLieu = { title: T(tieuDe).trim(), author: T(tacGia).trim(), description: T(moTa).trim(), coverUrl: bia.trim(), blocks: khoi };
+    const duLieu = { title: T(tieuDe).trim(), author: T(tacGia).trim(), description: moTaGui(), coverUrl: bia.trim(), blocks: khoi };
     if (suaId) {
       try {
         await api(`/broadcasts/articles/${encodeURIComponent(suaId)}`, { method: 'PUT', body: duLieu });
@@ -173,7 +178,7 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
       const r = await post<{ token: string | null }>('/broadcasts/articles', {
         title: T(tieuDe).trim(),
         author: T(tacGia).trim(),
-        description: T(moTa).trim(),
+        description: moTaGui(),
         coverUrl: bia.trim(),
         blocks: khoi,
       });
@@ -231,8 +236,8 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
             <O ten="Tác giả" batBuoc>
               <ODem value={tacGia} onChange={setTacGia} toiDa={TAC_GIA_TOI_DA} dem={T(tacGia).length} placeholder="Tên tác giả" />
             </O>
-            <O ten="Mô tả ngắn">
-              <ODem value={moTa} onChange={setMoTa} toiDa={MO_TA_TOI_DA} dem={T(moTa).length} placeholder="Một câu tóm tắt bài viết" />
+            <O ten="Mô tả ngắn" ghiChu="Chỉ hiện ở thẻ gửi khách, không hiện trong bài.">
+              <ODem value={moTa} onChange={setMoTa} toiDa={MO_TA_TOI_DA} dem={T(moTa).length} placeholder="Để trống thì lấy đoạn đầu nội dung" />
             </O>
           </div>
           <O ten="Nội dung" batBuoc>
@@ -240,7 +245,7 @@ export default function SoanBaiViet({ onClose, onDaTao, suaId }: { onClose: () =
             <KhungNoiDung khung={khung} onDoi={setNoiDung} onLoi={setLoi} onChuaHoTro={(ten) => thongBao(`Chưa thêm được ${ten}`, `Zalo chưa mở API cho ${ten} trong bài viết. Bạn lưu nháp ở đây rồi thêm ${ten} trên web Zalo OA nhé.`)} />
             {trong.length > 0 && <p role="status" className="mt-2 rounded-lg bg-brand-faint px-3 py-2 text-xs text-brand-text">Còn {trong.length} chỗ chưa điền: {trong.join(' ')}. Điền ở cột Điền nhanh.</p>}
           </O>
-          <O ten="Nút thao tác" ghiChu="Zalo chưa cho tạo nút qua API, nên nút hiện thành dòng link ở cuối bài.">
+          <O ten="Nút thao tác" ghiChu="Trang này chưa gửi được nút thật, nên nút hiện thành dòng link ở cuối bài.">
             <div className="grid gap-3 sm:grid-cols-2">
               <ODem value={chuNut} onChange={setChuNut} toiDa={NUT_TOI_DA} dem={T(chuNut).length} placeholder="Nhập nội dung nút" />
               <input value={linkNut} onChange={(e) => setLinkNut(e.target.value)} placeholder="Đường dẫn: https://..." inputMode="url" aria-label="Đường dẫn của nút" className={inputClass} />
@@ -539,18 +544,31 @@ function NoiDungXemTruoc({ bia, tieuDe, tacGia, moTa, bien, noiDung, chuNut, lin
   // HTML đã làm sạch (chỉ thẻ định dạng, không thuộc tính) nên hiện bằng innerHTML an toàn; chỗ chưa điền bọc <mark>.
   const toNoi = (html: string) => lamSachHtml(html).replace(/\{(\w+)\}/g, '<mark class="rounded bg-brand-faint px-1 font-semibold text-brand-text">{$1}</mark>');
   const chu = (x: string) => toNoi(maHoa(thayBien(x, bien)));
+  const moTaThe = moTa.trim() ? thayBien(moTa, bien).trim() : moTaTuDong(tam) || thayBien(tieuDe, bien).trim();
   return (
+    <div className="flex flex-col gap-5">
+      <section aria-label="Thẻ gửi khách" className="flex flex-col gap-2">
+        <h4 className="text-xs font-semibold text-muted">Thẻ gửi khách</h4>
+        <div className="overflow-hidden rounded-xl border border-line bg-fill">
+          {laHttps(bia) ? <img src={bia} alt="" className="aspect-[16/9] w-full object-cover" /> : <div className="grid aspect-[16/9] place-items-center text-sm text-muted">Chưa có ảnh đại diện</div>}
+          <div className="flex flex-col gap-1 p-3">
+            <p className="break-words font-semibold leading-snug" dangerouslySetInnerHTML={{ __html: tieuDe.trim() ? chu(tieuDe) : '(Chưa có tiêu đề)' }} />
+            {moTaThe ? <p className="line-clamp-5 break-words text-sm">{moTaThe}</p> : <p className="text-sm text-muted">Chưa có mô tả.</p>}
+          </div>
+        </div>
+      </section>
+      <h4 className="-mb-3 text-xs font-semibold text-muted">Bài chi tiết</h4>
       <article className="flex flex-col gap-3 text-[0.9375rem] leading-relaxed">
         {laHttps(bia) ? <img src={bia} alt="" className="aspect-[16/9] w-full rounded-lg object-cover" /> : <div className="grid aspect-[16/9] place-items-center rounded-lg bg-fill text-sm text-muted">Chưa có ảnh đại diện</div>}
         <h3 className="break-words text-lg font-semibold leading-snug" dangerouslySetInnerHTML={{ __html: tieuDe.trim() ? chu(tieuDe) : '(Chưa có tiêu đề)' }} />
         {tacGia.trim() && <p className="text-xs text-muted" dangerouslySetInnerHTML={{ __html: chu(tacGia) }} />}
-        {moTa.trim() && <p className="break-words font-semibold" dangerouslySetInnerHTML={{ __html: chu(moTa) }} />}
         {khoi.map((k, i) =>
           k.type === 'image' ? <img key={i} src={k.url} alt="" loading="lazy" className="w-full rounded-lg" /> : <div key={i} className="bai-soan break-words" dangerouslySetInnerHTML={{ __html: toNoi(k.content) }} />,
         )}
         {khoi.length === 0 && <p className="text-sm text-muted">Chưa có nội dung.</p>}
         {chuNut.trim() && linkNut.trim() && <p className="break-words"><b dangerouslySetInnerHTML={{ __html: chu(chuNut) }} />: <span className="text-brand-text">{linkNut}</span></p>}
       </article>
+    </div>
   );
 }
 

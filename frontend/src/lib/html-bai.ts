@@ -41,7 +41,40 @@ export function chuSangHtml(chu: string): string {
     .join('');
 }
 
-export type KhoiGui = { type: 'text'; content: string } | { type: 'image'; url: string };
+export const MO_TA_TOI_DA = 300;
+
+/**
+ * Mô tả ngắn tự lấy khi sale để trống (chủ dự án chốt 2026-12-16, giống web Zalo OA): đoạn chữ đầu tiên của nội dung,
+ * bỏ ảnh, lấy tới dòng trống đầu tiên (xuống dòng thường vẫn tính chung một đoạn). Quá 300 ký tự thì giữ 297 rồi thêm "...".
+ * Phải tính ở đây vì `tachKhoi` bỏ dòng trống trước khi gửi backend.
+ */
+export function moTaTuDong(goc: HTMLElement): string {
+  const dong: string[] = [];
+  for (const n of Array.from(goc.childNodes)) {
+    if (n.nodeType === Node.TEXT_NODE) dong.push(n.textContent ?? '');
+    else if (n instanceof HTMLElement) {
+      if (n.tagName === 'IMG') {
+        dong.push('');
+        continue;
+      }
+      const ban = n.cloneNode(true) as HTMLElement;
+      ban.querySelectorAll('img').forEach((x) => x.remove());
+      // Đoạn rỗng của khung soạn là <p><br></p>: bỏ một <br> cuối để thành dòng trống.
+      dong.push(chuCuaHtml(ban.innerHTML.replace(/<br\s*\/?>\s*$/i, '')).replace(/\n+$/, ''));
+    }
+  }
+  const doan = dong.join('\n').replace(/ /g, ' ').trim().split(/\n[ \t]*\n/)[0] ?? '';
+  return catMoTa(doan.replace(/\s+/g, ' ').trim());
+}
+
+/** Cắt mô tả cho vừa 300 ký tự: giữ 297 ký tự đầu và thêm "...", không cắt đôi emoji. */
+export function catMoTa(s: string): string {
+  const chu = s.normalize('NFC');
+  if (chu.length <= MO_TA_TOI_DA) return chu;
+  return chu.slice(0, MO_TA_TOI_DA - 3).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '...';
+}
+
+export type KhoiGui ={ type: 'text'; content: string } | { type: 'image'; url: string };
 
 const DO_DAI_GOP = 4000;
 

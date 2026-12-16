@@ -32,7 +32,7 @@ const laHttps = (v: unknown): v is string => {
 export function dungBaiViet(v: BaiVao): { loi: string } | { body: Record<string, unknown> } {
   const title = (v.title ?? '').trim();
   const author = (v.author ?? '').trim();
-  const description = (v.description ?? '').trim();
+  let description = (v.description ?? '').trim();
   if (!title) return { loi: 'Nhập tiêu đề bài viết' };
   if (title.length > BAI_TIEU_DE_TOI_DA) return { loi: `Tiêu đề tối đa ${BAI_TIEU_DE_TOI_DA} ký tự` };
   if (!author) return { loi: 'Nhập tên tác giả' };
@@ -54,6 +54,13 @@ export function dungBaiViet(v: BaiVao): { loi: string } | { body: Record<string,
     } else return { loi: 'Chỉ có khối chữ và ảnh' };
   }
   if (body.length === 0) return { loi: 'Thêm ít nhất một đoạn chữ hoặc một ảnh vào nội dung' };
+  // Zalo bắt buộc mô tả 1-300 ký tự (lỗi -201 thật trên VPS 2026-12-16). Giao diện đã tự lấy đoạn đầu nội dung
+  // (`moTaTuDong` ở frontend); đây chỉ là dự phòng: đoạn chữ đầu bài, bài chỉ có ảnh thì lấy tiêu đề; quá 300 thì 297 + "...".
+  if (!description) {
+    const chuDau = body.map((k) => (k.type === 'text' ? htmlSangChu(String(k.content)).split(/\n\s*\n/)[0]! : '')).find(Boolean) ?? title;
+    const gon = chuDau.replace(/\s+/g, ' ').trim();
+    description = gon.length <= BAI_MO_TA_TOI_DA ? gon : gon.slice(0, BAI_MO_TA_TOI_DA - 3).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '...';
+  }
   const link = laHttps(v.trackingLink) ? v.trackingLink : BAI_LINK_MAC_DINH;
   return {
     body: {
