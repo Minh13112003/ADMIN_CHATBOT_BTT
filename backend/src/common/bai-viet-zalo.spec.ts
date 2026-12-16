@@ -1,4 +1,4 @@
-import { BAI_LINK_MAC_DINH, TEN_ANH_BAI, baiDeSua, dungBaiViet, ghepBaiSua, htmlSangChu, lamSachHtmlBai } from './bai-viet-zalo';
+import { BAI_LINK_MAC_DINH, TEN_ANH_BAI, baiDeSua, dungBaiViet, ghepBaiSua, htmlSangChu, lamSachHtmlBai, moTaTuNoiDung } from './bai-viet-zalo';
 
 describe('dungBaiViet', () => {
   const ok = { title: 'Tour Đà Lạt', author: 'Sale A', description: 'Mô tả', coverUrl: 'https://a.vn/b.jpg', blocks: [{ type: 'text', content: 'Xin chào' }, { type: 'image', url: 'https://a.vn/c.jpg' }] };
@@ -66,6 +66,12 @@ describe('lamSachHtmlBai', () => {
     expect(moTa([{ type: 'image', url: 'https://a.vn/c.jpg' }])).toBe('Tiêu đề');
     expect(moTa([{ type: 'text', content: 'a'.repeat(300) }])).toBe('a'.repeat(300));
     expect(moTa([{ type: 'text', content: 'a'.repeat(296) + '🌊bbb' }])).toBe('a'.repeat(296) + '...');
+  });
+
+  it('moTaTuNoiDung lấy đoạn đầu tới dòng trống, bỏ khối ảnh', () => {
+    expect(moTaTuNoiDung(['', 'Dòng 1\nDòng 2\n\nĐoạn sau'])).toBe('Dòng 1 Dòng 2');
+    expect(moTaTuNoiDung(['', ''])).toBe('');
+    expect(moTaTuNoiDung(['a'.repeat(301)])).toBe('a'.repeat(297) + '...');
   });
 
   it('dungBaiViet làm sạch khối chữ, bỏ khối chỉ có thẻ rỗng', () => {

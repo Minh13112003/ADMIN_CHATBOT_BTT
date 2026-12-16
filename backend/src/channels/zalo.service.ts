@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { htmlSangChu } from '../common/bai-viet-zalo';
+import { htmlSangChu, moTaTuNoiDung } from '../common/bai-viet-zalo';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { randomBytes } from 'crypto';
@@ -429,7 +429,8 @@ export class ZaloService {
       id: String(d.id ?? id),
       title: htmlSangChu(String(d.title ?? '')),
       author: String(d.author ?? ''),
-      description: htmlSangChu(String(d.description ?? '')),
+      // Bài đăng trên web Zalo OA không có mô tả: Zalo tự lấy đoạn đầu nội dung cho thẻ, ở đây làm giống vậy (2026-12-16).
+      description: htmlSangChu(String(d.description ?? '')) || moTaTuNoiDung(body.map((k) => (k.type === 'text' ? k.content : ''))),
       cover: https(d.cover?.photo_url),
       body,
     };

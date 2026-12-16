@@ -22,15 +22,15 @@ const LOI_CHAO_TOI_DA = 300;
 const chaoCho = (mau: string, ten: string) => mau.split(TEN).join(ten.replace(/\s+/g, ' ').trim() || 'bạn').trim();
 const CACH: Record<'card' | 'link', string> = { card: 'Thẻ bài viết (như quảng cáo)', link: 'Tin nhắn kèm link' };
 
-/** Thẻ bài trên Zalo: nền tối như ứng dụng Zalo, ảnh bìa, tiêu đề đậm, một dòng mô tả. */
+/** Thẻ bài trên Zalo: nền tối như ứng dụng Zalo, ảnh bìa, tiêu đề đậm, mô tả tối đa 5 dòng (bài không có mô tả thì backend lấy đoạn đầu nội dung). */
 function TheZalo({ bai }: { bai: BaiChon }) {
   const { data } = useSWR<ChiTiet>(`/broadcasts/articles/${encodeURIComponent(bai.id)}`, fetcher, { revalidateOnFocus: false, shouldRetryOnError: false });
   const bia = data?.cover ?? bai.thumb;
   return (
     <div className="w-full max-w-[19rem] overflow-hidden rounded-xl bg-[#2b2d31] text-[#f2f3f5]">
       <div className="aspect-[16/9] w-full bg-[#3a3c42]">{bia && <img src={bia} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />}</div>
-      <p className="line-clamp-2 px-3 pt-2.5 text-[0.9375rem] font-semibold leading-snug">{bai.title || '(Không có tiêu đề)'}</p>
-      <p className="line-clamp-2 px-3 pb-2 pt-1 text-[0.8125rem] text-[#c9cbd1]">{data?.description || ' '}</p>
+      <p className="line-clamp-3 break-words px-3 pt-2.5 text-[0.9375rem] font-semibold leading-snug">{bai.title || '(Không có tiêu đề)'}</p>
+      {data?.description ? <p className="line-clamp-5 break-words px-3 pb-2.5 pt-1.5 text-sm leading-snug text-[#dfe1e5]">{data.description}</p> : <div className="pb-2.5" />}
       <p className="border-t border-white/10 py-2 text-center text-[0.8125rem] font-semibold text-[#6aa8ff]">Xem bài viết</p>
     </div>
   );

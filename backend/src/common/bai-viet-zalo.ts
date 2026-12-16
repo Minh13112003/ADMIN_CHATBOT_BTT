@@ -56,11 +56,7 @@ export function dungBaiViet(v: BaiVao): { loi: string } | { body: Record<string,
   if (body.length === 0) return { loi: 'Thêm ít nhất một đoạn chữ hoặc một ảnh vào nội dung' };
   // Zalo bắt buộc mô tả 1-300 ký tự (lỗi -201 thật trên VPS 2026-12-16). Giao diện đã tự lấy đoạn đầu nội dung
   // (`moTaTuDong` ở frontend); đây chỉ là dự phòng: đoạn chữ đầu bài, bài chỉ có ảnh thì lấy tiêu đề; quá 300 thì 297 + "...".
-  if (!description) {
-    const chuDau = body.map((k) => (k.type === 'text' ? htmlSangChu(String(k.content)).split(/\n\s*\n/)[0]! : '')).find(Boolean) ?? title;
-    const gon = chuDau.replace(/\s+/g, ' ').trim();
-    description = gon.length <= BAI_MO_TA_TOI_DA ? gon : gon.slice(0, BAI_MO_TA_TOI_DA - 3).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '...';
-  }
+  if (!description) description = moTaTuNoiDung(body.map((k) => (k.type === 'text' ? htmlSangChu(String(k.content)) : ''))) || title;
   const link = laHttps(v.trackingLink) ? v.trackingLink : BAI_LINK_MAC_DINH;
   return {
     body: {
@@ -76,6 +72,16 @@ export function dungBaiViet(v: BaiVao): { loi: string } | { body: Record<string,
       comment: 'show',
     },
   };
+}
+
+/**
+ * Mô tả lấy từ nội dung (chủ dự án chốt 2026-12-16, giống web Zalo OA): đoạn chữ đầu tiên (tới dòng trống), bỏ ảnh;
+ * quá 300 ký tự thì giữ 297 rồi thêm "...". `doanChu` là chữ thuần của từng khối, khối ảnh truyền chuỗi rỗng.
+ */
+export function moTaTuNoiDung(doanChu: string[]): string {
+  const dau = doanChu.map((c) => c.trim().split(/\n[ \t]*\n/)[0]!.trim()).find(Boolean) ?? '';
+  const gon = dau.replace(/\s+/g, ' ').normalize('NFC');
+  return gon.length <= BAI_MO_TA_TOI_DA ? gon : gon.slice(0, BAI_MO_TA_TOI_DA - 3).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '...';
 }
 
 export type BaiDeSua = {
