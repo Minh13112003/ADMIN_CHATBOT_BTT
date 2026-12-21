@@ -7,7 +7,7 @@ import { diaDiemTuTen, khoaTour, khopTour } from '../common/tours';
 import { PrismaService } from '../prisma/prisma.service';
 import { TourCatalogService, type CatalogTour } from '../tours/tour-catalog.service';
 
-export type Bo = { tu?: Date; kenh?: string };
+export type Bo = { tu?: Date; den?: Date; kenh?: string };
 
 /** Một cặp (tour, khách) đã gộp trong SQL. */
 type Cap = { key: string; cid: string; ch: string; name: string; card: Record<string, unknown> | null; cat: string | null; asks: bigint; bot: bigint; tag: bigint; first_at: Date; last_at: Date };
@@ -53,6 +53,7 @@ export class TourInterestService {
     const pham = sqlPhamHoiThoai(phamViPhong(user));
     const kenh = bo.kenh ? Prisma.sql`AND c.channel::text = ${bo.kenh}` : Prisma.empty;
     const tuTag = bo.tu ? Prisma.sql`AND g."createdAt" >= ${bo.tu}` : Prisma.empty;
+    const den = bo.den ? Prisma.sql`AND g."createdAt" < ${bo.den}` : Prisma.empty;
     const loc = key ? Prisma.sql`WHERE lower(btt_bo_dau(e.name)) = ${key}` : Prisma.sql`WHERE e.name IS NOT NULL`;
     // Đổi ngày 2026-11-11: bỏ thẻ tour chatbot gửi (bot gợi ý tour không có nghĩa là khách quan tâm tour đó),
     // chỉ đếm nhãn sale ghim. Giữ cột src/card để phần gộp phía dưới không phải đổi.
@@ -62,7 +63,7 @@ export class TourInterestService {
                g."tourName" AS name, NULL::jsonb AS card, g."categoryName" AS cat, g.id AS ev_id, g."messageId" AS msg_id, g."createdById" AS by_id
         FROM tour_interest_tags g
         JOIN conversations c ON c.id = g."conversationId"
-        WHERE ${pham} ${kenh} ${tuTag}
+        WHERE ${pham} ${kenh} ${tuTag} ${den}
       ) e ${loc}`;
   }
 
@@ -127,11 +128,12 @@ export class TourInterestService {
   private async chotTheoTour(user: AuthUser, bo: Bo) {
     const pham = sqlPhamHoiThoai(phamViPhong(user));
     const tu = bo.tu ? Prisma.sql`AND d."closedAt" >= ${bo.tu}` : Prisma.empty;
+    const den = bo.den ? Prisma.sql`AND d."closedAt" < ${bo.den}` : Prisma.empty;
     const kenh = bo.kenh ? Prisma.sql`AND c.channel::text = ${bo.kenh}` : Prisma.empty;
     const rows = await this.prisma.$queryRaw<{ key: string; name: string; n: bigint; tien: bigint | null }[]>`
       SELECT lower(btt_bo_dau(d."tourName")) AS key, max(d."tourName") AS name, COUNT(*) AS n, SUM(d.amount) AS tien
       FROM deals d JOIN conversations c ON c.id = d."conversationId"
-      WHERE d.status = 'CONFIRMED' AND d."voidedAt" IS NULL AND d."tourName" IS NOT NULL AND ${pham} ${tu} ${kenh}
+      WHERE d.status = 'CONFIRMED' AND d."voidedAt" IS NULL AND d."tourName" IS NOT NULL AND ${pham} ${tu} ${den} ${kenh}
       GROUP BY 1`;
     return new Map(rows.map((r) => [r.key, { name: r.name, closed: Number(r.n), revenue: Number(r.tien ?? 0) }]));
   }
@@ -140,11 +142,12 @@ export class TourInterestService {
   private async khachTuHoi(user: AuthUser, bo: Bo) {
     const pham = sqlPhamHoiThoai(phamViPhong(user));
     const tu = bo.tu ? Prisma.sql`AND p."createdAt" >= ${bo.tu}` : Prisma.empty;
+    const den = bo.den ? Prisma.sql`AND p."createdAt" < ${bo.den}` : Prisma.empty;
     const kenh = bo.kenh ? Prisma.sql`AND c.channel::text = ${bo.kenh}` : Prisma.empty;
     return this.prisma.$queryRaw<{ cid: string; place: string; n: bigint }[]>`
       SELECT p."customerId" AS cid, p.place, COUNT(*) AS n
       FROM place_interests p JOIN conversations c ON c.id = p."conversationId"
-      WHERE ${pham} ${tu} ${kenh}
+      WHERE ${pham} ${tu} ${den} ${kenh}
       GROUP BY 1, 2 LIMIT 200000`;
   }
 
@@ -224,6 +227,7 @@ export class TourInterestService {
   async placeMessages(user: AuthUser, key: string, bo: Bo) {
     const pham = sqlPhamHoiThoai(phamViPhong(user));
     const tu = bo.tu ? Prisma.sql`AND p."createdAt" >= ${bo.tu}` : Prisma.empty;
+    const den = bo.den ? Prisma.sql`AND p."createdAt" < ${bo.den}` : Prisma.empty;
     const kenh = bo.kenh ? Prisma.sql`AND c.channel::text = ${bo.kenh}` : Prisma.empty;
     type Dong = { conv_id: string; message_id: string | null; cid: string; name: string; phone: string | null; ch: string; at: Date; text: string | null; place: string; tour: string | null; by_name: string | null };
     const tuHoi = await this.prisma.$queryRaw<Dong[]>`
@@ -233,7 +237,7 @@ export class TourInterestService {
       JOIN conversations c ON c.id = p."conversationId"
       JOIN customers cu ON cu.id = p."customerId"
       LEFT JOIN messages m ON m.id = p."messageId"
-      WHERE lower(btt_bo_dau(p.place)) = ${key} AND ${pham} ${tu} ${kenh}
+      WHERE lower(btt_bo_dau(p.place)) = ${key} AND ${pham} ${tu} ${den} ${kenh}
       ORDER BY p."createdAt" DESC LIMIT 2000`;
     // Nhãn sale ghim: địa điểm của tour tính như bảng xếp hạng (danh mục website, nhóm tour, rồi tên tour).
     const keys = (await this.tours(user, bo)).filter((t) => khoaTour(t.place ?? 'Địa điểm khác') === key).map((t) => t.key);
@@ -309,11 +313,12 @@ export class TourInterestService {
     if (!t) throw new NotFoundException('Không có lượt quan tâm cho tour này trong kỳ đã chọn');
     const pham = sqlPhamHoiThoai(phamViPhong(user));
     const tuDeal = bo.tu ? Prisma.sql`AND d."closedAt" >= ${bo.tu}` : Prisma.empty;
+    const den = bo.den ? Prisma.sql`AND d."closedAt" < ${bo.den}` : Prisma.empty;
     const kenhDeal = bo.kenh ? Prisma.sql`AND c.channel::text = ${bo.kenh}` : Prisma.empty;
     const [[chot], ngay, sale] = await Promise.all([
       this.prisma.$queryRaw<{ n: bigint; tien: bigint | null }[]>`
         SELECT COUNT(*) AS n, SUM(d.amount) AS tien FROM deals d JOIN conversations c ON c.id = d."conversationId"
-        WHERE d.status = 'CONFIRMED' AND d."voidedAt" IS NULL AND lower(btt_bo_dau(d."tourName")) = ${key} AND ${pham} ${tuDeal} ${kenhDeal}`,
+        WHERE d.status = 'CONFIRMED' AND d."voidedAt" IS NULL AND lower(btt_bo_dau(d."tourName")) = ${key} AND ${pham} ${tuDeal} ${den} ${kenhDeal}`,
       // 7 ngày gần nhất theo giờ Việt Nam, kể cả ngày không có lượt nào.
       this.prisma.$queryRaw<{ d: string; n: bigint }[]>`
         WITH e AS (${this.suKien(user, { kenh: bo.kenh, tu: new Date(Date.now() - 8 * 86_400_000) }, key)})

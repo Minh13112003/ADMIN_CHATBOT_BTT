@@ -1,4 +1,5 @@
-import { Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { khoangNgayVN } from '../common/facebook';
 import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { Role } from '../generated/prisma/client';
@@ -6,6 +7,8 @@ import { AuthUser, CurrentUser, Roles } from '../auth/auth.decorators';
 import { TourInterestService, type Bo } from './tour-interest.service';
 
 class KyQuery {
+  @IsOptional() @IsString() from?: string;
+  @IsOptional() @IsString() to?: string;
   /** Số ngày gần đây; không gửi = từ trước đến nay. */
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(3650) days?: number;
   @IsOptional() @IsIn(['WEB', 'APP', 'ZALO', 'FACEBOOK']) channel?: string;
@@ -26,7 +29,13 @@ class KeyQuery extends KyQuery {
   @IsString() @MaxLength(300) key: string;
 }
 
-const ky = (q: KyQuery): Bo => ({ tu: q.days ? new Date(Date.now() - q.days * 86_400_000) : undefined, kenh: q.channel });
+const ky = (q: KyQuery): Bo => {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const from = q.from ?? (q.days ? new Date(Date.parse(today) - (q.days - 1) * 86_400_000).toISOString().slice(0, 10) : undefined);
+  const range = khoangNgayVN(from, q.to ?? (from ? today : undefined));
+  if (typeof range === 'string') throw new BadRequestException(range);
+  return { tu: range.tu ?? undefined, den: range.den ? new Date(range.den.getTime() + 1) : undefined, kenh: q.channel };
+};
 
 /** Nhu cầu tour: admin toàn quyền, admin phòng và Digital, mỗi người chỉ trong phạm vi phòng của mình. */
 @Roles(Role.ADMIN, Role.DEPT_ADMIN, Role.DIGITAL)

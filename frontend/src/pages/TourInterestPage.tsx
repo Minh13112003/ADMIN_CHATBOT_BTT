@@ -13,7 +13,9 @@ type Detail = TourRow & { totalTours: number; newCustomers7d: number; closed: nu
 type Lan = { messageId: string | null; conversationId: string; text: string; at: string; source: 'BOT' | 'TAG'; by: string | null; time: number };
 type Asker = { customerId: string; name: string; phone: string | null; channel: Channel; lastAskedAt: string; asks: Lan[] };
 
-type Ky = '' | '7' | '30';
+type Ky = '' | '7' | '30' | `custom:${string}:${string}`;
+const todayVN = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+const isCustom = (ky: Ky) => ky.startsWith('custom:');
 type View = 'place' | 'tour';
 const TRANG = 10; // mỗi bảng 10 dòng một trang (chủ dự án chốt 2026-11-17)
 const so = (n: number) => n.toLocaleString('vi-VN');
@@ -24,7 +26,8 @@ const pt = (n: number, d: number) => (d ? `${((n / d) * 100).toLocaleString('vi-
 
 function kyQuery(ky: Ky, kenh: string) {
   const p = new URLSearchParams();
-  if (ky) p.set('days', ky);
+  if (isCustom(ky)) { const [, from, to] = ky.split(':'); if (from) p.set('from', from); if (to) p.set('to', to); }
+  else if (ky) p.set('days', ky);
   if (kenh) p.set('channel', kenh);
   return p;
 }
@@ -44,6 +47,16 @@ function taiCsv(ten: string, dong: (string | number)[][]) {
 
 const chonClass = 'min-h-11 rounded-lg border border-line bg-fill px-3 text-[0.8125rem] font-semibold';
 const BieuDo = <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 20h18M6 20V10M12 20V4M18 20v-8" /></svg>;
+
+function KyPicker({ ky, onChange }: { ky: Ky; onChange: (ky: Ky) => void }) {
+  const [, from = todayVN(), to = ''] = ky.split(':');
+  return <div className="flex flex-wrap items-center gap-2 text-sm">
+    <label className="flex items-center gap-2">Thời gian<select className={chonClass} value={isCustom(ky) ? 'custom' : ky} onChange={e => onChange(e.target.value === 'custom' ? `custom:${todayVN()}:` : e.target.value as Ky)}>
+      <option value="">Từ trước đến nay</option><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option><option value="custom">Tùy chọn</option>
+    </select></label>
+    {isCustom(ky) && <><label>Từ ngày <input className={chonClass} type="date" value={from} max={to || todayVN()} onChange={e => e.target.value && onChange(`custom:${e.target.value}:${to && to >= e.target.value ? to : ''}`)} /></label><label>Đến ngày <input className={chonClass} type="date" value={to} min={from} max={todayVN()} onChange={e => onChange(`custom:${from}:${e.target.value}`)} /></label><span className="text-xs text-muted">Để trống ngày kết thúc = đến nay</span></>}
+  </div>;
+}
 
 function Kpi({ label, value, unit, note, hot }: { label: string; value: string; unit?: string; note?: string; hot?: boolean }) {
   return (
@@ -169,10 +182,17 @@ function BangDiaDiem({ rows, onOpen }: { rows: PlaceRow[]; onOpen: (p: PlaceRow)
 type TinNoi = { conversationId: string; messageId: string | null; customerId: string; name: string; phone: string | null; channel: Channel; at: string; text: string; source: 'AUTO' | 'TAG'; tour: string | null; by: string | null };
 
 /** Hộp thống kê một địa điểm: từng tin nhắn đã được tính, mới nhất trước, mở được đúng tin trong hộp thư. */
-function PlaceStatsModal({ place, ky, kenh, onClose }: { place: PlaceRow; ky: Ky; kenh: string; onClose: () => void }) {
+function PlaceStatsModal({ place, ky: initialKy, kenh, onClose }: { place: PlaceRow; ky: Ky; kenh: string; onClose: () => void }) {
+  const [ky, setKy] = useState<Ky>(initialKy);
   const p = kyQuery(ky, kenh);
   p.set('key', place.key);
   const { data: ds, error } = useSWR<TinNoi[]>(`/tour-interest/place-messages?${p}`, fetcher);
+  const rankQuery = kyQuery(ky, kenh);
+  rankQuery.set('view', 'place');
+  rankQuery.set('search', place.name);
+  rankQuery.set('take', '100');
+  const { data: ranking } = useSWR<Ranking<PlaceRow>>(`/tour-interest?${rankQuery}`, fetcher);
+  const currentPlace = ranking?.items.find(row => row.key === place.key);
   const [tim, setTim] = useState('');
   const [locKenh, setLocKenh] = useState('');
   const [trang, setTrang] = useState(0);
@@ -185,16 +205,19 @@ function PlaceStatsModal({ place, ky, kenh, onClose }: { place: PlaceRow; ky: Ky
   }, [ds]);
   // Bộ lọc kênh chỉ hiện kênh có tin.
   const kenhCo = (['WEB', 'APP', 'ZALO', 'FACEBOOK'] as Channel[]).filter((c) => theoKenh[c]);
-  // Biểu đồ 7 ngày qua theo giờ Việt Nam, kể cả ngày không có lượt nào.
+  // Thống kê theo ngày Việt Nam, kể cả ngày không có lượt nào.
   const ngayVN = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
   const bayNgay = useMemo(() => {
     const dem = new Map<string, number>();
-    for (const t of ds ?? []) dem.set(ngayVN(new Date(t.at)), (dem.get(ngayVN(new Date(t.at))) ?? 0) + 1);
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = ngayVN(new Date(Date.now() - (6 - i) * 86_400_000));
-      return { date: d, count: dem.get(d) ?? 0 };
+    for (const t of ds ?? []) { const d = ngayVN(new Date(t.at)); dem.set(d, (dem.get(d) ?? 0) + 1); }
+    const [, from, to] = ky.split(':');
+    const end = to || todayVN();
+    const start = from || (ky ? new Date(Date.parse(end) - (Number(ky) - 1) * 86400000).toISOString().slice(0, 10) : [...dem.keys()].sort()[0] || end);
+    return Array.from({ length: Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1) }, (_, i) => {
+      const date = new Date(Date.parse(start) + i * 86400000).toISOString().slice(0, 10);
+      return { date, count: dem.get(date) ?? 0 };
     });
-  }, [ds]);
+  }, [ds, ky]);
   const cao = Math.max(1, ...bayNgay.map((x) => x.count));
   const MOI_TRANG = 10;
   const soTrang = Math.max(1, Math.ceil(loc.length / MOI_TRANG));
@@ -223,10 +246,11 @@ function PlaceStatsModal({ place, ky, kenh, onClose }: { place: PlaceRow; ky: Ky
       }
     >
       <div className="flex flex-col gap-4">
+        <KyPicker ky={ky} onChange={k => { setKy(k); setTrang(0); }} />
         <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-          <div className="rounded-xl border border-line bg-page p-3"><p className="text-xs text-muted">Lượt hỏi</p><p className="mt-1 text-2xl font-bold text-brand-text">{so(place.asks)}</p></div>
-          <div className="rounded-xl border border-line bg-page p-3"><p className="text-xs text-muted">Khách</p><p className="mt-1 text-2xl font-bold">{so(place.askers)}</p></div>
-          <div className="rounded-xl border border-line bg-page p-3"><p className="text-xs text-muted">Chiếm trên tổng lượt</p><p className="mt-1 text-2xl font-bold">{(place.share * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</p></div>
+          <div className="rounded-xl border border-line bg-page p-3"><p className="text-xs text-muted">Lượt hỏi</p><p className="mt-1 text-2xl font-bold text-brand-text">{so(currentPlace?.asks ?? ds?.length ?? 0)}</p></div>
+          <div className="rounded-xl border border-line bg-page p-3"><p className="text-xs text-muted">Khách</p><p className="mt-1 text-2xl font-bold">{so(currentPlace?.askers ?? new Set(ds?.map(t => t.customerId)).size)}</p></div>
+          <div className="rounded-xl border border-line bg-page p-3"><p className="text-xs text-muted">Chiếm trên tổng lượt</p><p className="mt-1 text-2xl font-bold">{((currentPlace?.share ?? 0) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</p></div>
         </div>
         {ds && ds.length > 0 && (
           <p className="flex flex-wrap gap-2 text-xs">
@@ -237,10 +261,11 @@ function PlaceStatsModal({ place, ky, kenh, onClose }: { place: PlaceRow; ky: Ky
         )}
         {ds && (
           <section className="rounded-2xl border border-line p-4">
-            <div className="flex items-baseline justify-between"><h4 className="font-semibold">Lượt hỏi theo ngày (7 ngày qua)</h4><span className="text-xs text-muted">Tổng {so(bayNgay.reduce((s, x) => s + x.count, 0))} lượt</span></div>
-            <div className="mt-4 flex h-40 items-end gap-3 border-b border-line pb-1" role="img" aria-label={`Lượt hỏi 7 ngày: ${bayNgay.map((x) => x.count).join(', ')}`}>
-              {bayNgay.map((x, i) => {
-                const homNay = i === bayNgay.length - 1;
+            {currentPlace && currentPlace.asks > ds.length && <p className="mb-2 text-xs text-muted">Biểu đồ và danh sách tin hiện tối đa 2.000 lượt gần nhất trong kỳ. Chọn khoảng ngắn hơn để xem đầy đủ từng ngày.</p>}
+            <div className="flex items-baseline justify-between"><h4 className="font-semibold">Lượt hỏi theo ngày</h4><span className="text-xs text-muted">Tổng {so(bayNgay.reduce((s, x) => s + x.count, 0))} lượt</span></div>
+            {bayNgay.length <= 7 ? <><div className="mt-4 flex h-40 items-end gap-3 border-b border-line pb-1" role="img" aria-label={`Lượt hỏi theo ${bayNgay.length} ngày: ${bayNgay.map((x) => x.count).join(', ')}`}>
+              {bayNgay.map((x) => {
+                const homNay = x.date === todayVN();
                 return (
                   <div key={x.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                     <span className={`text-xs font-semibold ${homNay ? 'text-brand-text' : 'text-body'}`}>{x.count}</span>
@@ -250,10 +275,14 @@ function PlaceStatsModal({ place, ky, kenh, onClose }: { place: PlaceRow; ky: Ky
               })}
             </div>
             <div className="mt-1.5 flex gap-3">
-              {bayNgay.map((x, i) => (
-                <span key={x.date} className={`flex-1 text-center text-xs ${i === bayNgay.length - 1 ? 'font-semibold text-brand-text' : 'text-muted'}`}>{i === bayNgay.length - 1 ? 'Hôm nay' : `${x.date.slice(8, 10)}/${x.date.slice(5, 7)}`}</span>
+              {bayNgay.map((x) => (
+                <span key={x.date} className={`flex-1 text-center text-xs ${x.date === todayVN() ? 'font-semibold text-brand-text' : 'text-muted'}`}>{x.date === todayVN() ? 'Hôm nay' : `${x.date.slice(8, 10)}/${x.date.slice(5, 7)}`}</span>
               ))}
-            </div>
+            </div></> : <div className="mt-4 space-y-5">{[...new Set(bayNgay.map(x => x.date.slice(0, 7)))].map(month => {
+              const days = bayNgay.filter(x => x.date.startsWith(month));
+              const offset = (new Date(days[0].date + 'T12:00:00Z').getUTCDay() + 6) % 7;
+              return <div key={month}><h5 className="mb-2 font-semibold">Tháng {month.slice(5)}/{month.slice(0, 4)}</h5><div className="grid grid-cols-7 gap-1 text-center text-xs">{['T2','T3','T4','T5','T6','T7','CN'].map(d => <span key={d} className="text-muted">{d}</span>)}{Array.from({length: offset}, (_, i) => <span key={`blank-${i}`} />)}{days.map(d => <div key={d.date} title={`${d.date}: ${d.count} lượt`} className="relative isolate min-h-12 rounded-lg border border-line p-1"><span className="absolute inset-0 -z-10 rounded-lg bg-brand-button" style={{opacity: d.count ? 0.15 + 0.65 * d.count / cao : 0}}/><span>{Number(d.date.slice(8))}</span><strong className="block">{d.count} lượt</strong></div>)}</div></div>;
+            })}</div>}
           </section>
         )}
         <div className="flex flex-wrap gap-2">
@@ -571,7 +600,7 @@ export default function TourInterestPage({ embedded = false }: { embedded?: bool
       {embedded && !full ? null : full ? (
         <header className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
           <button type="button" onClick={thoat} className="btn btn-secondary btn-sm">← Thu gọn về Top 10</button>
-          <h1 className="mt-1 text-xl font-bold">Toàn bộ tour khách quan tâm{ky ? ` trong ${ky} ngày qua` : ' từ trước đến nay'}</h1>
+          <h1 className="mt-1 text-xl font-bold">Toàn bộ tour khách quan tâm{isCustom(ky) ? ' trong khoảng tùy chọn' : ky ? ` trong ${ky} ngày qua` : ' từ trước đến nay'}</h1>
           {data && q && <p className="mt-2 inline-block rounded-md bg-fill px-2.5 py-1 text-xs">Khớp {so(data.total)} tour · giữ nguyên thứ hạng gốc</p>}
         </header>
       ) : (
@@ -596,13 +625,7 @@ export default function TourInterestPage({ embedded = false }: { embedded?: bool
       )}
 
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface p-3 shadow-sm">
-        <label className="flex items-center gap-2 text-[0.8125rem] text-muted">Thời gian
-          <select value={ky} onChange={(e) => { setKy(e.target.value as Ky); setTrang(0); }} className={chonClass}>
-            <option value="">Từ trước đến nay</option>
-            <option value="7">7 ngày qua</option>
-            <option value="30">30 ngày qua</option>
-          </select>
-        </label>
+        <KyPicker ky={ky} onChange={k => { setKy(k); setTrang(0); }} />
         <label className="flex items-center gap-2 text-[0.8125rem] text-muted">Kênh
           <select value={kenh} onChange={(e) => { setKenh(e.target.value); setTrang(0); }} className={chonClass}>
             <option value="">Tất cả kênh</option>
