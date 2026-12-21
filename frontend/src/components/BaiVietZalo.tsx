@@ -23,7 +23,7 @@ export type BaiViet = {
 type Trang = { total: number; items: BaiViet[] };
 
 export const MOI_LAN = 20;
-export const ngay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
+export const ngay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }) : '');
 export const so = (n: number) => n.toLocaleString('vi-VN');
 const soHoacGach = (n: number | null) => (n == null ? '–' : so(n));
 const baiChon = (b: BaiViet): BaiChon => ({ id: b.id, title: b.title, link: b.link ?? '', thumb: b.thumb });

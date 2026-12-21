@@ -12,3 +12,5 @@
 - Giao diện ưu tiên khung chat: cột thông tin khách **đóng sẵn**, mở bằng icon 3 gạch. SĐT nằm **dưới** tên khách, không nằm ngang.
 - Chạm tối thiểu 44px cho nút chính. Nút chỉ có icon phải có `aria-label`. Trang phải dùng được ở 390px, không tràn ngang.
 - Mọi danh sách có trạng thái đang tải, rỗng và lỗi. Chữ giao diện viết tiếng Việt có dấu, không dùng emoji.
+
+- Ngày hiển thị thống nhất dd/mm/yyyy. Dùng `components/DatePicker.tsx` cho mọi ô chọn ngày, giữ giá trị ISO yyyy-mm-dd khi gọi API; không dùng input date/datetime-local mặc định. Mốc thời gian hiển thị theo giờ Việt Nam.

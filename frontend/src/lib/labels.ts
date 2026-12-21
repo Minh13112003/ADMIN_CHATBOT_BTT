@@ -61,8 +61,8 @@ export function thoiGianTruoc(iso: string) {
 
 export function gioTin(iso: string) {
   const d = new Date(iso);
-  const gio = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  return d.toDateString() === new Date().toDateString() ? gio : `${d.toLocaleDateString('vi-VN')} ${gio}`;
+  const gio = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+  return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }) === new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }) ? gio : `${d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })} ${gio}`;
 }
 
 export const vnd = (n: number) => `${Math.round(n).toLocaleString('vi-VN')} đ`;

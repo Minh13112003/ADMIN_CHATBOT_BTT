@@ -13,7 +13,7 @@ describe('mốc thống kê theo giờ Việt Nam', () => {
     ]);
   });
   it('năm nhuận có ngày 29/02', () => {
-    expect(seriesBuckets('day', 2, new Date('2024-02-29T18:00:00Z')).map((x) => x.label)).toEqual(['29/02', '01/03']);
+    expect(seriesBuckets('day', 2, new Date('2024-02-29T18:00:00Z')).map((x) => x.label)).toEqual(['29/02/2024', '01/03/2024']);
   });
   it('tháng không nhảy qua tháng ngắn', () => {
     expect(seriesBuckets('month', 3, new Date('2024-03-31T20:00:00Z')).map((x) => x.label)).toEqual(['02/2024', '03/2024', '04/2024']);

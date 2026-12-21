@@ -304,7 +304,7 @@ export function NoiBoChat({ id, onBack, onOpen }: { id: string; onBack: () => vo
                 const laDau = ngayMoi || !truoc || truoc.system || truoc.senderId !== m.senderId || +new Date(m.createdAt) - +new Date(truoc.createdAt) > 5 * 60_000;
                 return (
                   <Fragment key={m.id}>
-                    {ngayMoi && <div className="my-2 self-center text-xs font-medium text-muted">{new Date(m.createdAt).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>}
+                    {ngayMoi && <div className="my-2 self-center text-xs font-medium text-muted">{new Date(m.createdAt).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}</div>}
                     <Tin m={m} minh={m.senderId === me?.id} nhom={!!d?.isGroup} laDau={laDau} ten={ten} anh={d?.members.find((x) => x.id === m.senderId)?.avatarUrl ?? null} daXem={daXemCua(m)} tt={tt} />
                   </Fragment>
                 );

@@ -224,7 +224,7 @@ export function TimeChart({
   const oMax = overlay ? niceMax(Math.max(0, ...overlay.values.map((v) => v ?? 0))) : 1;
   const oy = (v: number) => T + ph - (v / oMax) * ph;
   const ticks = [0, 1, 2, 3, 4].map((k) => (max * k) / 4);
-  const every = Math.max(1, Math.ceil(54 / band));
+  const every = Math.max(1, Math.ceil((labels.some(label => /\d{2}\/\d{2}\/\d{4}/.test(label)) ? 76 : 54) / band));
 
   // Giá trị cộng dồn cho dạng chồng.
   const base = series.map((_, si) => labels.map((__, i) => {

@@ -66,7 +66,7 @@ export default function StatsPage({ forcedView }: { forcedView?: View } = {}) {
 
   const exportReport = () => {
     if (!b) return;
-    const head = [['Báo cáo', STATS_TABS.find((t) => t.id === view)!.label], ['Phạm vi', departmentName], ['Kỳ', RANGES.find((r) => r.key === range)!.label], ['Cập nhật', new Date(b.updatedAt).toLocaleString('vi-VN')], []];
+    const head = [['Báo cáo', STATS_TABS.find((t) => t.id === view)!.label], ['Phạm vi', departmentName], ['Kỳ', RANGES.find((r) => r.key === range)!.label], ['Cập nhật', new Date(b.updatedAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })], []];
     const body: (string | number)[][] =
       view === 'sales' ? [['Nhân viên', 'Mã NV', 'Phòng ban', 'Hội thoại xử lý', 'Phản hồi trung vị (giây)', 'Trong 5 phút', 'Đơn chốt', 'Doanh thu (VND)'], ...b.sales.rows.map((r) => [r.name, r.employeeCode ?? '', r.departmentName ?? '', r.conversations, r.medianSeconds ?? '', r.within5MinRate == null ? '' : phanTram(r.within5MinRate), r.deals, r.revenue])]
       : view === 'tours' ? [['Tour', 'Địa điểm', 'Khách quan tâm', 'Đơn chốt', 'Hành khách', 'Doanh thu (VND)'], ...b.tours.rows.map((r) => [r.name, r.place ?? '', r.interested, r.orders, r.guests, r.revenue])]

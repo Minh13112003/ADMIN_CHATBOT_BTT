@@ -1,3 +1,4 @@
+import { DatePicker, hienNgay } from '@/components/DatePicker';
 import { useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { Modal, Pager, UnderlineTabs, usePaged } from '@/components/ui';
@@ -19,7 +20,7 @@ const isCustom = (ky: Ky) => ky.startsWith('custom:');
 type View = 'place' | 'tour';
 const TRANG = 10; // mỗi bảng 10 dòng một trang (chủ dự án chốt 2026-11-17)
 const so = (n: number) => n.toLocaleString('vi-VN');
-const ngay = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const ngay = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 const gia = (v: number | null) => (v ? `${v.toLocaleString('vi-VN')} đ` : 'Chưa có giá');
 const thoiLuong = (t: { days: number | null; nights: number | null }) => (t.days ? `${t.days}N${t.nights ?? Math.max(0, t.days - 1)}Đ` : null);
 const pt = (n: number, d: number) => (d ? `${((n / d) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : '0%');
@@ -54,7 +55,8 @@ function KyPicker({ ky, onChange }: { ky: Ky; onChange: (ky: Ky) => void }) {
     <label className="flex items-center gap-2">Thời gian<select className={chonClass} value={isCustom(ky) ? 'custom' : ky} onChange={e => onChange(e.target.value === 'custom' ? `custom:${todayVN()}:` : e.target.value as Ky)}>
       <option value="">Từ trước đến nay</option><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option><option value="custom">Tùy chọn</option>
     </select></label>
-    {isCustom(ky) && <><label>Từ ngày <input className={chonClass} type="date" value={from} max={to || todayVN()} onChange={e => e.target.value && onChange(`custom:${e.target.value}:${to && to >= e.target.value ? to : ''}`)} /></label><label>Đến ngày <input className={chonClass} type="date" value={to} min={from} max={todayVN()} onChange={e => onChange(`custom:${from}:${e.target.value}`)} /></label><span className="text-xs text-muted">Để trống ngày kết thúc = đến nay</span></>}
+    {isCustom(ky) && <><div className="flex items-center gap-2">Từ ngày <DatePicker label="Từ ngày" value={from} max={to || todayVN()} clearable={false} onChange={v => v && onChange(`custom:${v}:${to && to >= v ? to : ''}`)} /></div><div className="flex items-center gap-2">Đến ngày <DatePicker label="Đến ngày" value={to} min={from} max={todayVN()} placeholder="Đến hôm nay" onChange={v => onChange(`custom:${from}:${v}`)} /></div><span className="text-xs text-muted">Để trống ngày kết thúc = đến nay</span></>}
+
   </div>;
 }
 
@@ -230,7 +232,7 @@ function PlaceStatsModal({ place, ky: initialKy, kenh, onClose }: { place: Place
     ds &&
     taiCsv(`quan-tam-${place.key.replace(/\W+/g, '-')}.csv`, [
       ['Khách', 'Số điện thoại', 'Kênh', 'Thời gian', 'Nguồn', 'Tin nhắn'],
-      ...ds.map((t) => [t.name, t.phone ?? '', CHANNEL[t.channel]?.label ?? t.channel, new Date(t.at).toLocaleString('vi-VN'), t.source === 'AUTO' ? 'Máy nhận ra' : `Sale ghim: ${t.by ?? ''} (${t.tour ?? ''})`, t.text]),
+      ...ds.map((t) => [t.name, t.phone ?? '', CHANNEL[t.channel]?.label ?? t.channel, new Date(t.at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }), t.source === 'AUTO' ? 'Máy nhận ra' : `Sale ghim: ${t.by ?? ''} (${t.tour ?? ''})`, t.text]),
     ]);
   return (
     <Modal
@@ -276,12 +278,12 @@ function PlaceStatsModal({ place, ky: initialKy, kenh, onClose }: { place: Place
             </div>
             <div className="mt-1.5 flex gap-3">
               {bayNgay.map((x) => (
-                <span key={x.date} className={`flex-1 text-center text-xs ${x.date === todayVN() ? 'font-semibold text-brand-text' : 'text-muted'}`}>{x.date === todayVN() ? 'Hôm nay' : `${x.date.slice(8, 10)}/${x.date.slice(5, 7)}`}</span>
+                <span key={x.date} className={`flex-1 text-center text-xs ${x.date === todayVN() ? 'font-semibold text-brand-text' : 'text-muted'}`}>{x.date === todayVN() ? 'Hôm nay' : hienNgay(x.date)}</span>
               ))}
             </div></> : <div className="mt-4 space-y-5">{[...new Set(bayNgay.map(x => x.date.slice(0, 7)))].map(month => {
               const days = bayNgay.filter(x => x.date.startsWith(month));
               const offset = (new Date(days[0].date + 'T12:00:00Z').getUTCDay() + 6) % 7;
-              return <div key={month}><h5 className="mb-2 font-semibold">Tháng {month.slice(5)}/{month.slice(0, 4)}</h5><div className="grid grid-cols-7 gap-1 text-center text-xs">{['T2','T3','T4','T5','T6','T7','CN'].map(d => <span key={d} className="text-muted">{d}</span>)}{Array.from({length: offset}, (_, i) => <span key={`blank-${i}`} />)}{days.map(d => <div key={d.date} title={`${d.date}: ${d.count} lượt`} className="relative isolate min-h-12 rounded-lg border border-line p-1"><span className="absolute inset-0 -z-10 rounded-lg bg-brand-button" style={{opacity: d.count ? 0.15 + 0.65 * d.count / cao : 0}}/><span>{Number(d.date.slice(8))}</span><strong className="block">{d.count} lượt</strong></div>)}</div></div>;
+              return <div key={month}><h5 className="mb-2 font-semibold">Tháng {month.slice(5)}/{month.slice(0, 4)}</h5><div className="grid grid-cols-7 gap-1 text-center text-xs">{['T2','T3','T4','T5','T6','T7','CN'].map(d => <span key={d} className="text-muted">{d}</span>)}{Array.from({length: offset}, (_, i) => <span key={`blank-${i}`} />)}{days.map(d => <div key={d.date} title={`${hienNgay(d.date)}: ${d.count} lượt`} className="relative isolate min-h-12 rounded-lg border border-line p-1"><span className="absolute inset-0 -z-10 rounded-lg bg-brand-button" style={{opacity: d.count ? 0.15 + 0.65 * d.count / cao : 0}}/><span>{Number(d.date.slice(8))}</span><strong className="block">{d.count} lượt</strong></div>)}</div></div>;
             })}</div>}
           </section>
         )}
@@ -321,7 +323,7 @@ function PlaceStatsModal({ place, ky: initialKy, kenh, onClose }: { place: Place
                       <p className="line-clamp-3 italic">“{t.text || 'Không có nội dung tin nhắn'}”</p>
                       <p className="mt-1 text-xs text-muted">{t.source === 'AUTO' ? 'Máy nhận ra trong tin khách' : <>Sale ghim: <strong className="text-ink">{t.by ?? 'nhân viên đã nghỉ'}</strong>{t.tour ? ` · ${t.tour}` : ''}</>}</p>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted">{new Date(t.at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted">{new Date(t.at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}</td>
                     <td className="px-3 py-2.5 text-right"><a href={linkTin(t)} target="_blank" rel="noopener" className="inline-flex min-h-9 items-center whitespace-nowrap text-xs font-semibold text-brand-text hover:underline">Mở tin nhắn</a></td>
                   </tr>
                 ))}
@@ -364,7 +366,7 @@ function TourStatsModal({ tourKey, ky, kenh, onClose }: { tourKey: string; ky: K
     ds &&
     taiCsv(`khach-quan-tam-${tourKey.slice(0, 40).replace(/\W+/g, '-')}.csv`, [
       ['Khách', 'Số điện thoại', 'Kênh', 'Lần', 'Nguồn', 'Tin nhắn', 'Thời gian'],
-      ...ds.flatMap((k) => k.asks.map((a) => [k.name, k.phone ?? '', CHANNEL[k.channel]?.label ?? k.channel, a.time, `Sale ghim: ${a.by ?? ''}`, a.text, new Date(a.at).toLocaleString('vi-VN')])),
+      ...ds.flatMap((k) => k.asks.map((a) => [k.name, k.phone ?? '', CHANNEL[k.channel]?.label ?? k.channel, a.time, `Sale ghim: ${a.by ?? ''}`, a.text, new Date(a.at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })])),
     ]);
 
   return (
@@ -436,7 +438,7 @@ function TourStatsModal({ tourKey, ky, kenh, onClose }: { tourKey: string; ky: K
                 </div>
                 <div className="mt-1.5 flex gap-3">
                   {d.daily.map((x, i) => (
-                    <span key={x.date} className={`flex-1 text-center text-xs ${i === d.daily.length - 1 ? 'font-semibold text-brand-text' : 'text-muted'}`}>{i === d.daily.length - 1 ? 'Hôm nay' : `${x.date.slice(8, 10)}/${x.date.slice(5, 7)}`}</span>
+                    <span key={x.date} className={`flex-1 text-center text-xs ${i === d.daily.length - 1 ? 'font-semibold text-brand-text' : 'text-muted'}`}>{i === d.daily.length - 1 ? 'Hôm nay' : hienNgay(x.date)}</span>
                   ))}
                 </div>
               </section>

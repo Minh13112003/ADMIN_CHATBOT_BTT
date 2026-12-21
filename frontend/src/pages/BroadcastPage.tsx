@@ -10,7 +10,7 @@ import type { Channel } from '@/lib/types';
 type LanGui = { id: string; createdByName: string; text: string; imageName: string | null; status: 'RUNNING' | 'DONE'; total: number; sent: number; failed: number; createdAt: string; finishedAt: string | null; interested: number; interestRate: number | null };
 type ChiTiet = LanGui & { interestDays: number; recipients: { id: string; conversationId: string; customerName: string; channel: Channel; status: 'PENDING' | 'SENT' | 'FAILED'; error: string | null; sentAt: string | null; repliedAt: string | null; replyText: string | null }[] };
 type Tab = 'bai-viet' | 'tam-thoi' | 'lich-su';
-const luc = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const luc = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 
 /**
  * Nội dung & Quảng cáo (làm lại 2026-12-08, chủ dự án duyệt bản thử): không còn soạn quảng cáo và mẫu đã lưu, chỉ gửi bài viết Zalo

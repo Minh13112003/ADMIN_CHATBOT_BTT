@@ -94,8 +94,8 @@ function NhapKhachCu() {
         <p role="status" className="rounded-lg border border-green-soft bg-green-soft/40 px-3 py-2 text-sm text-green-ink">
           Xong: {data.xong} khách ({data.khachMoi} khách mới), thêm {data.tinThem} tin mới{data.loi ? `, ${data.loi} khách lỗi` : ''}. Tải lại Hộp thư để xem.
           <span className="mt-1 block text-xs text-body">
-            Zalo trả {data.tinZalo ?? 0} tin trong khoảng từ {data.tuNgay ? new Date(data.tuNgay).toLocaleDateString('vi-VN') : '30 ngày trước'}
-            {data.cuNhat ? `, tin cũ nhất ngày ${new Date(data.cuNhat).toLocaleDateString('vi-VN')}` : ''}; {Math.max(0, (data.tinZalo ?? 0) - data.tinThem)} tin đã có sẵn nên bỏ qua.
+            Zalo trả {data.tinZalo ?? 0} tin trong khoảng từ {data.tuNgay ? new Date(data.tuNgay).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }) : '30 ngày trước'}
+            {data.cuNhat ? `, tin cũ nhất ngày ${new Date(data.cuNhat).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}` : ''}; {Math.max(0, (data.tinZalo ?? 0) - data.tinThem)} tin đã có sẵn nên bỏ qua.
             {data.loiDau ? ` Lỗi đầu tiên: ${data.loiDau}` : ''}
           </span>
         </p>

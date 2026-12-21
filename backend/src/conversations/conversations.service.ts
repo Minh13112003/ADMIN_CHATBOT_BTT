@@ -490,9 +490,9 @@ export class ConversationsService {
         const note = followUpNote?.trim() || null;
         Object.assign(data, { followUpAt: luc, followUpNote: note, followUpById: user.id, followUpNotifiedAt: null });
         const phan = Object.fromEntries(
-          new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' }).formatToParts(luc).map((x) => [x.type, x.value]),
+          new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', hourCycle: 'h23' }).formatToParts(luc).map((x) => [x.type, x.value]),
         );
-        const gio = `${phan.hour}:${phan.minute} ngày ${phan.day}/${phan.month}`;
+        const gio = `${phan.hour}:${phan.minute} ngày ${phan.day}/${phan.month}/${phan.year}`;
         log = `${user.fullName} hẹn nhắc lúc ${gio}${note ? `: ${note}` : ''}`;
       }
     }

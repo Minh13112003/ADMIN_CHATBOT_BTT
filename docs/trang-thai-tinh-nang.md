@@ -260,3 +260,9 @@ docker compose restart backend
 - Bộ lọc 7 ngày, 30 ngày, tùy chọn từ ngày đến ngày hoặc đến nay, theo múi giờ Việt Nam; áp dụng cho bảng, xuất CSV và thống kê chi tiết địa điểm.
 - Chi tiết địa điểm có bộ lọc riêng; tối đa 7 ngày hiển thị cột, dài hơn hiển thị lịch theo tháng với số lượt và màu theo mức quan tâm. Chưa triển khai VPS; không cần migration.
 - Kiểm tra: typecheck và build cả backend/frontend đạt, 479 test backend và 2 test frontend đạt; 3 test mới về ranh giới ngày Việt Nam và khoảng không hợp lệ cũng đạt. Chưa thử giao diện trên VPS.
+
+## Chuẩn hóa ngày và lịch chọn ngày (21/12/2026)
+
+- Toàn trang quản trị hiển thị ngày đầy đủ dd/mm/yyyy, kể cả báo cáo/xuất CSV và nhãn biểu đồ ngày/tuần; các kỳ tháng, quý giữ nhãn kỳ. Dữ liệu API giữ ISO.
+- Dùng DatePicker chung thay ô ngày mặc định trong Nhu cầu tour, voucher và hẹn nhắc. Lịch chọn nhanh tháng/năm, nhập trực tiếp, hôm nay/xoá ngày, giới hạn min/max và tự canh theo màn hình; hỗ trợ hộp modal.
+- Kiểm tra TypeScript, build, 482 test backend + 2 test frontend; thử trình duyệt bằng dữ liệu giả ở 390px/1440px, chọn ngày trong trang và modal đều đạt. Không cần migration, chưa triển khai VPS.

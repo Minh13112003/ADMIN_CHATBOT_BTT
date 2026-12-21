@@ -24,7 +24,7 @@ const nextMorning = () => {
   return new Date(Date.UTC(year, month - 1, day + 1, 2));
 };
 const gio = (iso: string) => new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: VN }).format(new Date(iso));
-const ngayNgan = (iso: string) => new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: VN }).format(new Date(iso));
+const ngayNgan = (iso: string) => new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: VN }).format(new Date(iso));
 /** "trễ 25 phút", "trễ 3 giờ", "trễ 2 ngày". */
 function treBaoLau(iso: string) {
   const phut = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));

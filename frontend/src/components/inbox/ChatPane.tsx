@@ -265,11 +265,11 @@ function MocNgay({ iso }: { iso: string }) {
   const tz = { timeZone: 'Asia/Ho_Chi_Minh' } as const;
   const gio = d.toLocaleTimeString('vi-VN', { ...tz, hour: '2-digit', minute: '2-digit' });
   const thu = d.toLocaleDateString('vi-VN', { ...tz, weekday: 'long' });
-  const [ngay, thang, nam] = d.toLocaleDateString('en-GB', { ...tz, day: 'numeric', month: 'numeric', year: 'numeric' }).split('/');
+  const [ngay, thang, nam] = d.toLocaleDateString('en-GB', { ...tz, day: '2-digit', month: '2-digit', year: 'numeric' }).split('/');
   return (
     <div role="separator" className="my-2 flex items-center gap-3 text-xs text-muted">
       <span className="h-px flex-1 bg-line" />
-      <span className="rounded-full bg-fill px-3 py-1 font-semibold text-body">{gio} {thu.charAt(0).toUpperCase() + thu.slice(1)}, {ngay} tháng {thang} năm {nam}</span>
+      <span className="rounded-full bg-fill px-3 py-1 font-semibold text-body">{gio} {thu.charAt(0).toUpperCase() + thu.slice(1)}, {ngay}/{thang}/{nam}</span>
       <span className="h-px flex-1 bg-line" />
     </div>
   );
@@ -948,7 +948,7 @@ function cauKetQua(kq: KetQuaDongBo) {
   if (kq.tong === 0) return 'Zalo không trả tin nào trong 30 ngày gần đây.';
   const viec = [kq.them ? `thêm ${kq.them} tin mới` : '', kq.sua ? `sửa lại ${kq.sua} tin cũ (ảnh, link)` : ''].filter(Boolean).join(', ');
   const dau = viec ? `${viec[0].toUpperCase()}${viec.slice(1)}.` : 'Không có tin mới, mọi tin đã có sẵn.';
-  return `${dau} Zalo trả ${kq.tong} tin${kq.cuNhat ? `, cũ nhất ngày ${new Date(kq.cuNhat).toLocaleDateString('vi-VN')}` : ''}.`;
+  return `${dau} Zalo trả ${kq.tong} tin${kq.cuNhat ? `, cũ nhất ngày ${new Date(kq.cuNhat).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}` : ''}.`;
 }
 
 /**
@@ -1032,7 +1032,7 @@ function TaiKhoanAppDialog({ id, onClose, onNeedPhone }: { id: string; onClose: 
       setLoi('Trình duyệt không cho sao chép, bạn bôi đen rồi sao chép tay nhé.');
     }
   };
-  const ngayGio = (s: string) => new Date(s).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const ngayGio = (s: string) => new Date(s).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 
   return (
     <Dialog title="Tài khoản app của khách" onClose={onClose}>

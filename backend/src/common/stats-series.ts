@@ -26,7 +26,7 @@ export function seriesBuckets(granularity: Granularity, periods: number, now = n
     const dd = d.getUTCDate();
     const label = granularity === 'quarter' ? `Q${Math.floor(m / 3) + 1}/${y}`
       : granularity === 'month' ? `${String(m + 1).padStart(2, '0')}/${y}`
-      : `${String(dd).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}`;
+      : `${String(dd).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}/${y}`;
     return { start: new Date(d.getTime() - VN_MS).toISOString(), label };
   });
 }

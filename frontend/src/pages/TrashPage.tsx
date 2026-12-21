@@ -36,7 +36,7 @@ type Trang<T> = { items: T[]; nextBefore: string | null };
 const NUT = 'btn btn-secondary max-sm:px-2';
 
 const NGUOI_GUI: Record<Message['senderType'], string> = { CUSTOMER: 'Khách', BOT: 'bttAI', AUTO: 'Tự động', STAFF: 'Nhân viên', SYSTEM: 'Nhật ký' };
-const luc = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const luc = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 
 /** Làm mới các danh sách liên quan sau khi khôi phục / xoá hẳn. */
 const lamMoi = () => void globalMutate((k) => typeof k === 'string' && (k.startsWith('/trash/') || k.startsWith('/conversations') || k.startsWith('/customers') || k.startsWith('/stats')));

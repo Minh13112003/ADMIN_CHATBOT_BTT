@@ -224,7 +224,7 @@ export function ToursTab({ b, base }: { b: StatsBoard; base: string }) {
         detail={(p) => <SummaryRows rows={[['Tuần', `Tuần ${p.index + 1}, bắt đầu ${t.upcoming[p.index].week.split('-').reverse().join('/')}`], ['Hành khách khởi hành', so(t.upcoming[p.index].guests)]]} />}
       >
         {t.upcoming.some((u) => u.guests) ? (
-          <TimeChart labels={t.upcoming.map((u, i) => `Tuần ${i + 1} (${u.week.slice(8, 10)}/${u.week.slice(5, 7)})`)} minPer={90} series={[{ name: 'Hành khách', color: MAU.red, values: t.upcoming.map((u) => u.guests), area: true }]} />
+          <TimeChart labels={t.upcoming.map((u, i) => `Tuần ${i + 1} (${u.week.slice(8, 10)}/${u.week.slice(5, 7)}/${u.week.slice(0, 4)})`)} minPer={90} series={[{ name: 'Hành khách', color: MAU.red, values: t.upcoming.map((u) => u.guests), area: true }]} />
         ) : <Empty>Chưa có đơn đã chốt khởi hành trong 8 tuần tới (đơn cần có ngày khởi hành).</Empty>}
       </ChartCard>
     </>

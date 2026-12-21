@@ -1,3 +1,4 @@
+import { hienNgay } from '../DatePicker';
 import { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { ApiError, fetcher, loiCua, post } from '@/lib/api';
@@ -6,7 +7,7 @@ import type { CatalogTour, Conversation, Deal, Quote, TourDay, TourDetail } from
 import { ErrorText, inputClass, Modal, primaryClass, UnderlineTabs } from '../ui';
 import { SoDienThoaiDialog } from './SoDienThoai';
 
-const ngay = (s: string) => (s ? new Date(`${s.slice(0, 10)}T00:00:00`).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
+const ngay = (s: string) => hienNgay((s || '').slice(0, 10));
 const nhanNgay = (d: TourDay) => `${ngay(d.departureDate)} · ${d.code} · ${vnd(d.price)}/người${d.stock !== null ? ` · ${d.stock > 0 ? `còn ${d.stock} chỗ` : 'hết chỗ'}` : ''}`;
 const thoiLuong = (t: { days: number | null; nights: number | null }) => (t.days ? `${t.days}N${t.nights ?? Math.max(0, t.days - 1)}Đ` : null);
 const conCho = (d: TourDay) => d.available && (d.stock === null || d.stock > 0);

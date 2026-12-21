@@ -371,7 +371,7 @@ function VanBan({ text, tuKhoa, nenDam = false }: { text: string | null; tuKhoa?
 /** Ngày giờ đầy đủ khi bấm vào tin: "16:36 · 13/11/2026". */
 const ngayGioDayDu = (iso: string) => {
   const d = new Date(iso);
-  return `${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · ${d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+  return `${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })} · ${d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}`;
 };
 
 /**
@@ -496,7 +496,7 @@ export function MessageBubble({ message: m, onReply, onPin, pinned = false, seen
           </div>
         </div>
         <div className="mt-1 flex items-center justify-end gap-2 text-xs text-muted">
-          {m.staffLabel ?? 'Nhân viên'} · {new Date(m.createdAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          {m.staffLabel ?? 'Nhân viên'} · {new Date(m.createdAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}
         </div>
       </div>
     );

@@ -1,3 +1,4 @@
+import { DatePicker } from '../DatePicker';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import useSWR, { mutate } from 'swr';
 import { fetcher, loiCua, patch, post } from '@/lib/api';
@@ -193,20 +194,17 @@ export function InfoPanel({
   );
 }
 
-/** Giờ hẹn mặc định theo giờ máy (giờ Việt Nam), dạng cho ô datetime-local. */
+/** Ngày và giờ nhập trên giao diện theo múi giờ Việt Nam. */
 function chuoiGio(d: Date) {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  return `${d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })}T${d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' })}`;
 }
 
 function mocNhanh(): { label: string; at: Date }[] {
   const now = new Date();
   const motGio = new Date(now.getTime() + 3600_000);
-  const chieu = new Date(now);
-  chieu.setHours(16, 0, 0, 0);
-  const sang = new Date(now);
-  sang.setDate(sang.getDate() + 1);
-  sang.setHours(9, 0, 0, 0);
+  const chieu = new Date(`${chuoiGio(now).slice(0, 10)}T16:00:00+07:00`);
+  const ngayMai = chuoiGio(new Date(now.getTime() + 86400_000)).slice(0, 10);
+  const sang = new Date(`${ngayMai}T09:00:00+07:00`);
   return [{ label: 'Sau 1 giờ', at: motGio }, ...(chieu > now ? [{ label: '16:00 hôm nay', at: chieu }] : []), { label: '9:00 ngày mai', at: sang }];
 }
 
@@ -278,15 +276,11 @@ function FollowUp({ conv, onChange }: { conv: Conversation; onChange: (c: Conver
             ))}
           </div>
           <div className="flex gap-1.5">
-            <input
-              aria-label="Giờ hẹn khác"
-              type="datetime-local"
-              value={gio}
-              min={chuoiGio(new Date())}
-              onChange={(e) => setGio(e.target.value)}
-              className={`${inputClass} min-w-0 flex-1`}
-            />
-            <button type="button" className={secondaryClass} disabled={!gio} onClick={() => void luu(new Date(gio))}>
+            <div className="min-w-0 flex-1 space-y-2">
+              <DatePicker label="Ngày hẹn" value={gio.split('T')[0]} min={chuoiGio(new Date()).slice(0, 10)} onChange={v => setGio(v ? `${v}T${gio.split('T')[1] || '09:00'}` : '')} />
+              <input aria-label="Giờ hẹn (24 giờ)" type="time" value={gio.split('T')[1] || ''} onChange={e => setGio(`${gio.split('T')[0] || chuoiGio(new Date()).slice(0, 10)}T${e.target.value}`)} className={inputClass} />
+            </div>
+            <button type="button" className={secondaryClass} disabled={!gio || !Number.isFinite(new Date(`${gio}+07:00`).getTime()) || new Date(`${gio}+07:00`) < new Date()} onClick={() => void luu(new Date(`${gio}+07:00`))}>
               Lưu
             </button>
           </div>

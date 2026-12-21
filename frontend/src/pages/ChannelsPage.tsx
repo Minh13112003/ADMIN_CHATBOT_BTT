@@ -72,7 +72,7 @@ function ChiTietFacebook({ f, capNhat }: { f: TrangThaiFacebook; capNhat: (layAn
       {f.ketNoi && (
         <div className={dong}>
           <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-on" />Trang {f.ketNoi.trang}</span>
-          <strong className="text-green-ink">Kết nối lúc {new Date(f.ketNoi.luc).toLocaleString("vi-VN")}</strong>
+          <strong className="text-green-ink">Kết nối lúc {new Date(f.ketNoi.luc).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}</strong>
         </div>
       )}
       <div className={`${dong} flex-col items-stretch`}>
@@ -169,7 +169,7 @@ export default function ChannelsPage() {
       {zaloLoi && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-alert-line bg-brand-faint px-4 py-3 text-sm text-alert-ink">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
-          <span className="min-w-0 flex-1"><strong>Zalo OA có thể đã mất kết nối</strong>{zalo?.loiToken ? ` từ ${new Date(zalo.loiToken.luc).toLocaleString("vi-VN")}: ${zalo.loiToken.lyDo}` : ": chưa có token"}. Tin mới của khách có thể không về cho tới khi kết nối lại.</span>
+          <span className="min-w-0 flex-1"><strong>Zalo OA có thể đã mất kết nối</strong>{zalo?.loiToken ? ` từ ${new Date(zalo.loiToken.luc).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}: ${zalo.loiToken.lyDo}` : ": chưa có token"}. Tin mới của khách có thể không về cho tới khi kết nối lại.</span>
           <button type="button" onClick={() => setKetNoi("ZALO")} className={primaryClass}>Kết nối lại</button>
         </div>
       )}

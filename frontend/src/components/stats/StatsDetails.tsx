@@ -59,7 +59,7 @@ export function OrdersTable({ base, fixed = {}, title = 'Chi tiết đơn đặt
     for (let p = 1; p <= Math.ceil(tong / PAGE_SIZE) && p <= 200; p++) {
       q.set('page', String(p));
       const r = await fetcher<OrderPage>(`/stats/orders?${q}`);
-      for (const d of r.items) rows.push([d.orderCode ?? d.id, new Date(status === 'CONFIRMED' ? d.closedAt : d.createdAt).toLocaleDateString('vi-VN'), d.customer.name, d.customer.phone ?? '', CHANNEL[d.channel].label, d.tourName, d.tourCode ?? '', d.closedBy?.fullName ?? '', d.departmentName, d.guests, d.amount, tt.label]);
+      for (const d of r.items) rows.push([d.orderCode ?? d.id, new Date(status === 'CONFIRMED' ? d.closedAt : d.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }), d.customer.name, d.customer.phone ?? '', CHANNEL[d.channel].label, d.tourName, d.tourCode ?? '', d.closedBy?.fullName ?? '', d.departmentName, d.guests, d.amount, tt.label]);
     }
     rows.push([], ['Tổng', '', '', '', '', '', '', '', '', data?.sumGuests ?? 0, data?.sumAmount ?? 0]);
     exportCsv(`don-dat-tour-${status.toLowerCase()}.csv`, rows);
@@ -111,7 +111,7 @@ export function OrdersTable({ base, fixed = {}, title = 'Chi tiết đơn đặt
                   <tr key={d.id} className="border-b border-line-soft align-top hover:bg-fill/50">
                     <td className="px-3 py-3">
                       <Link to={`/inbox?c=${encodeURIComponent(d.conversationId)}`} title={`${ma} — mở hội thoại`} className="font-semibold text-blue-ink hover:underline">{maNgan(ma)} ↗</Link>
-                      <div className="text-xs text-muted">{new Date(status === 'CONFIRMED' ? d.closedAt : d.createdAt).toLocaleDateString('vi-VN')}</div>
+                      <div className="text-xs text-muted">{new Date(status === 'CONFIRMED' ? d.closedAt : d.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}</div>
                     </td>
                     <td className="px-3 py-3"><div className="font-semibold">{d.customer.name}</div><div className="text-xs text-muted">{d.customer.phone ? dinhDangSo(d.customer.phone) : 'Chưa có SĐT'}</div></td>
                     <td className="max-w-80 px-3 py-3"><div className="font-semibold">{d.tourName}</div><div className="text-xs text-muted">{d.tourCode}</div></td>
@@ -190,7 +190,7 @@ export function ConversationsDetail({ base, kind, from, to, channel }: { base: s
               <tr key={c.id} className="border-b border-line-soft hover:bg-fill/50">
                 <td className="px-3 py-2.5"><Link to={`/inbox?c=${encodeURIComponent(c.id)}`} className="font-semibold text-blue-ink hover:underline">{c.customer.name} ↗</Link><div className="text-xs text-muted">{c.customer.phone ? dinhDangSo(c.customer.phone) : 'Chưa có SĐT'}</div></td>
                 <td className="px-3 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${CHANNEL[c.channel].className}`}>{CHANNEL[c.channel].label}</span></td>
-                <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">{c.at ? new Date(c.at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">{c.at ? new Date(c.at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }) : '—'}</td>
                 <td className="max-w-72 truncate px-3 py-2.5 text-body" title={c.lastMessagePreview ?? ''}>{c.lastMessagePreview ?? '—'}</td>
                 <td className="px-3 py-2.5">{c.assignee?.fullName ?? <span className="text-muted">Bot</span>}</td>
                 <td className="px-3 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[c.status].className}`}>{STATUS[c.status].label}</span></td>
