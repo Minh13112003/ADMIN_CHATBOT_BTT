@@ -266,3 +266,11 @@ docker compose restart backend
 - Toàn trang quản trị hiển thị ngày đầy đủ dd/mm/yyyy, kể cả báo cáo/xuất CSV và nhãn biểu đồ ngày/tuần; các kỳ tháng, quý giữ nhãn kỳ. Dữ liệu API giữ ISO.
 - Dùng DatePicker chung thay ô ngày mặc định trong Nhu cầu tour, voucher và hẹn nhắc. Lịch chọn nhanh tháng/năm, nhập trực tiếp, hôm nay/xoá ngày, giới hạn min/max và tự canh theo màn hình; hỗ trợ hộp modal.
 - Kiểm tra TypeScript, build, 482 test backend + 2 test frontend; thử trình duyệt bằng dữ liệu giả ở 390px/1440px, chọn ngày trong trang và modal đều đạt. Không cần migration, chưa triển khai VPS.
+
+## 2026-12-21 — Quản lý giao diện Mobile
+- ADMIN quản lý logo trang chủ, danh mục tour và banner tại /mobile-appearance; lấy danh mục website, ảnh công khai trong Storage, lịch hiển thị theo giờ Việt Nam, lưu nháp và xuất bản riêng. Cấu hình lưu app_settings, không migration.
+- Mobile Android/iOS đọc GET /api/v1/app/appearance, mở danh mục theo hash website; chưa xác nhận triển khai VPS hoặc bản app phát hành. Zalo Mini App ngoài phạm vi.
+
+- Khung xem trước Admin mô phỏng bố cục trang chủ Mobile, tỷ lệ màn hình điện thoại, cuộn dọc và ngang, sáng/tối, hiển thị logo/danh mục/banner nháp cùng thẻ thành viên và khu vực tour minh họa.
+
+- Khung xem trước chỉ đọc tương tác bằng dữ liệu minh họa: 5 tab, danh mục, banner, chi tiết tour, sáng/tối; không có thao tác chat, đặt tour, thanh toán, sửa hồ sơ hoặc gửi thông báo. Kiểm tra trình duyệt mock API: điều hướng thành công, không phát sinh request ghi dữ liệu.

@@ -47,6 +47,7 @@ const NAV = [
       </>
     ),
   },
+  { href: '/mobile-appearance', label: 'Giao diện Mobile', admin: true, icon: <><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></> },
   { href: '/vouchers', label: 'Voucher', admin: true, dept: true, icon: <><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" /><circle cx="7.5" cy="7.5" r="1.5" /></> },
   { href: '/tour-interest', label: 'Nhu cầu tour', admin: true, dept: true, icon: <><path d="M3 20h18" /><path d="M6 20V10M12 20V4M18 20v-8" /></> },
   { href: '/activity', label: 'Nhật ký & Khôi phục', admin: true, icon: <><path d="M12 8v4l3 2" /><circle cx="12" cy="12" r="9" /></> },

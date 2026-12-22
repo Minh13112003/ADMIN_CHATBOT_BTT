@@ -1,3 +1,4 @@
+import MobileAppearancePage from '@/pages/MobileAppearancePage';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useSearchParams } from 'react-router';
 import useSWR from 'swr';
@@ -96,6 +97,7 @@ export function App() {
         <Route path="/activity" element={<AdminOnly><NhatKyKhoiPhucPage /></AdminOnly>} />
         <Route path="/trash" element={<Navigate to="/activity?tab=trash" replace />} />
         <Route path="/accounts" element={<AdminOrDept><AccountsPage /></AdminOrDept>} />
+        <Route path="/mobile-appearance" element={<AdminOnly><MobileAppearancePage /></AdminOnly>} />
         <Route path="/vouchers" element={<AdminOrDept><VouchersPage /></AdminOrDept>} />
       </Route>
       <Route path="*" element={<Navigate to="/inbox" replace />} />

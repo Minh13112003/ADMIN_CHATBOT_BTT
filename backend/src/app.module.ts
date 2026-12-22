@@ -1,3 +1,4 @@
+import { AppAppearanceController } from './app-mobile/app-appearance.controller';
 import { Module } from '@nestjs/common';
 import { StickersController } from './stickers/stickers.controller';
 import { LinkPreviewController } from './link-preview/link-preview.controller';
@@ -95,6 +96,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     VouchersController,
     ChannelSettingsController,
     AppSettingsController,
+    AppAppearanceController,
     ZaloOAuthController,
     ZaloWebhookController,
     ZaloSyncController,
