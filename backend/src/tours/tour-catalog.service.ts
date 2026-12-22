@@ -1,3 +1,4 @@
+import { matchMobileTourLink } from '../common/mobile-appearance';
 import { BadGatewayException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { chonDiaDiem, khopTour, laMaDot, tienToMaDot, type CategoryRef } from '../common/tours';
@@ -145,6 +146,11 @@ export class TourCatalogService {
     }
     const kq: CatalogTour[] = [...tours.values()].filter((t) => trongLoai(t) && khopTour(t, q) > 0);
     return kq.sort((a, b) => khopTour(b, q) - khopTour(a, q) || a.name.localeCompare(b.name, 'vi')).slice(0, take);
+  }
+
+  async timTheoLinkMobile(link: string) {
+    const { tours } = await this.danhMuc();
+    return matchMobileTourLink([...tours.values()], link);
   }
 
   async chiTietTour(key: string): Promise<TourDetail> {

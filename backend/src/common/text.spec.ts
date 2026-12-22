@@ -6,6 +6,11 @@ describe('chuanHoaSoDienThoai', () => {
     ['+84900000101', '0900000101'],
     ['84900000101', '0900000101'],
     ['090-000-0101', '0900000101'],
+    ['+33 612383079', '+33 612383079'],
+    ['+33612383079', '+33 612383079'],
+    ['+65 91234567', '+65 91234567'],
+    ['+1 2025550123', '+1 2025550123'],
+    ['+82 1012345678', '+82 1012345678'],
   ])('%s -> %s', (raw, out) => expect(chuanHoaSoDienThoai(raw)).toBe(out));
 
   it.each(['12345', '090000010', '09000001011', 'abc'])('từ chối %s', (raw) => expect(chuanHoaSoDienThoai(raw)).toBeNull());
@@ -76,3 +81,5 @@ describe('truyVanTin', () => {
   ])('%s -> %s', (raw, out) => expect(truyVanTin(raw)).toBe(out));
   it.each(['', '  ', '&|!():*', '...'])('rỗng với %j', (raw) => expect(truyVanTin(raw)).toBeNull());
 });
+
+it('tìm số quốc tế viết liền bằng dạng đã chuẩn hóa', () => expect(khoaTimKiem('+33612383079')).toEqual(['+33 612383079']));

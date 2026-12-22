@@ -49,7 +49,7 @@ export function SoDienThoaiDialog({ conv, lyDo, onClose, onXong }: { conv: Conve
       <form id="form-sdt" onSubmit={luu} className="flex flex-col gap-3">
         <label htmlFor="sdt-khach" className="text-sm font-medium">Số điện thoại</label>
         <input id="sdt-khach" inputMode="tel" autoComplete="off" autoFocus value={so} onChange={(e) => setSo(e.target.value)} placeholder="0912 345 678" className={inputClass} />
-        <small className="text-xs text-muted">10 chữ số bắt đầu bằng 0, hoặc dạng +84. Sale nhập sau khi xin được số từ khách.</small>
+        <small className="text-xs text-muted">Số Việt Nam bắt đầu bằng 0 hoặc số quốc tế có mã quốc gia, ví dụ +33 612383079.</small>
         <ErrorText>{loi}</ErrorText>
       </form>
     </Modal>

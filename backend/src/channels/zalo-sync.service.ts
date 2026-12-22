@@ -1,3 +1,4 @@
+import { savePhoneFromImportedMessages } from '../common/customer-phone-store';
 import { BadRequestException, ConflictException, Controller, Get, HttpCode, Injectable, Logger, OnApplicationBootstrap, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { AuthUser, CurrentUser, Roles } from '../auth/auth.decorators';
 import { tomTat } from '../common/text';
@@ -211,6 +212,7 @@ export class ZaloSyncService implements OnApplicationBootstrap {
       });
     }
     await this.prisma.message.createMany({ data, skipDuplicates: true });
+    await savePhoneFromImportedMessages(this.prisma, this.realtime, conversationId, data);
     // Tin trả lời (trích) một tin khác: nối sau khi đã ghi, vì tin được trích có thể nằm ngay trong đợt này.
     for (const t of moi.filter((x) => x.trichMa)) {
       const goc = await this.prisma.message.findFirst({ where: { conversationId, externalMessageId: `zalo:${t.trichMa}` }, select: { id: true } });

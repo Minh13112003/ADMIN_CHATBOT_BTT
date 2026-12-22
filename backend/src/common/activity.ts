@@ -76,6 +76,12 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
   const conv = (group: NhomThaoTac, action: string, summary: string, targetId?: string): MucNhatKy => ({ group, action, summary, conversationId: cid, targetId });
 
   switch (khoa) {
+    case 'POST /customer-export/key':
+      return { group: 'SETTINGS', action: 'customer.export.key', summary: 'Cấp hoặc đổi khóa API khách hàng' };
+    case 'POST /customer-export/revoke':
+      return { group: 'SETTINGS', action: 'customer.export.revoke', summary: 'Thu hồi khóa API khách hàng' };
+    case 'POST /customer-export/scan':
+      return { group: 'SETTINGS', action: 'customer.phone.scan', summary: 'Quét số điện thoại trong tin khách' };
     // Tin nhắn
     case 'POST /conversations/:id/messages':
       return conv('MESSAGE', 'message.send', `Nhắn${cho}: "${chu(b.text)}"`, String(truong(kq, 'id') ?? ''));

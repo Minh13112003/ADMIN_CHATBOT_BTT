@@ -37,6 +37,7 @@
     "cookie": "^1.0.2",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.2.0",
+    "libphonenumber-js": "1.13.15",
     "pg": "^8.23.1",
     "redis": "^5.12.1",
     "reflect-metadata": "^0.2.2",

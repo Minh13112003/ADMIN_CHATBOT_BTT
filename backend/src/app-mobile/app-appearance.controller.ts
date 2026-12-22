@@ -1,5 +1,5 @@
-import { activeMobileTiles } from '../common/mobile-appearance';
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, Post, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { activeMobileTiles, editableMobileCategories, MOBILE_DEFAULT_CATEGORIES, validManualTourLink } from '../common/mobile-appearance';
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { IsArray, IsBoolean, IsInt, IsOptional, IsString, MaxLength, ValidateNested, ArrayMaxSize, Min, IsDateString } from 'class-validator';
@@ -10,11 +10,22 @@ import sharp from 'sharp';
 import { CurrentUser, Public, Roles, type AuthUser } from '../auth/auth.decorators';
 import { Role } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { TourCatalogService, type CatalogTour, type TourDay } from '../tours/tour-catalog.service';
 import { StorageService } from '../storage/storage.service';
 
+class ManualTour {
+  @IsOptional() @IsString() @MaxLength(100) tourKey?: string;
+  @IsOptional() @IsString() @MaxLength(1000) image?: string;
+  @IsString() @MaxLength(250) name: string;
+  @IsString() @MaxLength(80) code: string;
+  @IsString() @MaxLength(1000) link: string;
+  @IsBoolean() enabled: boolean;
+}
 class Tile {
   @IsString() @MaxLength(100) label: string;
-  @IsInt() @Min(1) categoryId: number;
+  @IsInt() @Min(0) categoryId: number;
+  @IsOptional() @IsString() @MaxLength(50) sourceMode?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => ManualTour) tours?: ManualTour[];
   @IsString() @MaxLength(1000) image: string;
   @IsBoolean() enabled: boolean;
   @IsOptional() @IsDateString({ strict: true }) start?: string;
@@ -29,11 +40,11 @@ class Appearance {
 const EMPTY: Appearance = { logo: '', customCategories: false, categories: [], banners: [] };
 const KEY = 'mobile-appearance';
 const IMAGE = /^[0-9a-f-]{36}\.png$/;
-const validImage = (s: string) => !s || /^https:\/\/[^\s]+$/i.test(s) || /^\/app\/appearance\/images\/[0-9a-f-]{36}\.png$/.test(s);
+const validImage = (s: string) => !s || MOBILE_DEFAULT_CATEGORIES.some(t => t.image === s) || /^https:\/\/[^\s]+$/i.test(s) || /^\/app\/appearance\/images\/[0-9a-f-]{36}\.png$/.test(s);
 
 @Controller()
 export class AppAppearanceController {
-  constructor(private prisma: PrismaService, private storage: StorageService, private config: ConfigService) {}
+  constructor(private prisma: PrismaService, private storage: StorageService, private config: ConfigService, private catalog: TourCatalogService) {}
 
   private async read(key: string): Promise<Appearance | null> {
     const row = await this.prisma.appSetting.findUnique({ where: { key } });
@@ -44,7 +55,9 @@ export class AppAppearanceController {
   @Get('mobile-appearance')
   async admin() {
     const published = await this.read(KEY) ?? EMPTY;
-    return { draft: await this.read(KEY + '-draft') ?? published, published };
+    const saved = await this.read(KEY + '-draft') ?? published;
+    const draft = { ...saved, customCategories: true, categories: editableMobileCategories(saved) };
+    return { draft, published };
   }
 
   @Roles(Role.ADMIN)
@@ -58,6 +71,19 @@ export class AppAppearanceController {
   }
 
   @Roles(Role.ADMIN)
+  @Get('mobile-appearance/tour-search')
+  async searchTours(@Query('q') raw: string) {
+    const q = typeof raw === 'string' ? raw.trim() : '';
+    if (q.length < 2 || q.length > 1000) throw new BadRequestException('Nhập tên, mã hoặc link tour');
+    if (/^https?:\/\//i.test(q) && !validManualTourLink(q)) throw new BadRequestException('Link tour phải thuộc benthanhtourist.com');
+    const rows: (CatalogTour & { matchedDay?: TourDay })[] = validManualTourLink(q) ? await this.catalog.timTheoLinkMobile(q) : await this.catalog.tim(q, undefined, 20);
+    return rows.map(tour => ({
+      tourKey: tour.key, name: tour.name, code: tour.matchedDay?.code ?? tour.code ?? '',
+      image: tour.image ?? '', link: '', enabled: true,
+    }));
+  }
+
+  @Roles(Role.ADMIN)
   @Patch('mobile-appearance/:action')
   async save(@Param('action') action: string, @Body() dto: Appearance, @CurrentUser() me: AuthUser) {
     if (action !== 'draft' && action !== 'publish') throw new NotFoundException();
@@ -65,6 +91,12 @@ export class AppAppearanceController {
     for (const tile of [...dto.categories, ...dto.banners]) {
       if (!tile.label.trim() || (action === 'publish' && tile.enabled && !tile.image) || !validImage(tile.image) || (tile.start && tile.end && tile.start > tile.end))
         throw new BadRequestException('Kiểm tra tên, ảnh và khoảng thời gian hiển thị');
+      if (tile.sourceMode && !MOBILE_DEFAULT_CATEGORIES.some(t => t.sourceMode === tile.sourceMode))
+        throw new BadRequestException('Danh mục gốc không hợp lệ');
+      for (const tour of tile.tours ?? []) {
+        if (!tour.name.trim() || (!tour.tourKey && (!tour.code.trim() || !validManualTourLink(tour.link))) || (tour.link && !validManualTourLink(tour.link)) || (tour.image && !validImage(tour.image)))
+          throw new BadRequestException('Chọn tour từ kết quả tra cứu hoặc kiểm tra thông tin tour đã lưu');
+      }
       if ([tile.start, tile.end].some(d => d && !/^\d{4}-\d{2}-\d{2}$/.test(d))) throw new BadRequestException('Ngày không hợp lệ');
     }
     const keys = action === 'publish' ? [KEY, KEY + '-draft'] : [KEY + '-draft'];
@@ -81,7 +113,10 @@ export class AppAppearanceController {
     const config = await this.read(KEY);
     if (!config) return EMPTY;
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
-    return { ...config, categories: activeMobileTiles(config.categories, today), banners: activeMobileTiles(config.banners, today) };
+    const visible = (tiles: Tile[]) => activeMobileTiles(tiles, today).map(tile => ({
+      ...tile, tours: tile.tours?.filter(tour => tour.enabled) ?? [],
+    }));
+    return { ...config, categories: visible(config.categories), banners: visible(config.banners) };
   }
 
   @Roles(Role.ADMIN)

@@ -1,3 +1,4 @@
+import { saveCustomerPhone } from '../common/customer-phone-store';
 import { KHOA_KHACH, type BieuCam } from '../common/reactions';
 import { thongKeDoi } from '../common/stats-cache';
 import { ngayVN, timDiaDiem } from '../common/dia-diem';
@@ -212,6 +213,7 @@ export class IngestService {
     });
 
     const id = ketQua.sau.id;
+    await saveCustomerPhone(this.prisma, this.realtime, ketQua.sau.customerId, dto.text);
     void this.ghiDiaDiem(id, ketQua.sau.customerId, ketQua.khachTin.id, dto.text, now);
     for (const m of [ketQua.khachTin, ...ketQua.them]) this.realtime.emit('message:new', { conversationId: id, message: this.raNgoai(m) });
     this.realtime.emit('conversation:update', { id });

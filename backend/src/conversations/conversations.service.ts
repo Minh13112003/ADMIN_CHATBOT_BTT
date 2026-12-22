@@ -677,7 +677,7 @@ export class ConversationsService {
   async capNhatSoDienThoai(user: AuthUser, id: string, raw: string) {
     const c = await this.lay(id);
     const phone = chuanHoaSoDienThoai(raw ?? '');
-    if (!phone) throw new BadRequestException('Số điện thoại không hợp lệ, cần 10 chữ số bắt đầu bằng 0 (hoặc +84)');
+    if (!phone) throw new BadRequestException('Số điện thoại không hợp lệ. Nhập số Việt Nam hoặc số quốc tế có mã quốc gia (+33, +65…)');
     const trung = await this.prisma.customer.findUnique({ where: { phone }, select: { id: true, name: true } });
     if (trung && trung.id !== c.customerId) throw new ConflictException(`Số này đã thuộc khách "${trung.name}". Nhờ quản trị viên gộp hai khách nếu là cùng một người.`);
     if (c.customer.phone === phone) return this.get(user, id);

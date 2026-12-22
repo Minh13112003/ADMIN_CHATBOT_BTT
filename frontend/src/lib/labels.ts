@@ -49,7 +49,7 @@ export function thoiLuong(giay: number | null) {
 
 export const TAGS = ['Khách đoàn', 'Tour Tết', 'Nước ngoài', 'Trong nước', 'Cần gọi lại'];
 
-export const dinhDangSo = (phone: string | null) => (phone ? `${phone.slice(0, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}` : 'Chưa có số điện thoại');
+export const dinhDangSo = (phone: string | null) => (phone ? (phone.startsWith('+') ? phone : `${phone.slice(0, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}`) : 'Chưa có số điện thoại');
 
 export function thoiGianTruoc(iso: string) {
   const phut = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);

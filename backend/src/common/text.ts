@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
 // Hàm thuần xử lý tên, số điện thoại, câu đòi gặp nhân viên. Có test ở text.spec.ts.
 
 export function boDau(text: string): string {
@@ -12,9 +13,15 @@ function tachTen(name: string): string[] {
   return boDau(name).toLowerCase().trim().split(/\s+/).filter(Boolean);
 }
 
-/** Đưa về dạng 0xxxxxxxxx, trả null nếu không phải số di động/cố định Việt Nam 10 chữ số. */
+/** Giữ số Việt Nam dạng 0xxxxxxxxx; số quốc tế lưu +mã quốc gia và số quốc gia. */
 export function chuanHoaSoDienThoai(raw: string): string | null {
   const digits = raw.replace(/[^\d+]/g, '');
+  if (digits.startsWith('+') && !digits.startsWith('+84')) {
+    // Chỉ nhận chuỗi số được viết rõ với mã quốc gia; không tự đoán mã nước.
+    if (!/^\+[\d .()-]+$/.test(raw.trim())) return null;
+    const parsed = parsePhoneNumberFromString(digits, { extract: false });
+    return parsed?.isPossible() ? `+${parsed.countryCallingCode} ${parsed.nationalNumber}` : null;
+  }
   const local = digits.startsWith('+84') ? `0${digits.slice(3)}` : digits.startsWith('84') && digits.length === 11 ? `0${digits.slice(2)}` : digits;
   return /^0\d{9}$/.test(local) ? local : null;
 }
@@ -89,6 +96,10 @@ export function khoaTimKiem(raw: string): string[] {
   if (/\d/.test(t) && /^[\d\s.+\-()]+$/.test(t)) {
     const so = t.replace(/[^\d+]/g, '');
     if (so.startsWith('+84')) return [`0${so.slice(3)}`];
+    if (so.startsWith('+')) {
+      const phone = chuanHoaSoDienThoai(t);
+      if (phone) return [phone];
+    }
     const chuSo = so.replace(/\+/g, '');
     return [chuSo.startsWith('84') && chuSo.length === 11 ? `0${chuSo.slice(2)}` : chuSo];
   }

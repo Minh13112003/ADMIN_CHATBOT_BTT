@@ -274,3 +274,16 @@ docker compose restart backend
 - Khung xem trước Admin mô phỏng bố cục trang chủ Mobile, tỷ lệ màn hình điện thoại, cuộn dọc và ngang, sáng/tối, hiển thị logo/danh mục/banner nháp cùng thẻ thành viên và khu vực tour minh họa.
 
 - Khung xem trước chỉ đọc tương tác bằng dữ liệu minh họa: 5 tab, danh mục, banner, chi tiết tour, sáng/tối; không có thao tác chat, đặt tour, thanh toán, sửa hồ sơ hoặc gửi thông báo. Kiểm tra trình duyệt mock API: điều hướng thành công, không phát sinh request ghi dữ liệu.
+
+## 2026-12-22 — Danh mục Mobile có sẵn và tour thêm thủ công
+- Admin hiển thị 6 danh mục gốc cùng ảnh nguồn Mobile, cho sửa/tắt/xóa/sắp xếp, lưu và xuất bản danh sách. Cấu hình cũ vẫn được giữ và bổ sung danh mục mặc định nếu chưa chọn thay toàn bộ.
+- Tour nhập tên/mã/link HTTPS benthanhtourist.com/tour/... có thể thêm, tắt, xóa trong mỗi danh mục; Mobile hiển thị tour thủ công cùng danh sách website và mở link bằng trình duyệt trong app. Xem trước dùng đúng Ionicons của Mobile. Không migration.
+
+- Thay nhập ba trường thủ công bằng tra cứu một trường (tên/mã/link); backend dùng danh mục tour website và so slug với tên tour do API không trả URL. Lưu tour_key, Mobile dùng chi tiết API và TourCard, giữ tương thích tour đã lưu kiểu link. Ảnh giao diện tải qua Storage và cache memory-disk bằng expo-image. Kiểm tra typecheck Admin/Mobile, frontend build, 6 test logic, trình duyệt mock tra cứu/chọn/tắt/xóa; API website xác nhận tour Alaska Celebrity Edge mã A06.FIT.US.030627.B. Chưa triển khai VPS/điện thoại thật.
+
+## 2026-12-22 — Số điện thoại khách và API đối tác
+- Nhận diện SĐT di động Việt Nam từ tin CUSTOMER mới và lịch sử nhập Zalo/Facebook; chỉ điền hồ sơ trống, không gộp hay thay số, chưa xác minh. Quản trị có nút quét lịch sử theo lô.
+- ADMIN cấp/đổi/thu hồi API key riêng cho backend đối tác kèm IP nguồn cố định. GET /api/v1/external/customers chỉ đọc thông tin liên hệ tối thiểu có phân trang. SHA-256 trong app_settings, không migration. Cập nhật geo/map nginx để xác thực nguồn CF-Connecting-IP; cần áp dụng trên VPS trước khi cấp quyền. Xem docs/customer-export-api.md.
+- Kiểm tra typecheck, build, 507 test backend và 2 test frontend; thử mock trình duyệt quét/cấp/thu hồi khóa thành công, chưa ghi dữ liệu khách thật.
+
+- Bổ sung số quốc tế dạng +mã quốc gia số quốc gia (ví dụ +33 612383079), chuẩn hóa bằng libphonenumber-js đã có trong lockfile, giữ cách lưu số Việt Nam. Quét lịch sử thêm điều kiện dấu +. API đối tác có thời hạn khóa 1–365 ngày, mặc định 90; yêu cầu HTTPS production, header cache/no-referrer/nosniff, log kết quả nhưng không log secret/PII. Không migration; sau deploy bấm quét lịch sử trong Admin.

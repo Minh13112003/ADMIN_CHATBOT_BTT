@@ -1,3 +1,4 @@
+import { savePhoneFromImportedMessages } from '../common/customer-phone-store';
 import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Injectable, Logger, Post } from '@nestjs/common';
 import { IsOptional, Matches } from 'class-validator';
 import { Roles } from '../auth/auth.decorators';
@@ -224,6 +225,7 @@ export class FacebookSyncService {
       }));
       const r = await this.prisma.message.createMany({ data, skipDuplicates: true });
       them += r.count;
+      if (r.count) await savePhoneFromImportedMessages(this.prisma, this.realtime, conversationId, data);
     }
     if (them) {
       this.realtime.emit('conversation:update', { id: conversationId });

@@ -1,3 +1,4 @@
+import { CustomerExportController } from './conversations/customer-export.controller';
 import { AppAppearanceController } from './app-mobile/app-appearance.controller';
 import { Module } from '@nestjs/common';
 import { StickersController } from './stickers/stickers.controller';
@@ -121,6 +122,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     BroadcastsController,
     ConversationsController,
     CustomersController,
+    CustomerExportController,
     DealsController,
     MessagesController,
     TemplatesController,
