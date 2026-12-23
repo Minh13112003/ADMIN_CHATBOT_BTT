@@ -92,18 +92,29 @@ export function TileEditor({
         <Field label="Tên hiển thị">
           <input className={inputClass} value={tile.label} maxLength={100} onChange={(e) => change({ label: e.target.value })} placeholder="Ví dụ TOUR TẾT 2027" />
         </Field>
-        <Field label={kind === 'categories' ? 'Lấy thêm tour từ' : 'Bấm banner thì mở'}>
-          <select className={inputClass} value={source} onChange={(e) => change({ categoryId: Number(e.target.value) })}>
-            <option value="0">{tile.sourceMode ? 'Danh mục gốc của app' : kind === 'categories' ? 'Không lấy, chỉ dùng tour tự thêm' : 'Không mở danh mục nào'}</option>
-            {tile.categoryId > 0 && !web?.some((c) => c.id === tile.categoryId) && <option value={tile.categoryId}>{tile.label} (mã {tile.categoryId})</option>}
-            {web?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </Field>
-        {webError ? (
-          <p className="-mt-2 text-xs text-muted">
-            Chưa tải được danh mục website. <button type="button" className="font-semibold text-brand-text underline" onClick={reloadWeb}>Tải lại</button>
+        {kind === 'banners' ? (
+          <>
+            <Field label="Bấm banner thì mở">
+              <select className={inputClass} value={source} onChange={(e) => change({ categoryId: Number(e.target.value) })}>
+                <option value="0">Không mở danh mục nào</option>
+                {tile.categoryId > 0 && !web?.some((c) => c.id === tile.categoryId) && <option value={tile.categoryId}>{tile.label} (mã {tile.categoryId})</option>}
+                {web?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
+            {webError ? (
+              <p className="-mt-2 text-xs text-muted">
+                Chưa tải được danh mục website. <button type="button" className="font-semibold text-brand-text underline" onClick={reloadWeb}>Tải lại</button>
+              </p>
+            ) : !web ? <p className="-mt-2 text-xs text-muted">Đang tải danh mục website...</p> : null}
+          </>
+        ) : tile.categoryId > 0 ? (
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+            Danh mục này đang tự lấy thêm tour từ mục “{web?.find((c) => c.id === tile.categoryId)?.name ?? `mã ${tile.categoryId}`}” trên website.
+            <button type="button" className="min-h-[44px] font-semibold text-brand-text underline" onClick={() => change({ categoryId: 0 })}>Bỏ, chỉ dùng tour tự thêm</button>
           </p>
-        ) : !web ? <p className="-mt-2 text-xs text-muted">Đang tải danh mục website...</p> : null}
+        ) : tile.sourceMode ? (
+          <p className="text-xs text-muted">Danh mục có sẵn của app: tự hiện tour theo website, cộng thêm các tour bạn thêm bên dưới.</p>
+        ) : null}
       </section>
 
       {kind === 'categories' && (

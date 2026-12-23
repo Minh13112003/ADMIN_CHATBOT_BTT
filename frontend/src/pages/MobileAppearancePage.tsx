@@ -197,15 +197,9 @@ export default function MobileAppearancePage() {
             <h1 className="text-xl font-bold">Giao diện Mobile</h1>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${trangThai.cls}`}>{trangThai.text}</span>
           </div>
-          <p className="text-sm text-muted">Trang chủ app Android và iOS. Sửa xong bấm Xuất bản thì khách mới thấy.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {dirty && <button type="button" className="btn btn-ghost" disabled={!!busy} onClick={() => { setEdited(null); setSel(null); }}>Bỏ thay đổi</button>}
-          <button type="button" className="btn btn-secondary" disabled={!!busy || !dirty} onClick={() => save('draft')}>{busy === 'draft' ? 'Đang lưu...' : 'Lưu nháp'}</button>
-          <button type="button" className="btn btn-primary" disabled={!!busy || (!dirty && !data?.changed)} onClick={() => save('publish')}>{busy === 'publish' ? 'Đang xuất bản...' : 'Xuất bản'}</button>
+          <p className="text-sm text-muted">Trang chủ app Android và iOS. Sửa xong bấm Xuất bản ở cuối trang thì khách mới thấy.</p>
         </div>
       </div>
-      {message && <p role={message.ok ? 'status' : 'alert'} className={`rounded-lg border px-3 py-2 text-sm ${message.ok ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-brand/30 bg-brand/5 font-medium text-brand-text'}`}>{message.text}</p>}
 
       <div className="lg:hidden">
         <Segmented items={[{ key: 'edit', label: 'Chỉnh sửa' }, { key: 'preview', label: 'Xem trước iPhone' }]} value={view} onChange={setView} label="Chế độ" />
@@ -228,6 +222,16 @@ export default function MobileAppearancePage() {
           {editor}
         </div>
         <aside className={`min-w-0 self-start lg:sticky lg:top-4 ${view === 'preview' ? 'block' : 'hidden lg:block'}`}>{preview}</aside>
+      </div>
+
+      <div className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        {message && <p role={message.ok ? 'status' : 'alert'} className={`rounded-lg border px-3 py-2 text-sm ${message.ok ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-brand/30 bg-brand/5 font-medium text-brand-text'}`}>{message.text}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span className={`mr-auto rounded-full px-2.5 py-0.5 text-xs font-semibold ${trangThai.cls}`}>{trangThai.text}</span>
+          {dirty && <button type="button" className="btn btn-ghost" disabled={!!busy} onClick={() => { setEdited(null); setSel(null); }}>Bỏ thay đổi</button>}
+          <button type="button" className="btn btn-secondary" disabled={!!busy || !dirty} onClick={() => save('draft')}>{busy === 'draft' ? 'Đang lưu...' : 'Lưu nháp'}</button>
+          <button type="button" className="btn btn-primary" disabled={!!busy || (!dirty && !data?.changed)} onClick={() => save('publish')}>{busy === 'publish' ? 'Đang xuất bản...' : 'Xuất bản'}</button>
+        </div>
       </div>
 
       {zoom && (

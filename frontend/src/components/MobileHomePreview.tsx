@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import useSWR from 'swr';
 import useSWRInfinite from 'swr/infinite';
 import { fetcher, loiCua } from '@/lib/api';
@@ -65,6 +65,119 @@ function useScale(maxHeight?: number) {
     return () => { ro.disconnect(); window.removeEventListener('resize', tinh); };
   }, [maxHeight]);
   return [ref, scale] as const;
+}
+
+/**
+ * Chuột kéo để cuộn như vuốt trên điện thoại: kéo ngang cuộn băng chuyền gần nhất,
+ * kéo dọc cuộn màn hình, thả tay còn trôi theo đà; dải có điểm dừng (ảnh, banner) dừng đúng ô.
+ * Cảm ứng thật đã cuộn sẵn nên chỉ xử lý chuột. Kéo xong thì không tính là bấm.
+ */
+function useDragScroll(ref: RefObject<HTMLDivElement | null>, scale: number) {
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let huyDa = () => {};
+    const timCuon = (start: Element, axis: 'x' | 'y'): HTMLElement | null => {
+      for (let n: HTMLElement | null = start as HTMLElement; n; n = n.parentElement) {
+        const s = getComputedStyle(n);
+        const ov = axis === 'x' ? s.overflowX : s.overflowY;
+        const du = axis === 'x' ? n.scrollWidth - n.clientWidth : n.scrollHeight - n.clientHeight;
+        if ((ov === 'auto' || ov === 'scroll') && du > 1) return n;
+        if (n === root) break;
+      }
+      return null;
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      const target = e.target as Element;
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      huyDa();
+      const x0 = e.clientX;
+      const y0 = e.clientY;
+      let lastX = x0, lastY = y0, lastT = e.timeStamp, v = 0;
+      let axis: 'x' | 'y' | null = null;
+      let el: HTMLElement | null = null;
+      let snap = '';
+      const move = (ev: PointerEvent) => {
+        if (!axis) {
+          const dx = ev.clientX - x0, dy = ev.clientY - y0;
+          if (Math.hypot(dx, dy) < 6) return;
+          axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+          el = timCuon(target, axis);
+          if (el) {
+            snap = getComputedStyle(el).scrollSnapType;
+            el.style.scrollSnapType = 'none';
+            el.style.scrollBehavior = 'auto';
+            root.style.cursor = 'grabbing';
+          }
+          lastX = ev.clientX; lastY = ev.clientY; lastT = ev.timeStamp;
+          return;
+        }
+        if (!el) return;
+        ev.preventDefault();
+        const k = scaleRef.current || 1;
+        const d = (axis === 'x' ? ev.clientX - lastX : ev.clientY - lastY) / k;
+        if (axis === 'x') el.scrollLeft -= d; else el.scrollTop -= d;
+        const dt = Math.max(1, ev.timeStamp - lastT);
+        v = 0.7 * (d / dt) + 0.3 * v;
+        lastX = ev.clientX; lastY = ev.clientY; lastT = ev.timeStamp;
+      };
+      const up = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        if (!axis) return;
+        // Đã kéo: chặn cú bấm đi kèm lúc thả chuột.
+        const chan = (c: MouseEvent) => { c.stopPropagation(); c.preventDefault(); };
+        window.addEventListener('click', chan, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', chan, { capture: true }), 0);
+        const box = el;
+        if (!box) return;
+        root.style.cursor = '';
+        if (ev.timeStamp - lastT > 80) v = 0; // dừng tay rồi mới thả thì không trôi
+        const pos = axis === 'x' ? box.scrollLeft : box.scrollTop;
+        if (snap && snap !== 'none') {
+          box.style.scrollSnapType = '';
+          box.style.scrollBehavior = '';
+          const den = pos - v * 220;
+          box.scrollTo(axis === 'x' ? { left: den, behavior: 'smooth' } : { top: den, behavior: 'smooth' });
+          return;
+        }
+        box.style.scrollSnapType = '';
+        box.style.scrollBehavior = '';
+        let raf = 0;
+        let vv = v;
+        let t0 = performance.now();
+        const ax = axis;
+        const troi = (now: number) => {
+          const dt = Math.min(32, now - t0);
+          t0 = now;
+          vv *= Math.pow(0.95, dt / 16);
+          if (Math.abs(vv) < 0.02) return;
+          if (ax === 'x') box.scrollLeft -= vv * dt; else box.scrollTop -= vv * dt;
+          raf = requestAnimationFrame(troi);
+        };
+        raf = requestAnimationFrame(troi);
+        huyDa = () => cancelAnimationFrame(raf);
+      };
+      window.addEventListener('pointermove', move, { passive: false });
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    };
+    const keoAnh = (e: DragEvent) => e.preventDefault();
+    const lan = () => huyDa();
+    root.addEventListener('pointerdown', down);
+    root.addEventListener('dragstart', keoAnh);
+    root.addEventListener('wheel', lan, { passive: true });
+    return () => {
+      huyDa();
+      root.removeEventListener('pointerdown', down);
+      root.removeEventListener('dragstart', keoAnh);
+      root.removeEventListener('wheel', lan);
+    };
+  }, [ref]);
 }
 
 function Img({ src, className, alt = '' }: { src?: string; className: string; alt?: string }) {
@@ -170,7 +283,7 @@ function TourDetail({ id, name, p, block, back }: { id: string; name?: string; p
   }
   const dep = t.departures.find((d) => d.code === ngay) ?? t.departures[0];
   return (
-    <div className="pb-28">
+    <div>
       <div className="relative h-[300px]">
         <div className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]" onScroll={(e) => setAnh(Math.round(e.currentTarget.scrollLeft / W))}>
           {(t.images.length ? t.images : ['']).map((src, i) => <Img key={i} src={src} className="h-full w-[390px] shrink-0 snap-start object-cover" />)}
@@ -184,7 +297,7 @@ function TourDetail({ id, name, p, block, back }: { id: string; name?: string; p
         </div>
         {t.images.length > 1 && <span className="absolute bottom-6 right-4 rounded-full bg-black/50 px-2.5 py-1 text-[12px] font-semibold text-white">{anh + 1}/{t.images.length}</span>}
       </div>
-      <div className={`relative -mt-4 flex flex-col gap-4 rounded-t-[24px] px-4 pt-5 ${p.bg}`}>
+      <div className={`relative -mt-4 flex flex-col gap-4 rounded-t-[24px] px-4 pb-5 pt-5 ${p.bg}`}>
         <h3 className="text-[22px] font-black leading-tight">{t.name}</h3>
         <div className={`flex flex-wrap gap-x-4 gap-y-2 text-[13px] font-semibold ${p.muted}`}>
           {thoiLuong(t) && <span className="flex items-center gap-1.5"><span className={p.accent}><IcClock /></span>{thoiLuong(t)}</span>}
@@ -227,7 +340,7 @@ function TourDetail({ id, name, p, block, back }: { id: string; name?: string; p
         {t.notIncluded.length > 0 && <Accordion title="Giá chưa bao gồm" p={p}><Doan rows={t.notIncluded} p={p} /></Accordion>}
         {t.terms.map((x) => <Accordion key={x.title} title={x.title} p={p}><Doan rows={x.content} p={p} /></Accordion>)}
       </div>
-      <div className={`absolute inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t px-4 pb-[30px] pt-3 ${p.card}`}>
+      <div className={`sticky bottom-0 z-10 flex items-center gap-3 border-t px-4 pb-[30px] pt-3 ${p.card}`}>
         <div className="min-w-0 flex-1">
           <span className={`block text-[12px] ${p.muted}`}>Giá từ</span>
           <strong className={`block truncate text-[20px] font-black ${p.accent}`}>{vnd(dep?.price ?? t.price)}</strong>
@@ -261,6 +374,8 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
   const [historyTab, setHistoryTab] = useState<'history' | 'fav'>('history');
   const scroller = useRef<HTMLDivElement>(null);
   const [wrap, scale] = useScale(maxHeight);
+  const screenRef = useRef<HTMLDivElement>(null);
+  useDragScroll(screenRef, scale);
   const p = palette(dark);
 
   const cats = appearance.categories.map((t, i) => ({ t, i })).filter((x) => x.t.enabled);
@@ -459,7 +574,7 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
           <span aria-hidden="true" className="absolute -left-[3px] top-[220px] h-[60px] w-[3px] rounded-l bg-[#2a2b30]" />
           <span aria-hidden="true" className="absolute -left-[3px] top-[290px] h-[60px] w-[3px] rounded-l bg-[#2a2b30]" />
           <span aria-hidden="true" className="absolute -right-[3px] top-[240px] h-[96px] w-[3px] rounded-r bg-[#2a2b30]" />
-          <div className={`relative isolate flex size-full flex-col overflow-hidden rounded-[52px] text-[15px] leading-snug ${p.bg}`}>
+          <div ref={screenRef} className={`relative isolate flex size-full select-none flex-col overflow-hidden rounded-[52px] text-[15px] leading-snug [&_input]:select-text ${p.bg}`}>
             {/* Thanh trạng thái + Dynamic Island */}
             <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex h-[54px] items-center justify-between px-8 pt-1 text-[16px] font-semibold text-white`}>
               <span className="w-[54px] text-center">9:41</span>
