@@ -1,5 +1,6 @@
 import { CustomerExportController } from './conversations/customer-export.controller';
 import { AppAppearanceController } from './app-mobile/app-appearance.controller';
+import { MobilePreviewController, MobilePreviewService } from './app-mobile/mobile-preview.controller';
 import { Module } from '@nestjs/common';
 import { StickersController } from './stickers/stickers.controller';
 import { LinkPreviewController } from './link-preview/link-preview.controller';
@@ -98,6 +99,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     ChannelSettingsController,
     AppSettingsController,
     AppAppearanceController,
+    MobilePreviewController,
     ZaloOAuthController,
     ZaloWebhookController,
     ZaloSyncController,
@@ -154,6 +156,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     AppNotificationsService,
     AppAuthGuard,
     TourCatalogService,
+    MobilePreviewService,
     PricingService,
     ConversationScopeGuard,
     ConversationsService,

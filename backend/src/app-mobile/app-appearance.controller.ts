@@ -54,10 +54,14 @@ export class AppAppearanceController {
   @Roles(Role.ADMIN)
   @Get('mobile-appearance')
   async admin() {
-    const published = await this.read(KEY) ?? EMPTY;
-    const saved = await this.read(KEY + '-draft') ?? published;
+    const rows = await this.prisma.appSetting.findMany({ where: { key: { in: [KEY, KEY + '-draft'] } } });
+    const pubRow = rows.find((r) => r.key === KEY);
+    const draftRow = rows.find((r) => r.key === KEY + '-draft');
+    const published = pubRow ? (JSON.parse(pubRow.value) as Appearance) : EMPTY;
+    const saved = draftRow ? (JSON.parse(draftRow.value) as Appearance) : published;
     const draft = { ...saved, customCategories: true, categories: editableMobileCategories(saved) };
-    return { draft, published };
+    // Bản nháp đã lưu khác bản đang chạy trong app (giao diện hiện "Bản nháp chưa xuất bản").
+    return { draft, published, changed: !!draftRow && draftRow.value !== pubRow?.value };
   }
 
   @Roles(Role.ADMIN)
