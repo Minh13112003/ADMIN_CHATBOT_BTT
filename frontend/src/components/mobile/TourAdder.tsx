@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { fetcher, loiCua } from '@/lib/api';
 import { Segmented, Switch, inputClass } from '@/components/ui';
@@ -44,6 +44,25 @@ export function TourAdder({ tours, change, onPreview }: { tours: ManualTour[]; c
   }, [value, mode]);
 
   const { data, error, isLoading } = useSWR<ManualTour[]>(query ? '/mobile-appearance/tour-search?q=' + encodeURIComponent(query) : null, fetcher, { keepPreviousData: mode === 'name', shouldRetryOnError: false });
+  // Hộp gợi ý tự đóng khi bấm ra ngoài, bấm Esc, bấm X, hoặc 5 giây không thao tác trong hộp.
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const hen = useRef(0);
+  const dangTai = useRef(false);
+  dangTai.current = isLoading;
+  const henDong = useCallback(() => {
+    window.clearTimeout(hen.current);
+    hen.current = window.setTimeout(() => (dangTai.current ? henDong() : setOpen(false)), 5000);
+  }, []);
+  useEffect(() => { if (query) setOpen(true); }, [query]);
+  useEffect(() => {
+    if (!open) return;
+    henDong();
+    const ngoai = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', ngoai);
+    return () => { window.clearTimeout(hen.current); document.removeEventListener('pointerdown', ngoai); };
+  }, [open, henDong]);
+  const moLai = () => { if (query) setOpen(true); henDong(); };
   const traCuu = () => {
     if (value.length < 2 || linkSai) return;
     setQuery(value);
@@ -61,7 +80,7 @@ export function TourAdder({ tours, change, onPreview }: { tours: ManualTour[]; c
   return (
     <div className="flex flex-col gap-3">
       <Segmented items={MODES} value={mode} onChange={(m) => { setMode(m); setInput(''); setQuery(''); }} label="Cách thêm tour" />
-      <div className="relative">
+      <div ref={box} className="relative" onPointerDown={() => open && henDong()} onPointerMove={() => open && henDong()} onWheel={() => open && henDong()} onKeyDown={() => open && henDong()}>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -73,16 +92,24 @@ export function TourAdder({ tours, change, onPreview }: { tours: ManualTour[]; c
               autoComplete="off"
               spellCheck={false}
               disabled={full}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); traCuu(); } if (e.key === 'Escape') { setInput(''); setQuery(''); } }}
+              onChange={(e) => { setInput(e.target.value); moLai(); }}
+              onFocus={moLai}
+              onClick={moLai}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); traCuu(); moLai(); } if (e.key === 'Escape') setOpen(false); }}
             />
           </div>
           {mode !== 'name' && <button type="button" className="btn btn-secondary shrink-0" disabled={full || value.length < 2 || linkSai} onClick={traCuu}>Tra cứu</button>}
         </div>
         {linkSai && <p role="alert" className="mt-1 text-xs font-medium text-brand-text">Link phải có dạng https://benthanhtourist.com/tour/ten-tour</p>}
         {full && <p className="mt-1 text-xs text-muted">Mỗi danh mục tối đa {MAX_TOURS} tour.</p>}
-        {query && (
-          <div className="mt-2 max-h-80 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-sm" role="listbox" aria-label="Kết quả tìm tour">
+        {query && open && (
+          <div className="mt-2 max-h-80 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-sm" onScroll={henDong} role="listbox" aria-label="Kết quả tìm tour">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface pl-2">
+              <span className="text-xs text-muted">{data?.length ? `${data.length} tour gợi ý · tự đóng sau 5 giây không thao tác` : 'Gợi ý tour'}</span>
+              <button type="button" aria-label="Đóng gợi ý" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-fill hover:text-ink" onClick={() => setOpen(false)}>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+            </div>
             {isLoading && !data && <p className="px-3 py-2 text-sm text-muted">Đang tìm trên benthanhtourist.com...</p>}
             {error && <p role="alert" className="px-3 py-2 text-sm text-brand-text">{loiCua(error)}</p>}
             {data && !data.length && !isLoading && <p className="px-3 py-2 text-sm text-muted">Không có tour khớp. {mode === 'name' ? 'Thử gõ ngắn hơn hoặc dùng mã tour.' : 'Kiểm tra lại mã hoặc link.'}</p>}

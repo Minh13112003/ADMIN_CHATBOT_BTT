@@ -303,3 +303,4 @@ docker compose restart backend
 - Sửa lỗi thanh "Giá từ / Đặt tour ngay" trôi theo nội dung khi cuộn trang chi tiết tour: giờ dính ở đáy màn hình như app.
 - Không có migration. Chưa thử trên trình duyệt.
 - Nút Bỏ thay đổi / Lưu nháp / Xuất bản chuyển xuống thanh dính ở cuối trang (kèm nhãn trạng thái và thông báo lưu). Danh mục tour bỏ ô "Lấy thêm tour từ": danh mục mới chỉ hiện tour tự thêm; danh mục đã chọn trước đó hiện một dòng ghi chú kèm nút "Bỏ, chỉ dùng tour tự thêm"; danh mục có sẵn của app vẫn tự hiện tour theo website. Banner vẫn giữ ô "Bấm banner thì mở".
+- Hộp gợi ý tour (thêm tour vào danh mục) tự đóng khi: bấm ra ngoài, bấm Esc, bấm nút X, hoặc 5 giây không thao tác trong hộp (không bấm, không cuộn, không rê chuột; đang tải thì chưa đóng). Bấm lại vào ô tìm thì mở lại, chữ đã gõ vẫn giữ.
