@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import sharp from 'sharp';
+import { ANH_TOI_DA_DIEM_ANH, xepHangAnh } from '../common/anh';
 import { AuthUser } from '../auth/auth.decorators';
 import { catChu, chaoKhach, KHUNG_FACEBOOK_MS, linkBaiHopLe, loiNoiDung, lyDoKhongGui, NGAY_QUAN_TAM, SO_BAI_TOI_DA, SO_KHACH_TOI_DA, tachTinTruyenThong, TEN_GOI_TOI_DA, tiLeQuanTam, tinBaiViet, type KenhGui } from '../common/broadcast';
 import { khoaTimKiem } from '../common/text';
@@ -118,10 +119,14 @@ export class BroadcastsService implements OnModuleInit {
   /** Ảnh cho Zalo: JPG tối đa 1 MB. */
   private async anhChoZalo(anh: TepChuanBi | Buffer): Promise<Buffer> {
     const goc = Buffer.isBuffer(anh) ? anh : anh.data;
-    for (const [canh, chatLuong] of [[1600, 82], [1280, 72], [1024, 65], [800, 60]] as const) {
-      const ra = await sharp(goc).resize({ width: canh, height: canh, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: chatLuong }).toBuffer();
-      if (ra.length <= ZALO_ANH_TOI_DA) return ra;
-    }
+    const ra = await xepHangAnh(async () => {
+      for (const [canh, chatLuong] of [[1600, 82], [1280, 72], [1024, 65], [800, 60]] as const) {
+        const nen = await sharp(goc, { limitInputPixels: ANH_TOI_DA_DIEM_ANH }).resize({ width: canh, height: canh, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: chatLuong }).toBuffer();
+        if (nen.length <= ZALO_ANH_TOI_DA) return nen;
+      }
+      return null;
+    });
+    if (ra) return ra;
     throw new BadRequestException('Ảnh quá lớn để gửi qua Zalo (tối đa 1 MB)');
   }
 

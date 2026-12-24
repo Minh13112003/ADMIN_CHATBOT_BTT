@@ -12,15 +12,8 @@ export async function webpDong() {
 }
 
 describe('sticker WebP', () => {
-  it('giữ các khung hình, thời lượng và nền trong suốt khi chuyển GIF', async () => {
-    const s = await chuanBiSticker(await webpDong(), 'xin-chao.webp');
-    const [webp, gif] = await Promise.all([sharp(s.webp, { animated: true }).metadata(), sharp(s.gif, { animated: true }).metadata()]);
-    expect(s).toMatchObject({ name: 'xin-chao', animated: true, width: 16, height: 16 });
-    expect(webp.pages).toBe(2);
-    expect(gif).toMatchObject({ pages: 2, delay: [100, 200], hasAlpha: true, loop: 0 });
-    const a = await sharp(s.gif, { page: 0 }).raw().toBuffer();
-    const b = await sharp(s.gif, { page: 1 }).raw().toBuffer();
-    expect(a.equals(b)).toBe(false);
+  it('WebP động bị từ chối: máy chủ không tự mã hoá GIF động', async () => {
+    await expect(chuanBiSticker(await webpDong(), 'xin-chao.webp')).rejects.toThrow('file GIF');
   });
 
   it('WebP tĩnh không bị mô tả thành ảnh động; thu nhỏ về 512', async () => {
@@ -36,7 +29,14 @@ describe('sticker WebP', () => {
     expect((await sharp(s.webp, { animated: true }).metadata()).pages).toBe(2);
   });
 
-  it('GIF lớn hơn 512 px thì thu nhỏ, không giữ bản gốc', async () => {
+  it('GIF động lớn hơn 512 px vẫn giữ bản gốc, không mã hoá lại', async () => {
+    const goc = await sharp(await webpDong(), { animated: true }).resize({ width: 600, height: 600 }).gif({ loop: 0 }).toBuffer();
+    const s = await chuanBiSticker(goc, 'to-dong.gif');
+    expect(s.gif.equals(goc)).toBe(true);
+    expect(s).toMatchObject({ animated: true, width: 600, height: 600 });
+  });
+
+  it('GIF tĩnh lớn hơn 512 px thì thu nhỏ, không giữ bản gốc', async () => {
     const gif = await sharp({ create: { width: 800, height: 400, channels: 4, background: 'red' } }).gif().toBuffer();
     const s = await chuanBiSticker(gif, 'to.gif');
     expect(s.gif.equals(gif)).toBe(false);

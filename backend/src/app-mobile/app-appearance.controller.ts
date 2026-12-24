@@ -7,6 +7,7 @@ import { Type } from 'class-transformer';
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'express';
 import sharp from 'sharp';
+import { xepHangAnh } from '../common/anh';
 import { CurrentUser, Public, Roles, type AuthUser } from '../auth/auth.decorators';
 import { Role } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -128,7 +129,7 @@ export class AppAppearanceController {
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
   async upload(@UploadedFile() file?: Express.Multer.File) {
     if (!file) throw new BadRequestException('Chọn ảnh');
-    const data = await sharp(file.buffer, { limitInputPixels: 20_000_000 }).rotate().resize(1200, 800, { fit: 'inside', withoutEnlargement: true }).png().toBuffer().catch(() => null);
+    const data = await xepHangAnh(() => sharp(file.buffer, { limitInputPixels: 20_000_000 }).rotate().resize(1200, 800, { fit: 'inside', withoutEnlargement: true }).png().toBuffer()).catch(() => null);
     if (!data || data.length > 4 * 1024 * 1024) throw new BadRequestException('Ảnh không hợp lệ hoặc quá lớn');
     const name = randomUUID() + '.png';
     await this.storage.upload('mobile-appearance/' + name, data, 'image/png');

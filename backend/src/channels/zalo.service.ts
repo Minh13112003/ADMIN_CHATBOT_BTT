@@ -3,7 +3,6 @@ import { htmlSangChu, moTaTuNoiDung } from '../common/bai-viet-zalo';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { randomBytes } from 'crypto';
-import sharp from 'sharp';
 import { GIOI_HAN_TEP_TOI_DA } from '../common/attachments';
 import { giaiMa, maHoa } from '../common/secret-box';
 import { AttachmentsService, nenJpeg, type TepDaLuu } from '../storage/attachments.service';
@@ -263,7 +262,7 @@ export class ZaloService {
    * Ảnh có chữ kèm thì gửi chung một tin; PDF có chữ kèm thì gửi chữ thành tin riêng sau tệp.
    */
   async guiTep(zaloUserId: string, tep: { data: Buffer; type: string; name: string; anh: boolean; linkGif?: string; zaloStickerId?: string }, chu: string): Promise<void> {
-    // Sticker có sẵn của Zalo (admin gắn mã ở Kho sticker): gửi bằng mã, Zalo hiện ảnh động. Lỗi thì rơi xuống cách gửi GIF bên dưới.
+    // Sticker có sẵn của Zalo (admin gắn mã ở Kho sticker): gửi bằng mã, Zalo hiện ảnh động. Lỗi thì gửi ảnh tĩnh (khung đầu) như ảnh thường.
     if (tep.zaloStickerId) {
       try {
         await this.goiApi(`${OPENAPI}/v3.0/oa/message/cs`, { method: 'POST', body: { recipient: { user_id: zaloUserId }, message: { attachment: {
@@ -272,47 +271,8 @@ export class ZaloService {
         if (chu) await this.guiTin(zaloUserId, chu);
         return;
       } catch (e) {
-        this.log.warn(`Zalo không nhận sticker mã ${tep.zaloStickerId}: ${(e as Error).message}; thử gửi GIF`);
+        this.log.warn(`Zalo không nhận sticker mã ${tep.zaloStickerId}: ${(e as Error).message}; gửi ảnh tĩnh`);
       }
-    }
-    if (tep.type === 'image/gif') {
-      if (tep.data.length > 5 * 1024 * 1024) throw new BadRequestException('Ảnh động gửi sang Zalo tối đa 5 MB');
-      const meta = await sharp(tep.data, { animated: true, limitInputPixels: 40_000_000 }).metadata();
-      const kichThuoc = { width: Math.round(meta.width ?? 0), height: Math.round(meta.pageHeight ?? meta.height ?? 0) };
-      // Lần 1 (2026-11-20) Zalo trả -200 cho cả v3 /cs lẫn v2.0 /oa/message khi tin có `text: ''`. Nghiên cứu lần 2 (SDK chính thức zalo-php-sdk,
-      // @warriorteam/redai-zalo-sdk, chat-adapter-zalo-oa): v2.0 đã ngừng hỗ trợ từ 20/06/2023; các thư viện v3 bỏ hẳn `text` khi không có chữ,
-      // width/height là số đúng kích thước GIF, và có thể dùng `url` (GIF tối đa 1 MB) thay cho attachment_id. Chưa ai xác nhận chạy thật.
-      // Nên: tin GIF không kèm chữ, thử attachment_id rồi `url`; chữ của sale gửi thành tin riêng sau ảnh.
-      const tin = (phanTu: Record<string, unknown>) => ({ recipient: { user_id: zaloUserId }, message: { attachment: {
-        type: 'template', payload: { template_type: 'media', elements: [{ media_type: 'gif', ...phanTu, ...kichThuoc }] } } } });
-      const cach: { ten: string; body: () => Promise<unknown> }[] = [
-        { ten: 'attachment_id', body: async () => tin({ attachment_id: await this.taiLenZalo('gif', tep.data, tep.name, tep.type) }) },
-      ];
-      if (tep.linkGif && tep.data.length <= 1024 * 1024) cach.push({ ten: 'url', body: async () => tin({ url: `${this.goc()}/api/v1${tep.linkGif}` }) });
-      // Thử thêm bản nhỏ (tối đa 240 px) phòng khi Zalo có giới hạn kích thước ảnh động không ghi trong tài liệu.
-      if (kichThuoc.width > 240 || kichThuoc.height > 240) cach.push({ ten: 'gif nhỏ 240px', body: async () => {
-        const nho = await sharp(tep.data, { animated: true, limitInputPixels: 40_000_000 })
-          .resize({ width: 240, height: 240, fit: 'inside' }).gif({ effort: 7, loop: 0 }).toBuffer();
-        const m = await sharp(nho, { animated: true }).metadata();
-        return { recipient: { user_id: zaloUserId }, message: { attachment: { type: 'template', payload: { template_type: 'media', elements: [{
-          media_type: 'gif', attachment_id: await this.taiLenZalo('gif', nho, tep.name, tep.type), width: m.width, height: m.pageHeight ?? m.height }] } } } };
-      } });
-      const loi: string[] = [];
-      for (const c of cach) {
-        try {
-          await this.goiApi(`${OPENAPI}/v3.0/oa/message/cs`, { method: 'POST', body: await c.body() });
-          this.log.log(`Zalo nhận ảnh động (cách ${c.ten}, ${kichThuoc.width}x${kichThuoc.height}, ${tep.data.length} byte)${loi.length ? `; cách trước bị từ chối: ${loi.join('; ')}` : ''}`);
-          if (chu) await this.guiTin(zaloUserId, chu);
-          return;
-        } catch (e) {
-          loi.push(`${c.ten}: ${(e as Error).message}`);
-        }
-      }
-      // Zalo không nhận ảnh động: gửi khung hình đầu dạng PNG qua đường gửi ảnh thường (đã chạy thật), khách vẫn thấy sticker, chỉ không chuyển động.
-      this.log.warn(`Zalo không nhận ảnh động, gửi ảnh tĩnh thay thế. ${loi.join('; ')}`);
-      const png = await sharp(tep.data, { limitInputPixels: 40_000_000 })
-        .resize({ width: 512, height: 512, fit: 'inside', withoutEnlargement: true }).png({ compressionLevel: 9 }).toBuffer();
-      return this.guiTep(zaloUserId, { data: png, type: 'image/png', name: tep.name.replace(/\.gif$/i, '') + '.png', anh: true }, chu);
     }
     if (tep.anh) {
       // Zalo chỉ nhận JPG/PNG tối đa 1 MB: ảnh WebP hoặc lớn hơn thì nén thành JPEG cho riêng bản gửi Zalo (bản lưu trong trang giữ nguyên).

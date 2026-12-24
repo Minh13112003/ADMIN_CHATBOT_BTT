@@ -9,6 +9,7 @@ import { Cron } from '@nestjs/schedule';
 import { Channel, ConversationStatus, Prisma, Role } from '../generated/prisma/client';
 import { AuthUser } from '../auth/auth.decorators';
 import { tomTatDinhKem } from '../common/attachments';
+import { anhTinhDeGui } from '../common/stickers';
 import { dongNghiepDangNhan, nguoiPhuTrachSauKhiGui, vaiTro } from '../common/locks';
 import { chuanHoaSoDienThoai, khoaTimKiem, tomTat, truyVanTin } from '../common/text';
 import { locHoiThoai, phamViPhong, sqlPhamHoiThoai } from '../common/scope';
@@ -268,7 +269,7 @@ export class ConversationsService {
     if (c.channel === 'ZALO') {
       const danhTinh = await this.prisma.customerIdentity.findFirst({ where: { customerId: c.customerId, channel: 'ZALO' }, select: { externalId: true } });
       if (!danhTinh) throw new BadRequestException('Không tìm thấy tài khoản Zalo của khách này');
-      if (chuanBi) await this.zalo.guiTep(danhTinh.externalId, chuanBi, noiDung);
+      if (chuanBi) await this.zalo.guiTep(danhTinh.externalId, await anhTinhDeGui(chuanBi), noiDung);
       else maTinZalo = await this.zalo.guiTin(danhTinh.externalId, noiDung, maGocZalo);
     }
     // Kênh Facebook: cũng gửi trước khi lưu (quá khung 24 giờ thì Meta từ chối, báo lỗi cho sale).
@@ -276,9 +277,10 @@ export class ConversationsService {
       const danhTinh = await this.prisma.customerIdentity.findFirst({ where: { customerId: c.customerId, channel: 'FACEBOOK' }, select: { externalId: true } });
       if (!danhTinh) throw new BadRequestException('Không tìm thấy tài khoản Messenger của khách này');
       if (!this.fb) throw new BadRequestException('Máy chủ chưa bật kênh Facebook');
-      if (chuanBi) await this.fb.guiTep(danhTinh.externalId, chuanBi, noiDung);
+      if (chuanBi) await this.fb.guiTep(danhTinh.externalId, await anhTinhDeGui(chuanBi), noiDung);
       else await this.fb.guiTin(danhTinh.externalId, noiDung);
     }
+    // Zalo / Facebook nhận sticker và ảnh GIF dạng ảnh tĩnh (khung đầu); bản lưu trong trang giữ nguyên GIF để web, app vẫn thấy chuyển động.
     // Lưu file sau cùng các kiểm tra khác để không tải lên rồi mới báo lỗi.
     const dinhKem = chuanBi ? await this.tep.luuDaChuanBi(chuanBi) : null;
 

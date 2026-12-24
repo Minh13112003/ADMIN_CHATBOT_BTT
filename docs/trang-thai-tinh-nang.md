@@ -304,3 +304,10 @@ docker compose restart backend
 - Không có migration. Chưa thử trên trình duyệt.
 - Nút Bỏ thay đổi / Lưu nháp / Xuất bản chuyển xuống thanh dính ở cuối trang (kèm nhãn trạng thái và thông báo lưu). Danh mục tour bỏ ô "Lấy thêm tour từ": danh mục mới chỉ hiện tour tự thêm; danh mục đã chọn trước đó hiện một dòng ghi chú kèm nút "Bỏ, chỉ dùng tour tự thêm"; danh mục có sẵn của app vẫn tự hiện tour theo website. Banner vẫn giữ ô "Bấm banner thì mở".
 - Hộp gợi ý tour (thêm tour vào danh mục) tự đóng khi: bấm ra ngoài, bấm Esc, bấm nút X, hoặc 5 giây không thao tác trong hộp (không bấm, không cuộn, không rê chuột; đang tải thì chưa đóng). Bấm lại vào ô tìm thì mở lại, chữ đã gõ vẫn giữ.
+
+### 2026-12-24 — Bỏ tự tạo GIF động trên máy chủ (giảm RAM/CPU)
+- Sticker: máy chủ không còn mã hoá GIF động (tốn CPU, RAM nhất, dễ chạm trần 700 MB). Sticker động phải tải lên bằng file GIF, luôn giữ nguyên bản gốc (kể cả lớn hơn 512 px); WebP động bị từ chối kèm lời nhắn. Ảnh tĩnh (1 khung) vẫn thu nhỏ / đổi sang GIF như cũ vì nhẹ. Sticker đã có không đổi.
+- Gửi Zalo: bỏ bước thử lại bằng bản GIF nhỏ 240px; Zalo không nhận ảnh động thì gửi ảnh tĩnh như trước.
+- Không có migration. Đã chạy typecheck, test, build; chưa thử tải sticker thật.
+- (chủ dự án chốt 2026-12-24) Sticker và ảnh GIF gửi **Zalo / Facebook** luôn là **ảnh tĩnh PNG khung hình đầu** (`anhTinhDeGui` trong `common/stickers.ts`, gọi ở `ConversationsService.send`); bỏ hẳn các cách gửi GIF sang Zalo (upload/gif, url, bản 240px). Sticker có mã Zalo vẫn gửi bằng sticker có sẵn của Zalo (chuyển động, không tốn máy chủ), lỗi thì gửi ảnh tĩnh. Bản lưu trong trang giữ nguyên GIF nên trang quản trị, khách web/app vẫn thấy chuyển động.
+- Giới hạn xử lý ảnh (`common/anh.ts`): tắt bộ nhớ đệm sharp; ảnh gốc tối đa 50 triệu điểm ảnh (trước 80 triệu; quảng cáo trước không giới hạn), ảnh lưu vẫn thu về 1.600 px nên chất lượng không đổi, ảnh to hơn bị từ chối kèm lời nhắn; mỗi lúc xử lý tối đa 2 ảnh (đính kèm, nén Zalo, quảng cáo, sticker, ảnh Giao diện Mobile), ảnh khác xếp hàng. Có test `anh.spec.ts`. Chưa đo RAM thật trên VPS.

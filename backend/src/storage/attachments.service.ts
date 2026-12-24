@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import sharp from 'sharp';
+import { ANH_TOI_DA_DIEM_ANH, xepHangAnh } from '../common/anh';
 import { duongDanLuuTru, kyLinkTep, loiTep, nhanRaLoaiTep, tenTepAnToan } from '../common/attachments';
 import { ANH_BAI_TOI_DA_BYTE, duongDanAnhBai } from '../common/bai-viet-zalo';
 import { StorageService } from './storage.service';
@@ -17,9 +18,12 @@ const CANH_DAI_TOI_DA = 1600;
  * Đổi ảnh sang JPEG (xoay theo EXIF, bỏ EXIF, nền trong suốt thành trắng) và nén dần tới khi không quá `toiDa` byte.
  * Nén mức thấp nhất vẫn quá thì trả null. Ảnh hỏng thì ném lỗi của sharp.
  */
-export async function nenJpeg(buffer: Buffer, toiDa: number): Promise<Buffer | null> {
+export function nenJpeg(buffer: Buffer, toiDa: number): Promise<Buffer | null> {
+  return xepHangAnh(() => nenJpegNgay(buffer, toiDa));
+}
+async function nenJpegNgay(buffer: Buffer, toiDa: number): Promise<Buffer | null> {
   for (const [canh, q] of [[1600, 82], [1600, 70], [1280, 70], [1024, 65], [800, 60]] as const) {
-    const data = await sharp(buffer, { limitInputPixels: 80_000_000 })
+    const data = await sharp(buffer, { limitInputPixels: ANH_TOI_DA_DIEM_ANH })
       .rotate()
       .resize({ width: canh, height: canh, fit: 'inside', withoutEnlargement: true })
       .flatten({ background: '#ffffff' })
@@ -66,12 +70,13 @@ export class AttachmentsService {
     if (loai.anh && loai.ext !== 'gif') {
       try {
         // `animated`: WebP động (sticker Zalo) giữ đủ khung hình, không chỉ khung đầu.
-        data = await sharp(file.buffer, { limitInputPixels: 80_000_000, animated: loai.ext === 'webp' })
+        data = await xepHangAnh(() => sharp(file.buffer, { limitInputPixels: ANH_TOI_DA_DIEM_ANH, animated: loai.ext === 'webp' })
           .rotate()
           .resize({ width: CANH_DAI_TOI_DA, height: CANH_DAI_TOI_DA, fit: 'inside', withoutEnlargement: true })
           .toFormat(loai.ext === 'jpg' ? 'jpeg' : loai.ext, loai.ext === 'png' ? { compressionLevel: 9 } : { quality: 82 })
-          .toBuffer();
-      } catch {
+          .toBuffer());
+      } catch (e) {
+        if (/pixel limit/i.test((e as Error).message)) throw new BadRequestException('Ảnh quá lớn (trên 50 triệu điểm ảnh). Bạn chụp màn hình hoặc gửi ảnh nhỏ hơn nhé');
         throw new BadRequestException('Không đọc được ảnh này, bạn thử ảnh khác nhé');
       }
     }
