@@ -311,3 +311,7 @@ docker compose restart backend
 - Không có migration. Đã chạy typecheck, test, build; chưa thử tải sticker thật.
 - (chủ dự án chốt 2026-12-24) Sticker và ảnh GIF gửi **Zalo / Facebook** luôn là **ảnh tĩnh PNG khung hình đầu** (`anhTinhDeGui` trong `common/stickers.ts`, gọi ở `ConversationsService.send`); bỏ hẳn các cách gửi GIF sang Zalo (upload/gif, url, bản 240px). Sticker có mã Zalo vẫn gửi bằng sticker có sẵn của Zalo (chuyển động, không tốn máy chủ), lỗi thì gửi ảnh tĩnh. Bản lưu trong trang giữ nguyên GIF nên trang quản trị, khách web/app vẫn thấy chuyển động.
 - Giới hạn xử lý ảnh (`common/anh.ts`): tắt bộ nhớ đệm sharp; ảnh gốc tối đa 50 triệu điểm ảnh (trước 80 triệu; quảng cáo trước không giới hạn), ảnh lưu vẫn thu về 1.600 px nên chất lượng không đổi, ảnh to hơn bị từ chối kèm lời nhắn; mỗi lúc xử lý tối đa 2 ảnh (đính kèm, nén Zalo, quảng cáo, sticker, ảnh Giao diện Mobile), ảnh khác xếp hàng. Có test `anh.spec.ts`. Chưa đo RAM thật trên VPS.
+
+### 2026-12-24 · Màu điểm nhấn: Neon viền đồng bộ, thêm Tự phối màu (chưa commit, chưa thử trên trình duyệt)
+- Kiểu nút C "Neon viền" ở chủ đề Mặc định lấy màu điểm nhấn đang chọn (trước là xanh ngọc `#22d3ee` cố định). Chủ đề mùa giữ màu neon riêng.
+- Cài đặt hiển thị → Màu điểm nhấn thêm ô "Tự phối màu": bảng chọn màu, mã HEX, 3 ô R/G/B, báo độ tương phản chữ trắng, xem trước nút / chip / nền chọn / biểu đồ theo kiểu nút đang dùng. Lưu ở `btt_ui_settings.customColor` (trình duyệt), `lib/theme.ts` đặt token màu thẳng trên thẻ html. Chỉ dùng ở chủ đề Mặc định. Không đổi database.

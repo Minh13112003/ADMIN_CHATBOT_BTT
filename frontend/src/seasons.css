@@ -14,8 +14,10 @@
   --btn-3: #ffb020;
   --btn-glow: color-mix(in srgb, var(--color-brand-button) 34%, transparent);
   --btn-deep: color-mix(in oklab, var(--color-brand-button) 68%, #000);
-  --btn-neon: #22d3ee;
-  --btn-neon-ink: #0b7f93;
+  /* Neon viền theo màu điểm nhấn ở chủ đề Mặc định (2026-12-24, trước là xanh ngọc cố định nên lệch màu đã chọn). */
+  --btn-neon: var(--color-brand-button);
+  --btn-neon-ink: var(--color-brand-text);
+  --btn-neon-on: #fff;
   --glass-line: rgb(255 255 255 / 0.85);
   --glass-ring: rgb(20 40 70 / 0.1);
   /* Hội thoại đang mở trong danh sách: nền đậm hơn hàng thường + viền, để sale nhìn là biết (góp ý 2026-12-01). */
@@ -23,7 +25,7 @@
   --color-row-on-line: color-mix(in oklab, var(--color-brand) 45%, var(--color-surface));
 }
 :root[data-theme='dark'] {
-  --btn-neon-ink: #4fe0f5;
+  --btn-neon-ink: var(--color-brand-text);
   --glass-line: rgb(255 255 255 / 0.18);
   --glass-ring: rgb(0 0 0 / 0.3);
   --color-row-on: color-mix(in oklab, var(--color-brand) 26%, var(--color-surface));
@@ -34,6 +36,7 @@
 
 /* ===== Mùa đông: chỗ trắng thành xanh băng nhạt, chỗ xanh đậm hơn, nút xanh bông tuyết ===== */
 :root[data-season='winter'] {
+  --btn-neon-on: #04283a;
   --btn-2: #4fb3ff;
   --btn-3: #a6e3ff;
   --btn-glow: rgb(64 166 255 / 0.5);
@@ -225,6 +228,7 @@
 
 /* ===== Mùa thu (2026-12-01): nền vàng kem, nút cam đất, thanh bên nâu hạt dẻ, lá phong rơi, sóc đi dạo ===== */
 :root[data-season='autumn'] {
+  --btn-neon-on: #04283a;
   --btn-2: #d49a5a;
   --btn-3: #e3c38a;
   --btn-glow: rgb(181 101 58 / 0.3);
@@ -369,6 +373,7 @@
 
 /* ===== Tết Đinh Mùi 2027 (2026-12-03): đỏ tươi + vàng, nền trắng hồng nhạt, thanh bên đỏ đậm dần xuống đáy, đèn lồng và hoa mai, Dê Xuân ===== */
 :root[data-season='tet'] {
+  --btn-neon-on: #04283a;
   --btn-2: #ffc72c;
   --btn-3: #ffe08a;
   --btn-glow: rgb(255 199 44 / 0.55);
@@ -601,7 +606,7 @@
     .seg > button:is([aria-pressed='true'], [aria-selected='true']) {
       background: var(--btn-neon);
       border-color: var(--btn-neon);
-      color: #04283a;
+      color: var(--btn-neon-on);
       box-shadow: 0 0 12px color-mix(in srgb, var(--btn-neon) 55%, transparent);
     }
   }

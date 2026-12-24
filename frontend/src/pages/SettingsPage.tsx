@@ -5,10 +5,10 @@ import { Link } from 'react-router';
 import { fetcher, patch, post } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { playChime, readNotify, saveNotify } from '@/lib/notify';
-import { applyTheme, DEFAULT_THEME, readTheme, saveTheme, type Accent, type ButtonStyle, type Season, type ThemeSettings } from '@/lib/theme';
+import { applyTheme, DEFAULT_THEME, hexSangRgb, laMaMau, readTheme, rgbSangHex, saveTheme, tuongPhanVoiTrang, type Accent, type ButtonStyle, type Season, type ThemeSettings } from '@/lib/theme';
 import { DeXuan, Penguin, Squirrel } from '@/components/Seasonal';
 
-const ACCENTS: { key: Accent; label: string; color: string }[] = [
+const ACCENTS: { key: Exclude<Accent, 'custom'>; label: string; color: string }[] = [
   { key: 'red', label: 'Đỏ BenThanh', color: '#d0021b' },
   { key: 'blue', label: 'Xanh dương', color: '#185abc' },
   { key: 'green', label: 'Xanh lá', color: '#14784d' },
@@ -176,14 +176,14 @@ export default function SettingsPage() {
               ]}
             />
             <div className="grid grid-cols-2 gap-3.5 max-[1199px]:grid-cols-1">
-              <ThemePreview label="Giao diện sáng" dark={false} accent={settings.accent} season={settings.season} active={settings.mode === 'light'} />
-              <ThemePreview label="Giao diện tối" dark accent={settings.accent} season={settings.season} active={settings.mode === 'dark'} />
+              <ThemePreview label="Giao diện sáng" dark={false} accent={settings.accent} customColor={settings.customColor} season={settings.season} active={settings.mode === 'light'} />
+              <ThemePreview label="Giao diện tối" dark accent={settings.accent} customColor={settings.customColor} season={settings.season} active={settings.mode === 'dark'} />
             </div>
           </div>
           <div id="settings-accent" className="space-y-3">
             <h2 className="font-semibold">Màu điểm nhấn</h2>
             <p className="text-sm text-muted">{settings.season === 'default' ? 'Màu dùng cho nút chính, trạng thái được chọn và biểu đồ.' : 'Chủ đề theo mùa đang dùng màu riêng nên không chọn được. Chuyển về chủ đề Mặc định để đổi màu điểm nhấn.'}</p>
-            <div role="group" aria-label="Chủ đề màu" aria-disabled={settings.season !== 'default'} className={`grid grid-cols-2 gap-2 sm:grid-cols-4 ${settings.season !== 'default' ? 'opacity-50' : ''}`}>
+            <div role="group" aria-label="Chủ đề màu" aria-disabled={settings.season !== 'default'} className={`grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 ${settings.season !== 'default' ? 'opacity-50' : ''}`}>
               {ACCENTS.map((accent) => (
                 <button
                   key={accent.key}
@@ -197,7 +197,20 @@ export default function SettingsPage() {
                   {accent.label}
                 </button>
               ))}
+              <button
+                type="button"
+                aria-pressed={settings.accent === 'custom'}
+                disabled={settings.season !== 'default'}
+                onClick={() => change({ accent: 'custom' })}
+                className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 text-left text-sm disabled:cursor-not-allowed ${settings.accent === 'custom' ? 'border-brand-text bg-brand-soft font-semibold' : 'border-field bg-surface hover:bg-fill disabled:hover:bg-surface'}`}
+              >
+                <span aria-hidden="true" className="size-5 shrink-0 rounded-full border border-line" style={{ background: 'conic-gradient(#d0021b, #ffb020, #14784d, #185abc, #7044aa, #d0021b)' }} />
+                Tự phối màu
+              </button>
             </div>
+            {settings.accent === 'custom' && settings.season === 'default' && (
+              <TuPhoiMau value={settings.customColor} onChange={(customColor) => change({ customColor })} />
+            )}
           </div>
           <div id="settings-reading" className="space-y-2">
             <h2 className="font-semibold">Cỡ chữ</h2>
@@ -299,9 +312,9 @@ const MAU_XEM_TRUOC: Record<Season, { sang: MauXemTruoc; toi: MauXemTruoc }> = {
   },
 };
 
-function ThemePreview({ label, dark, accent, season, active }: { label: string; dark: boolean; accent: Accent; season: Season; active: boolean }) {
+function ThemePreview({ label, dark, accent, customColor, season, active }: { label: string; dark: boolean; accent: Accent; customColor: string; season: Season; active: boolean }) {
   const mau = MAU_XEM_TRUOC[season][dark ? 'toi' : 'sang'];
-  const color = mau.nut || ACCENTS.find((item) => item.key === accent)?.color || '#d0021b';
+  const color = mau.nut || (accent === 'custom' ? customColor : ACCENTS.find((item) => item.key === accent)?.color) || '#d0021b';
   const vien = { borderColor: mau.vien };
   return (
     <div className={`min-w-0 rounded-xl border p-3.5 text-[0.78rem] ${active ? '!border-2 !border-brand-button' : ''}`} style={{ backgroundColor: mau.nen, color: mau.chu, ...vien }}>
@@ -314,6 +327,80 @@ function ThemePreview({ label, dark, accent, season, active }: { label: string; 
         <p className="max-w-[85%] rounded-lg border p-[9px]" style={{ backgroundColor: mau.khung, ...vien }}>Chào bạn, tôi muốn tìm hiểu tour Châu Âu.</p>
         <p className="max-w-[85%] self-end rounded-lg p-[9px]" style={{ backgroundColor: color, color: '#fff' }}>BenThanh Tourist sẵn sàng tư vấn cho bạn.</p>
         <div className="border-t px-0.5 pt-2 opacity-70" style={vien}>Nhập nội dung phản hồi...</div>
+      </div>
+    </div>
+  );
+}
+
+/** Tự phối màu điểm nhấn (2026-12-24): bảng chọn màu, mã HEX, 3 ô R G B, và xem trước bằng chính kiểu nút đang dùng. */
+function TuPhoiMau({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+  const [hexNhap, setHexNhap] = useState(value);
+  useEffect(() => setHexNhap(value), [value]);
+  const rgb = hexSangRgb(value);
+  const tuongPhan = tuongPhanVoiTrang(value);
+  const doiHex = (v: string) => {
+    const t = v.trim().startsWith('#') ? v.trim() : `#${v.trim()}`;
+    setHexNhap(v);
+    if (laMaMau(t)) onChange(t.toLowerCase());
+  };
+  const doiKenh = (i: number, v: string) => {
+    const next = [...rgb] as [number, number, number];
+    next[i] = Number(v);
+    onChange(rgbSangHex(...next));
+  };
+  return (
+    <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 lg:grid-cols-2">
+      <div className="space-y-3">
+        <div className="flex items-center gap-3">
+          <label className="relative block size-14 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-line" style={{ backgroundColor: value }}>
+            <span className="sr-only">Bảng chọn màu</span>
+            <input type="color" value={value} onChange={(e) => onChange(e.target.value.toLowerCase())} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+          </label>
+          <div className="min-w-0 flex-1">
+            <label htmlFor="ma-mau-hex" className="text-xs font-medium text-muted">Mã màu HEX</label>
+            <input
+              id="ma-mau-hex"
+              value={hexNhap}
+              onChange={(e) => doiHex(e.target.value)}
+              onBlur={() => setHexNhap(value)}
+              maxLength={7}
+              spellCheck={false}
+              className="mt-1 block min-h-11 w-full rounded-lg border border-field bg-surface px-3 font-mono text-sm uppercase"
+            />
+          </div>
+        </div>
+        <fieldset>
+          <legend className="text-xs font-medium text-muted">Mã màu RGB (0 – 255)</legend>
+          <div className="mt-1 grid grid-cols-3 gap-2">
+            {(['R', 'G', 'B'] as const).map((k, i) => (
+              <label key={k} className="flex min-h-11 items-center gap-2 rounded-lg border border-field bg-surface px-3 text-sm">
+                <span className="font-semibold text-muted">{k}</span>
+                <input type="number" min={0} max={255} value={rgb[i]} onChange={(e) => doiKenh(i, e.target.value)} aria-label={`Kênh ${k}`} className="w-full min-w-0 bg-transparent font-mono outline-none" />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <p className={`text-xs ${tuongPhan < 4.5 ? 'text-alert-ink' : 'text-muted'}`}>
+          {tuongPhan < 4.5
+            ? `Chữ trắng trên màu này khó đọc (tương phản ${tuongPhan.toFixed(1)}:1). Nên chọn màu đậm hơn.`
+            : `Chữ trắng trên màu này dễ đọc (tương phản ${tuongPhan.toFixed(1)}:1).`}
+        </p>
+      </div>
+      <div className="space-y-2.5 rounded-xl border border-line bg-page p-3.5">
+        <div className="flex items-center justify-between text-xs text-muted"><strong className="text-ink">Xem trước</strong><span>Theo kiểu nút đang dùng</span></div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-primary" tabIndex={-1}>Tạo chiến dịch</button>
+          <button type="button" className="btn btn-secondary" tabIndex={-1}>Làm lại</button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="chip is-on" aria-pressed="true" tabIndex={-1}>Tất cả</button>
+          <button type="button" className="chip" tabIndex={-1}>Zalo</button>
+        </div>
+        <div className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">Hội thoại đang chọn · <span className="font-semibold">link màu nhấn</span></div>
+        <div className="flex items-end gap-1.5" aria-hidden="true">
+          {[40, 65, 50, 85, 60].map((h, i) => <span key={i} className="w-5 rounded-t" style={{ height: h * 0.5, backgroundColor: 'var(--color-brand)', opacity: 0.45 + i * 0.12 }} />)}
+          <span className="ml-1 text-xs text-muted">Biểu đồ</span>
+        </div>
       </div>
     </div>
   );
