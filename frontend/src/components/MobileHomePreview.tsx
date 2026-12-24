@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import useSWR from 'swr';
 import useSWRInfinite from 'swr/infinite';
 import { fetcher, loiCua } from '@/lib/api';
+import { ManDieuKhoan, ManGioiThieu } from './mobile/ManHinhThongTin';
 import { imageUrl, ngayVN, thoiLuong, vnd, type Appearance, type ManualTour, type PreviewTour, type PreviewTourDetail, type Tile } from './mobile/types';
 
 /**
@@ -13,7 +14,7 @@ import { imageUrl, ngayVN, thoiLuong, vnd, type Appearance, type ManualTour, typ
 export type PreviewFocus = { kind: 'home' } | { kind: 'category'; index: number } | { kind: 'banner'; index: number } | { kind: 'tour'; key: string };
 
 type Group = 'categories' | 'banners';
-type Screen = { kind: 'category'; group: Group; index: number } | { kind: 'tour'; key: string; name?: string } | { kind: 'list'; title: string; src: 'hot' | 'upcoming' };
+type Screen = { kind: 'category'; group: Group; index: number } | { kind: 'tour'; key: string; name?: string } | { kind: 'list'; title: string; src: 'hot' | 'upcoming' } | { kind: 'terms' } | { kind: 'about' };
 type Tab = 'home' | 'search' | 'history' | 'notifications' | 'profile';
 
 const W = 390;
@@ -410,13 +411,17 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
 
 
   let body: ReactNode;
-  if (screen?.kind === 'tour') {
+  if (screen?.kind === 'terms') {
+    body = <ManDieuKhoan dark={dark} back={back} block={block} />;
+  } else if (screen?.kind === 'about') {
+    body = <ManGioiThieu dark={dark} back={back} block={block} />;
+  } else if (screen?.kind === 'tour') {
     body = <TourDetail key={screen.key} id={screen.key} name={screen.name} p={p} block={block} back={back} />;
   } else if (screen?.kind === 'category') {
     // Lấy theo vị trí trong cấu hình đang sửa: đổi tên, thêm tour thì khung đổi ngay.
     const tile: Tile = appearance[screen.group][screen.index] ?? { label: 'Danh mục đã xoá', categoryId: 0, image: '', enabled: false };
     const manual = (tile.tours ?? []).filter((t) => t.enabled && t.name.trim());
-    const base = tile.categoryId > 0 ? `/mobile-appearance/preview/category?categoryId=${tile.categoryId}` : tile.sourceMode ? `/mobile-appearance/preview/category?sourceMode=${encodeURIComponent(tile.sourceMode)}` : '';
+    const base = tile.categoryId > 0 ? `/mobile-appearance/preview/category?categoryId=${tile.categoryId}` : ''; // 2026-12-24: danh mục có sẵn không còn tự kéo tour website, chỉ hiện tour tự thêm (giống app).
     body = (
       <>
         <Header title={tile.label || 'Danh mục'} sub={manual.length ? `${manual.length} tour được chọn` : undefined} back={back} />
@@ -489,7 +494,7 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
           </div>
           <div className={`rounded-[20px] border px-4 py-2 ${p.card}`}><h3 className="pt-2 text-[13px] font-bold uppercase text-slate-400">Tài khoản</h3>{['Thông tin cá nhân', 'Voucher của tôi', 'Mật khẩu & mã PIN'].map((x) => row(x))}</div>
           <div className={`rounded-[20px] border px-4 py-2 ${p.card}`}><h3 className="pt-2 text-[13px] font-bold uppercase text-slate-400">Hỗ trợ</h3>{['Câu hỏi thường gặp', 'Góp ý'].map((x) => row(x))}</div>
-          <div className={`rounded-[20px] border px-4 py-2 ${p.card}`}><h3 className="pt-2 text-[13px] font-bold uppercase text-slate-400">Cài đặt</h3>{row(`Giao diện ${dark ? 'tối' : 'sáng'} · bấm để đổi`, () => setDark((v) => !v))}{['Điều khoản & chính sách', 'Về BenThanh Tourist'].map((x) => row(x))}</div>
+          <div className={`rounded-[20px] border px-4 py-2 ${p.card}`}><h3 className="pt-2 text-[13px] font-bold uppercase text-slate-400">Cài đặt</h3>{row(`Giao diện ${dark ? 'tối' : 'sáng'} · bấm để đổi`, () => setDark((v) => !v))}{row('Điều khoản & chính sách', () => push({ kind: 'terms' }))}{row('Về BenThanh Tourist', () => push({ kind: 'about' }))}</div>
           <button type="button" onClick={() => block('Đăng nhập bị tắt trong bản xem trước')} className="rounded-2xl border border-[#D0021B] py-3 text-[15px] font-bold text-[#D0021B]">Đăng nhập</button>
         </div>
       </>

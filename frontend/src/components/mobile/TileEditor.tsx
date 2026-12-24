@@ -113,7 +113,7 @@ export function TileEditor({
             <button type="button" className="min-h-[44px] font-semibold text-brand-text underline" onClick={() => change({ categoryId: 0 })}>Bỏ, chỉ dùng tour tự thêm</button>
           </p>
         ) : tile.sourceMode ? (
-          <p className="text-xs text-muted">Danh mục có sẵn của app: tự hiện tour theo website, cộng thêm các tour bạn thêm bên dưới.</p>
+          <p className="text-xs text-muted">Danh mục chỉ hiện đúng các tour bạn thêm bên dưới, không tự lấy tour từ website.</p>
         ) : null}
       </section>
 
