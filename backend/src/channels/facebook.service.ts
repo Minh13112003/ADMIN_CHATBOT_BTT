@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GIOI_HAN_TEP_TOI_DA } from '../common/attachments';
-import { CAI_DAT_ANH_KHACH_FB, GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, TAT_ANH_KHACH_FB, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, laLoiGioiHan, layAnhKhachFb, locTheoKhoang, loiGraph, loiToken, mucDungApi, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
+import { CAI_DAT_ANH_KHACH_FB, GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, TAT_ANH_KHACH_FB, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, laLoiGioiHan, layAnhKhachFb, locTheoKhoang, loiGraph, loiToken, mucDungApi, thieuQuyenThem, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
 import { giaiMa, maHoa } from '../common/secret-box';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttachmentsService, type TepDaLuu } from '../storage/attachments.service';
@@ -129,6 +129,8 @@ export class FacebookService {
       if (loi) throw new BadRequestException(loi);
       trang = { id: c.pageId, name: await this.tenTrang(c) };
       buoc.push({ ten: `Token đúng Trang "${trang.name}", khớp App ID và App Secret, có quyền nhắn tin`, ok: true });
+      const thieuThem = thieuQuyenThem(j.data ?? {});
+      buoc.push({ ten: 'Quyền xem bài viết, bình luận và số liệu Trang', ok: !thieuThem, ...(thieuThem ? { loi: thieuThem } : {}) });
     } catch (e) {
       buoc.push({ ten: 'Kiểm tra Page access token, App ID và App Secret', ok: false, loi: (e as Error).message });
       return ketThuc((e as Error).message);

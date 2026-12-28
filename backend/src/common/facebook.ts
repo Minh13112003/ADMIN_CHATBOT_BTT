@@ -228,6 +228,34 @@ export function chiaDoan(text: string, toiDa = DO_DAI_TIN_TOI_DA): string[] {
 export const QUYEN_CAN = ['pages_messaging', 'pages_manage_metadata'];
 
 /**
+ * Đăng, sửa, xoá bài viết từ trang quản trị: chủ dự án hoãn 2026-12-28 để không đụng bài đang có trên Trang.
+ * Mở lại: đổi thành true, đổi `DANG_BAI_BAT` ở frontend/src/pages/FacebookPage.tsx, thêm `pages_manage_posts` vào QUYEN_THEM và vào token.
+ */
+export const DANG_BAI_BAT: boolean = false;
+
+/** Quyền của trang Trang Facebook (bài viết, bình luận, số liệu). Thiếu thì nhắn tin vẫn chạy, nên chỉ nhắc chứ không coi là kết nối hỏng. */
+export const QUYEN_THEM: { quyen: string; viec: string }[] = [
+  { quyen: 'pages_show_list', viec: 'chọn Trang' },
+  { quyen: 'pages_read_engagement', viec: 'xem bài viết' },
+  { quyen: 'pages_read_user_content', viec: 'xem bình luận' },
+  { quyen: 'pages_manage_engagement', viec: 'trả lời, ẩn, xoá bình luận' },
+  { quyen: 'read_insights', viec: 'xem số liệu Trang' },
+];
+
+function quyenCuaToken(d: Record<string, unknown>): Set<string> {
+  const gran = Array.isArray(d.granular_scopes) ? (d.granular_scopes as { scope?: string }[]) : [];
+  return new Set([...(Array.isArray(d.scopes) ? (d.scopes as string[]) : []), ...gran.map((g) => g.scope ?? '')]);
+}
+
+/** Câu nhắc các quyền thêm mà token chưa có, null khi đủ. */
+export function thieuQuyenThem(d: Record<string, unknown>): string | null {
+  const co = quyenCuaToken(d);
+  const thieu = QUYEN_THEM.filter((q) => !co.has(q.quyen));
+  if (!thieu.length) return null;
+  return `Token chưa có quyền ${thieu.map((q) => `${q.quyen} (${q.viec})`).join(', ')}. Nhắn tin vẫn chạy; muốn dùng các phần này thì tạo lại token có thêm quyền.`;
+}
+
+/**
  * Đọc kết quả `debug_token` của Page access token. Trả câu lỗi tiếng Việt, hoặc null khi token dùng được.
  * Token Trang có `type: "PAGE"` và `profile_id` là ID Trang; quyền nằm ở `scopes` (và `granular_scopes[].target_ids`).
  */
@@ -239,7 +267,7 @@ export function loiToken(d: Record<string, unknown>, appId: string, pageId: stri
   const trangCuaToken = d.profile_id !== undefined ? String(d.profile_id) : null;
   const thuocTrang = trangCuaToken ? trangCuaToken === pageId : gran.some((g) => (g.target_ids ?? []).map(String).includes(pageId));
   if (!thuocTrang) return `Token này thuộc Trang khác${trangCuaToken ? ` (ID ${trangCuaToken})` : ''}, không khớp ID Trang đã nhập.`;
-  const scopes = new Set([...(Array.isArray(d.scopes) ? (d.scopes as string[]) : []), ...gran.map((g) => g.scope ?? '')]);
+  const scopes = quyenCuaToken(d);
   const thieu = QUYEN_CAN.filter((q) => !scopes.has(q));
   if (thieu.length) return `Token chưa có quyền ${thieu.join(', ')}. Tạo lại token ở Cài đặt API Messenger và bấm cho phép đủ các quyền được hỏi.`;
   return null;
@@ -316,11 +344,68 @@ export function loiGraph(j: unknown): string {
 /** ID bài viết / bình luận của Meta chỉ gồm số và dấu gạch dưới. Chặn chuỗi lạ trước khi ghép vào đường dẫn Graph API. */
 export const laIdFacebook = (id: string) => /^\d+(_\d+)*$/.test(id) && id.length <= 100;
 
+/** Giờ hẹn đăng bài: Meta chỉ nhận từ 10 phút đến 30 ngày sau. Trả giây UNIX, hoặc câu lỗi. */
+export function gioHenDang(iso: string, now = new Date()): number | string {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return 'Giờ hẹn đăng không hợp lệ';
+  const con = t - now.getTime();
+  if (con < 10 * 60_000) return 'Giờ hẹn phải sau hiện tại ít nhất 10 phút';
+  if (con > 30 * 24 * 3600_000) return 'Chỉ hẹn đăng được trong vòng 30 ngày';
+  return Math.floor(t / 1000);
+}
+
 export type BaiFb = { id: string; noiDung: string; thoiGian: string | null; link: string | null; anh: string | null; soBinhLuan: number };
 export type BinhLuanFb = {
   id: string; nguoi: string; cuaTrang: boolean; noiDung: string; thoiGian: string | null; anh: string | null;
   daAn: boolean; anDuoc: boolean; xoaDuoc: boolean; nhanRiengDuoc: boolean; traLoi: BinhLuanFb[];
 };
+
+/**
+ * Chỉ số Page Insights còn dùng được theo tài liệu Meta đọc ngày 2026-12-28. Bộ `*_impressions`, `page_fans` cũ đã bị Meta bỏ.
+ * `week` = 7 ngày, `days_28` = 28 ngày: Meta tự cộng (và tự loại người trùng), nên lấy giá trị cuối, không cộng từng ngày.
+ */
+export const CHI_SO_TRANG = {
+  luotXem: 'page_media_view',
+  nguoiXem: 'page_total_media_view_unique',
+  tuongTac: 'page_post_engagements',
+  ghePage: 'page_views_total',
+  theoDoiMoi: 'page_daily_follows_unique',
+  boTheoDoi: 'page_daily_unfollows_unique',
+} as const;
+/** Tổng người theo dõi chỉ có kỳ `day`, phải hỏi riêng. */
+export const CHI_SO_THEO_DOI = 'page_follows';
+export const CHI_SO_BAI = {
+  luotXem: 'post_media_view',
+  nguoiXem: 'post_total_media_view_unique',
+  luotBam: 'post_clicks',
+  camXuc: 'post_reactions_by_type_total',
+} as const;
+export type KySoLieu = 'week' | 'days_28';
+
+/**
+ * Giá trị mới nhất của từng chỉ số trong phản hồi insights (`data[].values[].value`). Giá trị dạng nhóm (cảm xúc theo loại) thì cộng lại.
+ * Meta không trả chỉ số nào thì không có khoá đó: giao diện hiện "Chưa có", không hiện 0.
+ */
+export function docChiSo(data: unknown): Record<string, number> {
+  const ra: Record<string, number> = {};
+  if (!Array.isArray(data)) return ra;
+  const so = (v: unknown): number | null => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (!v || typeof v !== 'object') return null;
+    return Object.values(v).reduce<number>((t, x) => t + (typeof x === 'number' ? x : 0), 0);
+  };
+  for (const m of data as Record<string, any>[]) {
+    const ten = chu(m?.name);
+    const gia = Array.isArray(m?.values) ? m.values.map((v: any) => so(v?.value)).filter((v: number | null) => v !== null) : [];
+    if (ten && gia.length) ra[ten] = gia[gia.length - 1];
+  }
+  return ra;
+}
+
+/** Đổi tên chỉ số của Meta sang khoá giao diện, thiếu thì null. */
+export function ganChiSo<K extends string>(bang: Record<K, string>, so: Record<string, number>): Record<K, number | null> {
+  return Object.fromEntries(Object.entries<string>(bang).map(([k, ten]) => [k, so[ten] ?? null])) as Record<K, number | null>;
+}
 
 const link = (v: unknown) => (/^https:\/\//.test(chu(v)) ? chu(v) : null);
 
@@ -329,7 +414,7 @@ export function docBaiViet(data: unknown): BaiFb[] {
   return (data as Record<string, any>[]).filter((p) => chu(p?.id)).map((p) => ({
     id: chu(p.id),
     noiDung: chu(p.message),
-    thoiGian: ngay(p.created_time)?.toISOString() ?? null,
+    thoiGian: ngay(p.scheduled_publish_time ?? p.created_time)?.toISOString() ?? null,
     link: link(p.permalink_url),
     anh: link(p.full_picture),
     soBinhLuan: Number(p.comments?.summary?.total_count ?? 0),

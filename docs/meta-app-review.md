@@ -9,8 +9,9 @@
 | `pages_read_engagement` | Đang có | 2 |
 | `pages_read_user_content` | **Xin mới** | 2 |
 | `pages_manage_engagement` | **Xin mới** | 2 |
+| `read_insights` | **Xin mới** (thêm 2026-12-28) | 3 |
 
-Không nộp `pages_manage_posts` và Human Agent. Có trong danh sách thì gỡ ra.
+Không nộp Human Agent và `pages_manage_posts` (đăng bài, để sau: `docs/meta-app-review-dang-bai.md`). Có trong danh sách thì gỡ ra.
 
 ---
 
@@ -19,8 +20,8 @@ Không nộp `pages_manage_posts` và Human Agent. Có trong danh sách thì g�
 ## A1. Đưa code mới lên VPS
 Xong thì menu bên trái trang quản trị có mục **Trang Facebook**.
 
-## A2. Thêm 2 quyền mới vào ứng dụng
-developers.facebook.com → Ứng dụng của tôi → chọn ứng dụng → **Trường hợp sử dụng** (Use cases) → mục quản lý Trang → **Thêm** `pages_read_user_content` và `pages_manage_engagement`.
+## A2. Thêm 3 quyền mới vào ứng dụng
+developers.facebook.com → Ứng dụng của tôi → chọn ứng dụng → **Trường hợp sử dụng** (Use cases) → mục quản lý Trang → **Thêm** `pages_read_user_content`, `pages_manage_engagement` và `read_insights`.
 
 ## A3. Tạo lại Page token có đủ quyền
 
@@ -29,26 +30,27 @@ developers.facebook.com → Ứng dụng của tôi → chọn ứng dụng → 
 1. Vào developers.facebook.com/tools/explorer
 2. Ô **Meta App**: chọn đúng ứng dụng.
 3. Ô **User or Page**: chọn **Get User Access Token**.
-4. Ô **Permissions**, thêm đủ 6 quyền: `pages_show_list`, `pages_manage_metadata`, `pages_messaging`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_engagement`.
+4. Ô **Permissions**, thêm đủ 7 quyền: `pages_show_list`, `pages_manage_metadata`, `pages_messaging`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_engagement`, `read_insights`.
 5. Bấm **Generate Access Token** → chọn đúng Trang công ty → đồng ý.
 6. Chép token → mở developers.facebook.com/tools/debug/accesstoken → dán → **Debug** → cuối trang bấm **Extend Access Token** → chép token dài.
 7. Quay lại Explorer, dán token dài vào ô Access Token, ô địa chỉ gõ `me/accounts?fields=name,id,access_token` → **Submit** → chép `access_token` cạnh tên Trang công ty.
-8. Dán token đó vào Debugger: phải thấy **Type = Page**, **Expires = Never**, đủ 6 quyền. Đúng cả 3 mới làm tiếp.
+8. Dán token đó vào Debugger: phải thấy **Type = Page**, **Expires = Never**, đủ 7 quyền. Đúng cả 3 mới làm tiếp.
 
 Không gửi token cho ai, kể cả trong khung chat.
 
 ## A4. Dán token vào trang quản trị
-**Kênh kết nối** → **Facebook Messenger** → **Quản lý thông tin kết nối** → **Page access token** bấm **Thay đổi** → dán → **Lưu thông tin**. Phải hiện **Kết nối thành công**.
+**Kênh kết nối** → **Facebook Messenger** → **Quản lý thông tin kết nối** → **Page access token** bấm **Thay đổi** → dán → **Lưu thông tin**. Phải hiện **Kết nối thành công**, và dòng **Quyền xem bài viết, bình luận và số liệu Trang** có dấu ✓. Dấu ✕ thì dòng đó ghi rõ còn thiếu quyền nào (nhắn tin vẫn chạy).
 
 ## A5. Thử trước
 - Nhắn Trang từ tài khoản thử: tin vào trang quản trị, trả lời tới được.
 - Tài khoản thử bình luận một bài; mở **Trang Facebook** → **Bình luận**: thấy bình luận đó.
+- Vẫn ở **Trang Facebook**, đăng nhập admin: khung **Số liệu Trang** ra số, bấm **Số liệu** ở một bài ra số. Trang dưới 100 lượt thích thì Facebook không trả số.
 
 Lỗi thì chụp màn hình gửi lại, đừng quay vội.
 
 ## A6. Tài khoản thử
 - Một tài khoản Facebook thử đã được thêm vai trò **Người kiểm thử** trong ứng dụng (đóng vai khách).
-- Một tài khoản đăng nhập trang quản trị cho người duyệt, quyền **admin phòng** (để thấy nút Xoá bình luận).
+- Một tài khoản đăng nhập trang quản trị cho người duyệt, quyền **admin phòng** (để thấy nút Xoá bình luận và số liệu; tài khoản sale không thấy).
 
 ## A7. Máy quay
 - **Clipchamp** (có sẵn trên Windows 11) → **Ghi màn hình**.
@@ -59,7 +61,7 @@ Lỗi thì chụp màn hình gửi lại, đừng quay vội.
 
 ---
 
-# Phần B. Đoạn mở đầu: cấp quyền (quay 1 lần, ghép vào đầu cả 2 video)
+# Phần B. Đoạn mở đầu: cấp quyền (quay 1 lần, ghép vào đầu cả 3 video)
 
 | # | Làm gì | Phải thấy | Phụ đề (chép dán) |
 |---|---|---|---|
@@ -134,7 +136,7 @@ We use pages_manage_engagement to let our employees reply to comments on our Pag
 
 ## Kịch bản
 
-Dùng **bài có sẵn** trên Trang, không đăng bài mới.
+Dùng **bài có sẵn** trên Trang.
 
 | # | Làm gì | Phải thấy | Phụ đề |
 |---|---|---|---|
@@ -152,6 +154,27 @@ Dùng **bài có sẵn** trên Trang, không đăng bài mới.
 
 ---
 
+# Video 3. Số liệu Trang
+
+## Câu mô tả (dán vào quyền)
+
+**read_insights**
+```
+We use read_insights to show our managers the performance of our own Page and its posts inside our app: followers, views, viewers, engagements, Page visits, and clicks and reactions for each post. Managers use these numbers to see which tour posts interest customers. The data is read-only, shown only to our managers, and is not shared with third parties.
+```
+
+## Kịch bản
+
+Đăng nhập bằng tài khoản **admin phòng** hoặc admin.
+
+| # | Làm gì | Phải thấy | Phụ đề |
+|---|---|---|---|
+| 1 | Menu → **Trang Facebook** | Khung **Số liệu Trang** có số | `Managers see the insights of our own Page.` |
+| 2 | Bấm **7 ngày**, rồi **28 ngày** | Số đổi theo kỳ | `They can view the last 7 or 28 days.` |
+| 3 | Bấm **Số liệu** ở một bài | Lượt xem, người xem, lượt bấm, cảm xúc | `They can see the insights of each post.` |
+
+---
+
 # Phần C. Ô hướng dẫn kiểm thử (dán một lần)
 
 ```
@@ -166,6 +189,7 @@ How to test:
 2. Send a message to our Page from a test Facebook account. Open "Hội thoại" (Inbox), open the conversation and reply.
 3. Comment on a post of our Page. Open "Trang Facebook" (Facebook Page) and click "Làm mới" (Refresh).
 4. Click "Bình luận" (Comments) on that post. You can reply ("Trả lời"), send a private reply ("Nhắn riêng"), hide ("Ẩn") or delete ("Xoá") the comment.
+5. At the top of the same screen, "Số liệu Trang" shows the Page insights for 7 or 28 days. Click "Số liệu" (Insights) on a post to see that post's insights.
 ```
 
 ## Trước khi bấm Gửi

@@ -187,6 +187,12 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       return { group: 'SETTINGS', action: 'channel.save', summary: `Lưu thông tin kết nối ${KENH[String(y.params.channel)] ?? y.params.channel}` };
     case 'DELETE /channel-settings/:channel':
       return { group: 'SETTINGS', action: 'channel.delete', summary: `Xoá kết nối ${KENH[String(y.params.channel)] ?? y.params.channel}` };
+    case 'POST /facebook-page/posts':
+      return { group: 'SETTINGS', action: 'fbPost.create', summary: `${b.scheduledAt ? 'Hẹn đăng' : 'Đăng'} bài lên Trang Facebook: ${chu(b.message, 120) || chu(b.link, 120) || '[Ảnh]'}` };
+    case 'PATCH /facebook-page/posts/:id':
+      return { group: 'SETTINGS', action: 'fbPost.update', summary: `Sửa bài trên Trang Facebook: ${chu(b.message, 120)}`, targetId: cid };
+    case 'DELETE /facebook-page/posts/:id':
+      return { group: 'SETTINGS', action: 'fbPost.delete', summary: 'Xoá một bài trên Trang Facebook', targetId: cid };
     case 'POST /facebook-page/comments/:id/reply':
       return { group: 'SETTINGS', action: 'fbComment.reply', summary: `Trả lời bình luận Facebook: ${chu(b.message, 120)}`, targetId: cid };
     case 'POST /facebook-page/comments/:id/private-reply':

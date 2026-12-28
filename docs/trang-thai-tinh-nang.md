@@ -54,7 +54,9 @@
 | Tin nhân viên trả lời trên Meta Business Suite | Chỉ test giả | Sự kiện `message_echoes`, bỏ tin chính hệ thống gửi (cùng App ID) |
 | Dòng nhắc khung 24 giờ trong khung chat | Chỉ test giả | |
 | Lấy hội thoại cũ từ Facebook (2026-12-09) | Chỉ test giả | Hộp Kết nối Facebook (khi đã kết nối) → "Lấy hội thoại cũ từ Facebook", chỉ ADMIN, chạy nền. `GET /{page-id}/conversations` rồi `/{conversation-id}/messages`: **Meta chỉ cho đọc 20 tin gần nhất mỗi khách**, không giới hạn theo ngày. Khách mới: Đã xem, không báo nhân viên, không gửi gì. Chống trùng theo `fb:<mid>` và theo nội dung + giờ với tin hệ thống đã gửi. `common/facebook.ts` (`docCuocTroChuyen`, `docTinCu`), `channels/facebook-sync.service.ts` |
-| Trang `/facebook`: xem bài đã đăng và bình luận; trả lời, nhắn riêng, ẩn, xoá bình luận (2026-12-14) | Chỉ test giả | Không đăng bài từ đây. Chưa báo khi có bình luận mới. Xoá: chỉ admin, admin phòng |
+| Trang `/facebook`: xem bài đã đăng và bình luận; trả lời, nhắn riêng, ẩn, xoá bình luận (2026-12-14) | Chỉ test giả | Chưa báo khi có bình luận mới. Xoá: chỉ admin, admin phòng |
+| Trang `/facebook`: đăng bài (chữ, link hoặc 1 ảnh), hẹn giờ, sửa, xoá bài (2026-12-28) | Đang tắt, để sau | Cờ `DANG_BAI_BAT` ở backend và frontend. Quyền `pages_manage_posts`, chỉ admin và admin phòng. Chỉ sửa được bài đăng từ đây |
+| Trang `/facebook`: số liệu Trang (7 / 28 ngày) và từng bài (2026-12-28) | Chỉ test giả | Quyền `read_insights`, chỉ admin và admin phòng xem. Trang cần từ 100 lượt thích |
 
 ## Digital (Nhu cầu tour)
 
@@ -319,3 +321,12 @@ docker compose restart backend
 ### 2026-12-24 · Khung iPhone: Điều khoản & chính sách, Về BenThanh Tourist; danh mục chỉ hiện tour tự thêm (chưa commit, chưa thử trên trình duyệt)
 - Khung xem trước (tab Tài khoản → Cài đặt) mở được 2 màn "Điều khoản & chính sách" (2 tab Điều khoản sử dụng / Chính sách bảo mật, điều 3 chọn tour trong nước / nước ngoài) và "Về BenThanh Tourist", vẽ theo `terms.tsx` / `about.tsx` của app (`components/mobile/ManHinhThongTin.tsx`). Nội dung chép nguyên ở `components/mobile/noi-dung-app/` (sửa trong app thì chép lại). Gọi điện / email / website bị khoá. Ngày cập nhật điều khoản trong app vẫn là chữ tạm `[ngày cập nhật]`.
 - Danh mục có sẵn (`sourceMode`: TOUR OF THE YEAR, CAO CẤP, MICE...) **không còn tự kéo tour theo danh mục website**, chỉ hiện tour admin thêm (tên / mã / link). Danh mục cũ còn `categoryId` vẫn tải thêm như trước. Sửa ở app Mobile `app/(root)/mobile-category.tsx` (chưa commit bên app, cần build bản app mới), khung xem trước và ghi chú trong trang sửa danh mục. Danh mục chưa thêm tour nào (đang là MICE, Du lịch xanh, Độc lạ) sẽ hiện "chưa có tour". Không có migration.
+
+### 2026-12-24 · Chatbot: sửa lỗi sau khi test thật bằng Playwright (code ở `D:\ChatBot`, chưa đưa lên VPS)
+- Sửa bên chatbot: hiểu "tour đầu tiên / thứ hai", tour Tết Trung Quốc, tour "Cầu Đất", hỏi địa chỉ / hotline, phí huỷ theo tour đang xem, số điện thoại giả, tắt `/docs`. Không đổi code trang quản trị, không có migration. Chi tiết ở `D:\ChatBot\docs\trang-thai.md`.
+
+### 2026-12-28 · Facebook: thêm quyền `read_insights`, `pages_manage_posts` (chưa đưa lên VPS, chưa gọi Meta thật, không có migration)
+- Chủ dự án chọn xin thêm `read_insights`, không xin Human Agent. Cùng ngày đổi ý, xin thêm `pages_manage_posts`: lấy lại phần đăng bài từ `git stash` (stash vẫn còn, không xoá), ảnh WebP tự đổi JPEG. Trang `/facebook` có khung Số liệu Trang và nút Số liệu từng bài (`GET /facebook-page/insights`, `/posts/:id/insights`). Đọc thẳng Meta, không lưu database.
+- **Hoãn đăng bài** (chủ dự án, cùng ngày): không xin `pages_manage_posts`, tắt đăng / sửa / xoá bài bằng `DANG_BAI_BAT` (backend trả 403, giao diện ẩn nút). Hồ sơ nộp còn 7 quyền + Business Asset, 3 video; phần đăng bài chuyển sang `docs/meta-app-review-dang-bai.md`.
+- Nút Kiểm tra kết nối thêm một dòng báo token thiếu quyền bài viết, bình luận, số liệu nào; thiếu thì nhắn tin vẫn chạy.
+- `docs/meta-app-review.md` có câu mô tả và kịch bản video 3. Phải đưa code lên VPS và tạo lại Page token trước khi quay.
