@@ -330,3 +330,8 @@ docker compose restart backend
 - **Hoãn đăng bài** (chủ dự án, cùng ngày): không xin `pages_manage_posts`, tắt đăng / sửa / xoá bài bằng `DANG_BAI_BAT` (backend trả 403, giao diện ẩn nút). Hồ sơ nộp còn 7 quyền + Business Asset, 3 video; phần đăng bài chuyển sang `docs/meta-app-review-dang-bai.md`.
 - Nút Kiểm tra kết nối thêm một dòng báo token thiếu quyền bài viết, bình luận, số liệu nào; thiếu thì nhắn tin vẫn chạy.
 - `docs/meta-app-review.md` có câu mô tả và kịch bản video 3. Phải đưa code lên VPS và tạo lại Page token trước khi quay.
+
+### 2026-12-28 · Facebook: PDF lưu về máy chủ chắc hơn, không còn hiện link dài (chưa đưa lên VPS, chưa chạy thật, không có migration)
+- Chủ dự án báo PDF nhân viên gửi từ Meta Business Suite hiện thành link `cdn.fbsbx.com` dài. Code đã có bước tải về từ trước nhưng lần đó tải không được; chưa biết lý do chính xác (xem log backend dòng "Không lưu được tệp từ Facebook", nay ghi kèm tên tệp, số giây và lỗi).
+- `FacebookService.taiTep`: nhận PDF tới 30 MB (trước 20 MB), chờ 45 giây, gửi User-Agent, lỗi thoáng qua thử lại một lần. Tên tệp lấy từ link khi Meta không gửi tên.
+- Tin cũ hoặc tải vẫn lỗi: câu "[Trang gửi tệp / ảnh: link]" hiện thành thẻ tệp / ảnh như Zalo (`lib/zalo-tin.ts`), bấm mở link Facebook (link có hạn). Tin cũ không tự tải lại.

@@ -362,7 +362,7 @@ function VanBan({ text, tuKhoa, nenDam = false }: { text: string | null; tuKhoa?
         ),
       )}
       {anh.map((u) => <AnhZalo key={u} url={u} tren={!!chu} />)}
-      {tep.map((t) => <TheTep key={t.url} href={t.url} ten={t.ten ?? 'Tệp từ Zalo'} tren={!!chu} />)}
+      {tep.map((t) => <TheTep key={t.url} href={t.url} ten={t.ten ?? 'Tệp đính kèm'} tren={!!chu} />)}
       {linkDau && !anh.length && <TheXemTruoc url={linkDau} />}
     </>
   );

@@ -1,4 +1,4 @@
-import { CHI_SO_BAI, docBaiViet, docBinhLuan, docChiSo, ganChiSo, gioHenDang, laIdFacebook, thieuQuyenThem } from './facebook';
+import { CHI_SO_BAI, docBaiViet, docBinhLuan, docChiSo, ganChiSo, gioHenDang, laIdFacebook, tenTuLink, thieuQuyenThem } from './facebook';
 
 describe('dữ liệu bài viết và bình luận', () => {
   it('chặn mã lạ', () => {
@@ -36,6 +36,11 @@ describe('số liệu Trang', () => {
     ]);
     expect(ganChiSo(CHI_SO_BAI, so)).toEqual({ luotXem: 9, nguoiXem: null, luotBam: 0, camXuc: 5 });
     expect(docChiSo(undefined)).toEqual({});
+  });
+  it('tên tệp lấy từ link Facebook khi Meta không gửi tên', () => {
+    expect(tenTuLink('https://cdn.fbsbx.com/v/t59.2708-21/9_n.pdf/T%C3%B4ky%C3%B4-25.03.pdf?_nc_cat=1')).toBe('Tôkyô-25.03.pdf');
+    expect(tenTuLink('https://cdn/tai?id=1')).toBeNull();
+    expect(tenTuLink('https://cdn/%E0%A4%A.pdf')).toBeNull();
   });
   it('nhắc quyền còn thiếu, nhận cả granular_scopes', () => {
     const du = ['pages_show_list', 'pages_read_engagement', 'pages_read_user_content', 'pages_manage_engagement'];

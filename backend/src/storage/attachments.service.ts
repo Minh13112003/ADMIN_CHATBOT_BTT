@@ -49,7 +49,7 @@ export class AttachmentsService {
    * Kiểm tra theo nội dung file, thu nhỏ ảnh (cạnh dài tối đa 1600 px, xoay đúng chiều, bỏ EXIF gồm cả vị trí chụp)
    * rồi lưu vào Storage. Gọi SAU khi đã qua các kiểm tra khác để không lưu file rồi mới báo lỗi.
    */
-  async luu(file: { buffer: Buffer; originalname?: string }, tuy: { choGif?: boolean } = {}): Promise<TepDaLuu> {
+  async luu(file: { buffer: Buffer; originalname?: string }, tuy: { choGif?: boolean; pdfToiDa?: number } = {}): Promise<TepDaLuu> {
     return this.luuDaChuanBi(await this.chuanBi(file, tuy));
   }
 
@@ -61,8 +61,8 @@ export class AttachmentsService {
   }
 
   /** Kiểm tra theo nội dung và thu nhỏ ảnh, chưa lưu. */
-  async chuanBi(file: { buffer: Buffer; originalname?: string }, tuy: { choGif?: boolean } = {}): Promise<TepChuanBi> {
-    const loi = loiTep(file.buffer, tuy.choGif);
+  async chuanBi(file: { buffer: Buffer; originalname?: string }, tuy: { choGif?: boolean; pdfToiDa?: number } = {}): Promise<TepChuanBi> {
+    const loi = loiTep(file.buffer, tuy.choGif, tuy.pdfToiDa);
     if (loi) throw new BadRequestException(loi);
     const loai = nhanRaLoaiTep(file.buffer)!;
     let data = file.buffer;

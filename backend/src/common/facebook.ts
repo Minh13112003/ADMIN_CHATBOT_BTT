@@ -44,6 +44,16 @@ export type SuKienFb =
 
 const chu = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
+/** Tên tệp nằm trong link của Facebook (`.../123_n.pdf/VN-TOKYO.pdf?_nc_cat=...`), vì Meta thường không gửi tên riêng. Không có đuôi tệp thì null. */
+export function tenTuLink(url: string): string | null {
+  try {
+    const ten = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '').replace(/["[\]]/g, '').trim();
+    return /\.[a-z0-9]{2,5}$/i.test(ten) ? ten.slice(0, 200) : null;
+  } catch {
+    return null;
+  }
+}
+
 function docDinhKem(ds: unknown): DinhKemFb[] {
   if (!Array.isArray(ds)) return [];
   const ra: DinhKemFb[] = [];
@@ -53,7 +63,7 @@ function docDinhKem(ds: unknown): DinhKemFb[] {
     if (!/^https:\/\//.test(url)) continue;
     // Sticker Messenger đến dạng ảnh có `sticker_id`.
     const loai = p.sticker_id ? 'sticker' : chu(d.type) || 'file';
-    ra.push({ loai, url, ten: chu(p.title) || chu(d.title) || null });
+    ra.push({ loai, url, ten: chu(p.title) || chu(d.title) || (loai === 'file' ? tenTuLink(url) : null) });
   }
   return ra;
 }
@@ -199,7 +209,7 @@ export function docTinCu(data: unknown, pageId: string): TinFbCu[] {
       const video = chu(d?.video_data?.url);
       const tepKhac = chu(d?.file_url);
       const [loai, url] = /^https:\/\//.test(anh) ? ['image', anh] : /^https:\/\//.test(video) ? ['video', video] : ['file', tepKhac];
-      if (/^https:\/\//.test(url)) tep.push({ loai, url, ten: chu(d?.name) || null });
+      if (/^https:\/\//.test(url)) tep.push({ loai, url, ten: chu(d?.name) || (loai === 'file' ? tenTuLink(url) : null) });
     }
     const text = chu(m.message);
     if (!text && !tep.length) continue;

@@ -1,3 +1,4 @@
+import { AttachmentsService } from '../storage/attachments.service';
 import { FacebookService, GioiHanFbError } from './facebook.service';
 
 describe('FacebookService.hoSoKhach', () => {
@@ -101,5 +102,30 @@ describe('FacebookService.hoSoKhach', () => {
   it('chỉ nhận ảnh https', async () => {
     tra({ name: 'An', profile_pic: 'http://khong-an-toan/a.jpg' });
     expect(await tao().hoSoKhach('U1')).toEqual({ ten: 'An', anh: null, lyDoAnh: 'Facebook trả link ảnh không dùng được' });
+  });
+});
+
+describe('FacebookService.taiTep', () => {
+  const pdf = (mb: number) => Buffer.concat([Buffer.from('%PDF-1.7'), Buffer.alloc(mb * 1024 * 1024)]);
+  const ok = (b: Buffer) => ({ ok: true, headers: new Headers({ 'content-length': String(b.length) }), arrayBuffer: async () => b });
+  const tao = () => {
+    const upload = jest.fn().mockResolvedValue(undefined);
+    return { upload, svc: new FacebookService({} as never, { get: () => '' } as never, new AttachmentsService({ upload } as never, {} as never)) };
+  };
+
+  it('PDF 22 MB (trên mức tải lên của trang) vẫn lưu về máy chủ, lỗi thoáng qua thì thử lại một lần', async () => {
+    const f = jest.fn().mockResolvedValueOnce({ ok: false, status: 503 }).mockResolvedValueOnce(ok(pdf(22)));
+    global.fetch = f as never;
+    const { svc, upload } = tao();
+    expect(await svc.taiTep('https://cdn/a.pdf', 'TOKYO.pdf')).toMatchObject({ type: 'application/pdf', name: 'TOKYO.pdf' });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('quá 30 MB thì không thử lại, trả null', async () => {
+    const f = jest.fn().mockResolvedValue({ ok: true, headers: new Headers({ 'content-length': String(31 * 1024 * 1024) }) });
+    global.fetch = f as never;
+    expect(await tao().svc.taiTep('https://cdn/a.pdf')).toBeNull();
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });

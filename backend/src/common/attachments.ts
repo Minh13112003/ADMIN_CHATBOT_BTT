@@ -3,6 +3,8 @@ import { createHmac, timingSafeEqual } from 'crypto';
 /** Giới hạn khi tải lên (byte, trước khi thu nhỏ). Ảnh chat thường 1–5 MB nên 10 MB là thừa. */
 export const GIOI_HAN_ANH = 10 * 1024 * 1024;
 export const GIOI_HAN_PDF = 20 * 1024 * 1024;
+/** PDF từ Messenger: Facebook cho gửi tới 25 MB, lớn hơn mức tải lên của trang này. */
+export const GIOI_HAN_PDF_FACEBOOK = 30 * 1024 * 1024;
 export const GIOI_HAN_TEP_TOI_DA = Math.max(GIOI_HAN_ANH, GIOI_HAN_PDF);
 
 export type LoaiTep = { type: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif' | 'application/pdf'; ext: 'jpg' | 'png' | 'webp' | 'gif' | 'pdf'; anh: boolean };
@@ -26,11 +28,11 @@ export function nhanRaLoaiTep(b: Buffer): LoaiTep | null {
  * Lỗi bằng tiếng Việt để hiện cho người dùng, null nếu hợp lệ.
  * GIF chỉ nhận khi `choGif` (sticker, ảnh động khách gửi qua Zalo); nhân viên tải lên thì không, vì Zalo không nhận GIF qua cổng gửi ảnh.
  */
-export function loiTep(b: Buffer, choGif = false): string | null {
+export function loiTep(b: Buffer, choGif = false, pdfToiDa = GIOI_HAN_PDF): string | null {
   const loai = nhanRaLoaiTep(b);
   if (!loai || (loai.ext === 'gif' && !choGif)) return 'Chỉ gửi được ảnh (JPG, PNG, WebP) hoặc file PDF';
   if (loai.anh && b.length > GIOI_HAN_ANH) return 'Ảnh quá lớn, tối đa 10 MB';
-  if (!loai.anh && b.length > GIOI_HAN_PDF) return 'File PDF quá lớn, tối đa 20 MB';
+  if (!loai.anh && b.length > pdfToiDa) return `File PDF quá lớn, tối đa ${pdfToiDa / 1024 / 1024} MB`;
   return null;
 }
 

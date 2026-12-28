@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GIOI_HAN_TEP_TOI_DA } from '../common/attachments';
+import { GIOI_HAN_PDF_FACEBOOK } from '../common/attachments';
 import { CAI_DAT_ANH_KHACH_FB, GRAPH, SO_TIN_CU_TOI_DA, SU_KIEN_WEBHOOK, TAT_ANH_KHACH_FB, appSecretProof, chiaDoan, docCuocTroChuyen, docTinCu, laLoiGioiHan, layAnhKhachFb, locTheoKhoang, loiGraph, loiToken, mucDungApi, thieuQuyenThem, type CuocTroChuyenFb, type TinFbCu } from '../common/facebook';
 import { giaiMa, maHoa } from '../common/secret-box';
 import { PrismaService } from '../prisma/prisma.service';
@@ -322,16 +322,33 @@ export class FacebookService {
 
   /** Tải ảnh/PDF khách gửi về máy chủ (link Facebook có hạn). Không được thì null để ghi dòng chữ thay thế. */
   async taiTep(url: string, ten?: string | null): Promise<TepDaLuu | null> {
+    const batDau = Date.now();
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      if (Number(r.headers.get('content-length') ?? 0) > GIOI_HAN_TEP_TOI_DA) throw new Error('quá lớn');
-      const buffer = Buffer.from(await r.arrayBuffer());
-      if (buffer.length > GIOI_HAN_TEP_TOI_DA) throw new Error('quá lớn');
-      return await this.tep.luu({ buffer, originalname: ten ?? undefined }, { choGif: true });
+      let buffer: Buffer;
+      try {
+        buffer = await this.taiVe(url, 45_000);
+      } catch (e) {
+        // Lỗi thoáng qua (mạng, CDN chưa sẵn tệp vừa gửi) thì thử lại một lần; đã chờ lâu hoặc tệp quá lớn thì thôi.
+        if (e instanceof RangeError || Date.now() - batDau > 10_000) throw e;
+        await new Promise((r) => setTimeout(r, 1000));
+        buffer = await this.taiVe(url, 45_000);
+      }
+      return await this.tep.luu({ buffer, originalname: ten ?? undefined }, { choGif: true, pdfToiDa: GIOI_HAN_PDF_FACEBOOK });
     } catch (e) {
-      this.log.warn(`Không lưu được tệp từ Facebook: ${(e as Error).message}`);
+      // Không ghi link: link của Facebook mở được tệp của khách mà không cần đăng nhập.
+      this.log.warn(`Không lưu được tệp từ Facebook (${ten ?? 'không tên'}, sau ${Math.round((Date.now() - batDau) / 1000)} giây): ${(e as Error).message}`);
       return null;
     }
+  }
+
+  /** Tải nội dung tệp. CDN có thể từ chối yêu cầu không giống trình duyệt nên gửi kèm User-Agent và Accept. */
+  private async taiVe(url: string, hanMs: number): Promise<Buffer> {
+    const r = await fetch(url, { signal: AbortSignal.timeout(hanMs), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BTTChatAdmin/1.0)', Accept: 'image/*,application/pdf,*/*;q=0.8' } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const lon = Number(r.headers.get('content-length') ?? 0);
+    if (lon > GIOI_HAN_PDF_FACEBOOK) throw new RangeError(`quá lớn (${Math.round(lon / 1024 / 1024)} MB)`);
+    const buffer = Buffer.from(await r.arrayBuffer());
+    if (buffer.length > GIOI_HAN_PDF_FACEBOOK) throw new RangeError('quá lớn');
+    return buffer;
   }
 }
