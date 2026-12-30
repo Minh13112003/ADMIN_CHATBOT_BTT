@@ -3,6 +3,7 @@ import { AutoReplyType, Channel } from '../generated/prisma/client';
 import { ArrayMinSize, IsArray, IsBoolean, IsEnum, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { AuthUser, CurrentUser } from '../auth/auth.decorators';
 import { khopTuKhoa, RuleInput } from '../common/auto-reply';
+import { laTinQuangCao } from '../common/quang-cao';
 import { doiGapNhanVien } from '../common/text';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -111,7 +112,7 @@ export class AutoRepliesController {
   @Post('test')
   @HttpCode(200)
   async test(@Body() dto: TestDto) {
-    if (doiGapNhanVien(dto.text)) return { kind: 'CONTACT' };
+    if (!laTinQuangCao(dto.text) && doiGapNhanVien(dto.text)) return { kind: 'CONTACT' };
     const rules = (await this.prisma.autoReplyRule.findMany({ where: { enabled: true } })) as RuleInput[];
     const r = rules.find((x) => x.type === 'KEYWORD' && khopTuKhoa(x, dto.text));
     return r ? { kind: 'RULE', name: r.name, body: r.body } : { kind: 'BOT' };

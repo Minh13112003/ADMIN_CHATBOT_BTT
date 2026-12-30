@@ -14,6 +14,7 @@ export type PreviewTour = {
   nights: number | null;
   price: number | null;
   departureDate: string | null;
+  returnDate: string | null;
   departurePlace: string;
 };
 export type PreviewTourDetail = PreviewTour & {

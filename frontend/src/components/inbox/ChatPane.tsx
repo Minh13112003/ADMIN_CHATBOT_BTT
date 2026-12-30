@@ -4,7 +4,7 @@ import useSWR, { mutate as globalMutate } from 'swr';
 import { ApiError, del, fetcher, linkTep, loiCua, patch, post, postForm } from '@/lib/api';
 import type { Sticker } from '../StickerLibrary';
 import { rememberSticker, StickerPicker } from './StickerPicker';
-import { CHANNEL, dinhDangSo, STATUS, trieu } from '@/lib/labels';
+import { CHANNEL, dinhDangSo, NHAN_QUANG_CAO, STATUS, trieu } from '@/lib/labels';
 import { useRealtime } from '@/lib/realtime';
 import type { Channel, Conversation, Deal, Me, Message, MessageHit, Person, ReactionKey, Template, TourTag } from '@/lib/types';
 import { TagTourDialog, xemTinTrongChat } from './TourTags';
@@ -45,6 +45,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [ghimTin, setGhimTin] = useState<Message | null>(null);
   const [timTin, setTimTin] = useState(false);
+  const [loiNhan, setLoiNhan] = useState('');
   const { data: tags, mutate: mutateTags } = useSWR<TourTag[]>(`/conversations/${id}/tour-tags`, fetcher);
   const { clearPing } = useRealtime();
   const daDoc = useRef(false);
@@ -65,12 +66,21 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
   useEffect(() => {
     setReplyTo(null);
     setTimTin(false);
+    setLoiNhan('');
   }, [id]);
 
   if (error) return <p className="m-auto p-6 text-sm text-brand-text">Không tải được hội thoại này.</p>;
   if (!conv) return <p className="m-auto p-6 text-sm text-muted">Đang tải...</p>;
 
   const refresh = (c: Conversation) => mutate(c, { revalidate: false });
+  const danhDauQuangCao = async () => {
+    setLoiNhan('');
+    try {
+      await refresh(await patch<Conversation>(`/conversations/${id}`, { tags: [...conv.tags.filter((t) => t !== NHAN_QUANG_CAO), NHAN_QUANG_CAO] }));
+    } catch (e) {
+      setLoiNhan(loiCua(e));
+    }
+  };
   const donChoTatCa = deals?.filter((d) => d.status === 'PENDING' && d.conversationId === id) ?? [];
   const donCho = donChoTatCa[0];
   const choNhanVien = conv.status === 'CONTACT' && conv.mode === 'BOT';
@@ -136,8 +146,9 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
 
         {conv.channel === 'ZALO' && <KhungZalo lan={conv.lastCustomerMessageAt ?? null} />}
         {conv.channel === 'FACEBOOK' && <KhungZalo fb lan={conv.lastCustomerMessageAt ?? null} />}
-        {(choNhanVien || donCho) && <div className="flex min-h-12 items-center gap-2 border-b border-amber-line bg-auto-soft px-3 py-1.5 text-sm text-amber-ink"><strong className="shrink-0">Cần làm:</strong><span className="min-w-0 flex-1 truncate">{donCho ? `Gọi khách xác nhận đơn ${donCho.tourName} (${trieu(donCho.amount)})` : conv.assignee ? `Khách chờ nhân viên ${conv.assignee.fullName}` : 'Khách đang chờ nhân viên'}</span>{conv.customer.phone && <a className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" href={`tel:${conv.customer.phone}`}>Gọi khách</a>}{donCho && <button type="button" className="btn btn-primary" onClick={() => setXacNhan(donCho)}>Xác nhận đơn</button>}</div>}
+        {(choNhanVien || donCho) && <div className="flex min-h-12 items-center gap-2 border-b border-amber-line bg-auto-soft px-3 py-1.5 text-sm text-amber-ink"><strong className="shrink-0">Cần làm:</strong><span className="min-w-0 flex-1 truncate">{donCho ? `Gọi khách xác nhận đơn ${donCho.tourName} (${trieu(donCho.amount)})` : conv.assignee ? `Khách chờ nhân viên ${conv.assignee.fullName}` : 'Khách đang chờ nhân viên'}</span>{conv.customer.phone && <a className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" href={`tel:${conv.customer.phone}`}>Gọi khách</a>}{!donCho && !chiXem && <button type="button" className="btn btn-secondary min-h-11 shrink-0" title="Gắn nhãn Quảng cáo và tắt báo cần nhân viên" onClick={() => void danhDauQuangCao()}>Là quảng cáo</button>}{donCho && <button type="button" className="btn btn-primary" onClick={() => setXacNhan(donCho)}>Xác nhận đơn</button>}</div>}
 
+        {loiNhan && <div className="px-3 py-1.5"><ErrorText>{loiNhan}</ErrorText></div>}
         {timTin && <TimTinTrongChat id={id} onClose={() => setTimTin(false)} />}
         <MessageList id={id} kenh={conv.channel} seenAt={conv.customerSeenAt} onReply={setReplyTo} onPin={chiXem ? undefined : setGhimTin} focusId={focusId} meId={chiXem ? undefined : me?.id} />
         {chiXem ? <p className="border-t border-line bg-fill px-4 py-3 text-center text-sm text-muted">Bạn chỉ được xem hội thoại này.</p> : <Composer conv={conv} onChange={refresh} replyTo={replyTo} clearReply={() => setReplyTo(null)} chenLink={chenLink} />}

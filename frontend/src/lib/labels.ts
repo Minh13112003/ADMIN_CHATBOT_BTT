@@ -47,7 +47,9 @@ export function thoiLuong(giay: number | null) {
   return `${Math.floor(phut / 60)} giờ ${phut % 60} phút`;
 }
 
-export const TAGS = ['Khách đoàn', 'Tour Tết', 'Nước ngoài', 'Trong nước', 'Cần gọi lại'];
+/** Backend tự gắn nhãn này cho tin chào bán dịch vụ (`common/quang-cao.ts`), giữ đúng chữ. */
+export const NHAN_QUANG_CAO = 'Quảng cáo';
+export const TAGS = ['Khách đoàn', 'Tour Tết', 'Nước ngoài', 'Trong nước', 'Cần gọi lại', NHAN_QUANG_CAO];
 
 export const dinhDangSo = (phone: string | null) => (phone ? (phone.startsWith('+') ? phone : `${phone.slice(0, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}`) : 'Chưa có số điện thoại');
 

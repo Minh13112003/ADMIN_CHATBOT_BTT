@@ -3,7 +3,7 @@ import useSWR from 'swr';
 import { TrangTriChon } from '../TrangTriChon';
 import { AnhKhach } from '../ui';
 import { fetcher } from '@/lib/api';
-import { CHANNEL, CHANNEL_LIST, dinhDangSo, gioTin, STATUS, STATUS_LIST, TAGS, thoiGianTruoc } from '@/lib/labels';
+import { CHANNEL, CHANNEL_LIST, dinhDangSo, gioTin, NHAN_QUANG_CAO, STATUS, STATUS_LIST, TAGS, thoiGianTruoc } from '@/lib/labels';
 import type { Channel, Conversation, ConversationList as ListData, MessageHit, Status } from '@/lib/types';
 
 /** Ai gửi tin cuối, ghi trước dòng xem trước: "Bạn", "Khách", tên đồng nghiệp, "Zalo OA", "Bot", "Tự động". */
@@ -184,6 +184,7 @@ export function ConversationList({ selected, onSelect }: { selected: string | nu
                   <span className="mt-0.5 flex flex-wrap items-center gap-[5px]">
                     <span className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${STATUS[c.status].className}`}>{STATUS[c.status].label}</span>
                     <span className={`rounded-lg px-2 py-0.5 text-xs font-medium ${CHANNEL[c.channel].className}`}>{CHANNEL[c.channel].label}</span>
+                    {c.tags.includes(NHAN_QUANG_CAO) && <span className="rounded-lg bg-neutral-soft px-2 py-0.5 text-xs font-medium text-neutral-ink">{NHAN_QUANG_CAO}</span>}
                     {c.assignee && <span className="text-xs text-muted">{c.assignee.fullName}</span>}
                     {c.followUp && (
                       <span

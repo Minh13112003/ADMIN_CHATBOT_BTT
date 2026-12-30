@@ -97,6 +97,16 @@ async function main() {
   const a1 = await bot.call('POST', '/ingest/inbound', { ...web, text: `cho minh xin baogia${stamp} nhe` });
   check('khớp từ khoá thì trả lời tự động', a1.data.action === 'AUTO_REPLY' && a1.data.reply === 'Mình cho em xin số khách nhé.', a1);
 
+  // Tin chào bán dịch vụ: gắn nhãn Quảng cáo, không thành Liên hệ dù có chữ "tai nạn", "cấp cứu"
+  const webQc = { channel: 'WEB', externalUserId: `qc-${stamp}` };
+  const qc = await bot.call('POST', '/ingest/inbound', { ...webQc, wantsHuman: true, text: 'Bên em là đơn vị chuyên khai thác bảo hiểm du lịch, muốn hợp tác cùng công ty mình: hỗ trợ tai nạn cá nhân, vận chuyển cấp cứu 24/7' });
+  const hoiQc = await minh.call('GET', `/conversations/${qc.data.conversationId}`);
+  check('quảng cáo không thành Liên hệ, có nhãn', qc.data.action !== 'CONTACT' && hoiQc.data.status !== 'CONTACT' && hoiQc.data.tags.includes('Quảng cáo') && !hoiQc.data.assignee, hoiQc.data);
+  await minh.call('PATCH', `/conversations/${qc.data.conversationId}`, { tags: [] });
+  await minh.call('POST', `/conversations/${qc.data.conversationId}/status`, { status: 'CONTACT' });
+  const danhDau = await minh.call('PATCH', `/conversations/${qc.data.conversationId}`, { tags: ['Quảng cáo'] });
+  check('sale đánh dấu quảng cáo thì hết Liên hệ', danhDau.status === 200 && danhDau.data.status === 'READ' && danhDau.data.tags.includes('Quảng cáo'), danhDau);
+
   // Đòi gặp nhân viên
   const c1 = await bot.call('POST', '/ingest/inbound', { ...web, text: 'Hãy cho tôi liên hệ với nhân viên' });
   check('đòi gặp nhân viên thành Liên hệ', c1.data.action === 'CONTACT', c1);

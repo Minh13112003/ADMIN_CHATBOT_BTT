@@ -1,3 +1,4 @@
+import { NHAN_QUANG_CAO } from '../common/quang-cao';
 import { thongKeDoi } from '../common/stats-cache';
 import { StickersService } from '../stickers/stickers.service';
 import { AppNotificationsService } from '../app-mobile/app-notifications.service';
@@ -482,6 +483,11 @@ export class ConversationsService {
     const { followUpAt, followUpNote, ...rest } = dto;
     const data: Prisma.ConversationUncheckedUpdateInput = { ...rest };
     let log: string | undefined;
+    // Sale gắn nhãn Quảng cáo cho hội thoại đang Liên hệ: tắt luôn báo gấp (và việc tự chuyển người sau N phút).
+    if (dto.tags?.includes(NHAN_QUANG_CAO) && !c.tags.includes(NHAN_QUANG_CAO)) {
+      if (c.status === 'CONTACT') data.status = 'READ';
+      log = `${user.fullName} đánh dấu hội thoại là Quảng cáo${c.status === 'CONTACT' ? ', tắt báo cần nhân viên' : ''}`;
+    }
     if (followUpAt !== undefined) {
       if (followUpAt === null) {
         Object.assign(data, { followUpAt: null, followUpNote: null, followUpById: null, followUpNotifiedAt: null });

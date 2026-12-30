@@ -3,6 +3,7 @@ import { Prisma } from '../generated/prisma/client';
 import { AuthUser } from '../auth/auth.decorators';
 import { phamViPhong, sqlPhamHoiThoai } from '../common/scope';
 import { ngayVN, timDiaDiem } from '../common/dia-diem';
+import { laTinQuangCao } from '../common/quang-cao';
 import { diaDiemTuTen, khoaTour, khopTour } from '../common/tours';
 import { PrismaService } from '../prisma/prisma.service';
 import { TourCatalogService, type CatalogTour } from '../tours/tour-catalog.service';
@@ -276,6 +277,7 @@ export class TourInterestService {
     const data: Prisma.PlaceInterestCreateManyInput[] = [];
     const daCo = new Set<string>();
     for (const m of tin) {
+      if (laTinQuangCao(m.text ?? '')) continue; // Tin chào bán dịch vụ, không phải khách hỏi tour
       for (const place of timDiaDiem(m.text ?? '')) {
         const day = ngayVN(m.createdAt);
         if (daCo.has(`${place}|${day}`)) continue;

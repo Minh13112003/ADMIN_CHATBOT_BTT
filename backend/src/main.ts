@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import cookieParser from 'cookie-parser';
 import { ServerOptions } from 'socket.io';
@@ -23,7 +24,8 @@ class CorsIoAdapter extends IoAdapter {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { rawBody: true }); // rawBody: kiểm tra chữ ký webhook Zalo cần đúng từng byte
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true }); // rawBody: kiểm tra chữ ký webhook Zalo cần đúng từng byte
+  app.useBodyParser('json', { limit: '500kb' }); // nội dung điều khoản, hỏi đáp của app vượt mức mặc định 100kb
   const config = app.get(ConfigService);
   const origins = (config.get<string>('FRONTEND_URL') ?? 'http://localhost:3002').split(',').map((s) => s.trim());
 

@@ -201,6 +201,8 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
       return { group: 'SETTINGS', action: 'fbComment.hide', summary: b.hidden ? 'Ẩn một bình luận Facebook' : 'Hiện lại một bình luận Facebook', targetId: cid };
     case 'DELETE /facebook-page/comments/:id':
       return { group: 'SETTINGS', action: 'fbComment.delete', summary: 'Xoá một bình luận Facebook', targetId: cid };
+    case 'PATCH /mobile-content/:action':
+      return { group: 'SETTINGS', action: 'mobileContent.save', summary: y.params.action === 'publish' ? 'Xuất bản nội dung tab Tài khoản của app Mobile' : 'Lưu nháp nội dung tab Tài khoản của app Mobile' };
     case 'PATCH /app-settings':
       return { group: 'SETTINGS', action: 'settings.autoAssign', summary: b.autoAssign === false ? 'Tắt tự chia việc cho sale' : 'Bật tự chia việc cho sale' };
     case 'PATCH /channel-settings/facebook/avatar':

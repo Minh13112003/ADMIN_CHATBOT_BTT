@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import useSWR from 'swr';
 import useSWRInfinite from 'swr/infinite';
 import { fetcher, loiCua } from '@/lib/api';
-import { ManDieuKhoan, ManGioiThieu } from './mobile/ManHinhThongTin';
+import { ManDieuKhoan, ManGioiThieu, ManHoiDap } from './mobile/ManHinhThongTin';
+import { NutLui } from './mobile/NutLui';
+import { NOI_DUNG_GOC, type MobileContent } from './mobile/noi-dung';
 import { imageUrl, ngayVN, thoiLuong, vnd, type Appearance, type ManualTour, type PreviewTour, type PreviewTourDetail, type Tile } from './mobile/types';
 
 /**
@@ -11,10 +13,11 @@ import { imageUrl, ngayVN, thoiLuong, vnd, type Appearance, type ManualTour, typ
  * ghi dữ liệu hoặc liên hệ thật: đặt tour, chatbot, gọi / nhắn nhân viên, đăng nhập, yêu thích.
  */
 
-export type PreviewFocus = { kind: 'home' } | { kind: 'category'; index: number } | { kind: 'banner'; index: number } | { kind: 'tour'; key: string };
+type ManThongTin = { kind: 'terms'; tab?: 'terms' | 'privacy' } | { kind: 'about' } | { kind: 'faq' } | { kind: 'profile' };
+export type PreviewFocus = { kind: 'home' } | { kind: 'category'; index: number } | { kind: 'banner'; index: number } | { kind: 'tour'; key: string } | ManThongTin;
 
 type Group = 'categories' | 'banners';
-type Screen = { kind: 'category'; group: Group; index: number } | { kind: 'tour'; key: string; name?: string } | { kind: 'list'; title: string; src: 'hot' | 'upcoming' } | { kind: 'terms' } | { kind: 'about' };
+type Screen = { kind: 'category'; group: Group; index: number } | { kind: 'tour'; key: string; name?: string } | { kind: 'list'; title: string; src: 'hot' | 'upcoming' } | { kind: 'terms'; tab?: 'terms' | 'privacy' } | { kind: 'about' } | { kind: 'faq' };
 type Tab = 'home' | 'search' | 'history' | 'notifications' | 'profile';
 
 const W = 390;
@@ -26,12 +29,10 @@ const asset = (name: string) => '/mobile-preview/' + name;
 function Svg({ children, size = 22, className = '' }: { children: ReactNode; size?: number; className?: string }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>;
 }
-const IcBack = () => <Svg><path d="m15 18-6-6 6-6" /></Svg>;
 const IcHeart = () => <Svg><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z" /></Svg>;
 const IcShare = () => <Svg><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13" /></Svg>;
 const IcCal = ({ size = 16 }: { size?: number }) => <Svg size={size}><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></Svg>;
 const IcPin = () => <Svg size={16}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></Svg>;
-const IcClock = () => <Svg size={16}><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></Svg>;
 const IcChevron = ({ open }: { open: boolean }) => <Svg size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`}><path d="m6 9 6 6 6-6" /></Svg>;
 
 type Pal = ReturnType<typeof palette>;
@@ -187,25 +188,116 @@ function Img({ src, className, alt = '' }: { src?: string; className: string; al
   return <img src={src} alt={alt} className={className} loading="lazy" onError={() => setHong(true)} />;
 }
 
+/** Nút pill đỏ của app (components/ui/PrimaryButton.tsx): viết hoa, có lớp bóng trắng ở nửa trên. */
+function NutPill({ dark, children, className = '' }: { dark: boolean; children: ReactNode; className?: string }) {
+  return (
+    <span className={`relative grid h-11 shrink-0 place-items-center overflow-hidden rounded-full border border-white/40 px-4 text-[16px] font-bold uppercase text-white ${dark ? 'bg-[#374151]' : 'bg-[#D0021B]'} ${className}`}>
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/[.28] to-white/[.04]" />
+      <span className="relative">{children}</span>
+    </span>
+  );
+}
+
+/** Website hay ghi nơi đi là "Việt Nam": không có ích cho khách nên app ẩn. */
+const noiKhoiHanh = (s?: string) => (/^\s*(việt nam)?\s*$/i.test(s ?? '') ? '' : s);
+const VANG = 'font-bold text-[#FFD25E]';
+/** Mẫu "Điện ảnh" của app (components/tour/TourCard.tsx, 2026-12-29): ảnh phủ cả thẻ, phía dưới tối dần. */
 function TourCard({ t, p, open, width }: { t: PreviewTour; p: Pal; open: () => void; width?: number }) {
   const region = t.image.includes('/nuoc-ngoai/') ? 'Nước ngoài' : t.image.includes('/trong-nuoc/') ? 'Trong nước' : '';
+  const noiDi = noiKhoiHanh(t.departurePlace);
   return (
-    <button type="button" onClick={open} style={width ? { width } : undefined} className={`block shrink-0 overflow-hidden rounded-[20px] border text-left shadow-sm ${p.card} ${width ? 'snap-start' : 'w-full'}`}>
-      <div className="relative h-44 w-full">
-        <Img src={t.image} className="size-full object-cover" />
-        {region && <span className={`absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${p.dark ? 'bg-slate-900/90' : 'bg-white/90 text-[#B30118]'}`}>{region}</span>}
-        {thoiLuong(t) && <span className={`absolute bottom-3 left-3 rounded-xl px-2.5 py-1 text-[11px] font-black uppercase text-white ${p.dark ? 'bg-slate-700/95' : 'bg-[#D0021B]/90'}`}>{thoiLuong(t)}</span>}
-      </div>
-      <div className="relative flex flex-col gap-3 px-4 pb-4 pt-3.5">
-        <div aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-16 ${p.dark ? 'bg-slate-500/20' : 'bg-[#D0021B]/10'}`} style={{ clipPath: 'polygon(0 30%,25% 10%,50% 30%,75% 10%,100% 30%,100% 100%,0 100%)' }} />
-        <strong className="relative line-clamp-2 text-[17px] font-black leading-snug">{t.name}</strong>
-        <div className="relative flex items-center justify-between gap-2 text-[13px]">
-          <span className={`flex min-w-0 items-center gap-1.5 font-semibold ${p.muted}`}><span className={p.accent}><IcCal /></span><span className="truncate">{t.departureDate ? ngayVN(t.departureDate) : 'Liên hệ'}</span></span>
-          <span className={`shrink-0 text-[16px] font-black ${p.accent}`}>{vnd(t.price)}</span>
-        </div>
-        <span className="relative ml-auto rounded-xl bg-[#D0021B] px-4 py-2 text-[13px] font-bold text-white">Xem chi tiết</span>
-      </div>
+    <button type="button" onClick={open} style={width ? { width } : undefined} className={`relative flex min-h-[300px] shrink-0 flex-col justify-end overflow-hidden rounded-[20px] bg-[#0D121E] text-left text-[16px] leading-6 text-white shadow-md ${width ? 'snap-center' : 'w-full'}`}>
+      <span className="absolute inset-0"><Img src={t.image} className="size-full object-cover" /></span>
+      <span aria-hidden="true" className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(13,18,30,0) 20%, rgba(13,18,30,.62) 50%, rgba(13,18,30,.92) 100%)' }} />
+      <span className="absolute inset-x-3.5 top-3.5 flex items-center justify-between gap-2 font-semibold leading-[22px]">
+        {region ? <span className={`rounded-full px-[11px] py-[3px] ${p.dark ? 'bg-slate-900/90 text-slate-100' : 'bg-white/[.92] text-[#B30118]'}`}>{region}</span> : <span />}
+        {thoiLuong(t) && <span className="truncate rounded-full bg-[#0D121E]/60 px-[11px] py-[3px]">{thoiLuong(t)}</span>}
+      </span>
+      <span className="relative block w-full px-4 pb-4 pt-14">
+        <strong className={`line-clamp-2 text-[18px] leading-[26px] ${VANG}`} style={{ textShadow: '0 1px 6px rgba(13,18,30,.75)' }}>{t.name}</strong>
+        {noiDi && <span className="block truncate">Khởi hành từ <b className={VANG}>{noiDi}</b></span>}
+        <span className="flex flex-wrap justify-between gap-x-2">
+          {t.departureDate ? <span>Đi <b className={VANG}>{ngayVN(t.departureDate)}</b></span> : <span>Chưa có lịch</span>}
+          {t.returnDate && <span>Về <b className={VANG}>{ngayVN(t.returnDate)}</b></span>}
+        </span>
+        <span className="mt-2.5 flex items-center justify-between gap-2.5 border-t border-white/25 pt-2.5">
+          <span className="min-w-0">
+            {t.price != null && <span className="block leading-5">Giá từ</span>}
+            <b className={`block truncate text-[19px] leading-[26px] ${VANG}`}>{vnd(t.price)}</b>
+          </span>
+          <NutPill dark={p.dark}>Xem chi tiết</NutPill>
+        </span>
+      </span>
     </button>
+  );
+}
+
+/** Tour admin tự thêm: có mã website thì app tải chi tiết và hiện thẻ như tour thường, không thì thẻ chữ. */
+function TourTuThem({ t, p, open }: { t: ManualTour; p: Pal; open: () => void }) {
+  const { data, error } = useSWR<PreviewTourDetail>(t.tourKey ? `/mobile-appearance/preview/tour/${encodeURIComponent(t.tourKey)}` : null, fetcher, { shouldRetryOnError: false, revalidateOnFocus: false });
+  if (!t.tourKey || error) return <ManualCard t={t} p={p} open={open} />;
+  if (!data) return <div role="status" aria-label={`Đang tải tour ${t.name}`} className={`h-[300px] w-full shrink-0 animate-pulse rounded-[20px] ${p.dark ? 'bg-slate-700' : 'bg-slate-300'}`} />;
+  const dot = data.departures[0];
+  return <TourCard t={{ ...data, departureDate: data.departureDate ?? dot?.departureDate ?? null, returnDate: data.returnDate ?? dot?.returnDate ?? null }} p={p} open={open} />;
+}
+
+const DUNG = 370;
+/** Băng chuyền Tour hot: mỗi lần một thẻ, tự chạy 5 giây, dừng khi rê chuột hoặc máy bật giảm chuyển động. */
+function BangChuyen({ tours, p, open }: { tours: PreviewTour[]; p: Pal; open: (t: PreviewTour) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const dung = useRef(false);
+  const [vt, setVt] = useState(0);
+  useEffect(() => {
+    if (tours.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const h = setInterval(() => {
+      const el = ref.current;
+      if (!el || dung.current) return;
+      const sau = (Math.round(el.scrollLeft / DUNG) + 1) % tours.length;
+      el.scrollTo({ left: sau * DUNG, behavior: 'smooth' });
+    }, 5000);
+    return () => clearInterval(h);
+  }, [tours.length]);
+  return (
+    <div onPointerEnter={() => { dung.current = true; }} onPointerLeave={() => { dung.current = false; }}>
+      <div ref={ref} onScroll={(e) => setVt(Math.round(e.currentTarget.scrollLeft / DUNG))} className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 [scrollbar-width:none]">
+        {tours.map((t) => <TourCard key={t.key} t={t} p={p} width={DUNG - 12} open={() => open(t)} />)}
+      </div>
+      <div aria-hidden="true" className="mt-3 flex justify-center gap-1.5">{tours.map((t, i) => <span key={t.key} className={`h-2 rounded-full transition-[width] ${i === vt ? 'w-[18px] bg-[#D0021B]' : `w-2 ${p.dark ? 'bg-slate-600' : 'bg-slate-300'}`}`} />)}</div>
+    </div>
+  );
+}
+
+const THE = 358 / 856;
+/** Thẻ thành viên hạng Đồng của khách mẫu, bấm để lật mặt sau như app. */
+function TheThanhVien({ p, xem }: { p: Pal; xem: () => void }) {
+  const [sau, setSau] = useState(false);
+  const mat = 'absolute inset-0 overflow-hidden rounded-[13px] shadow-md [backface-visibility:hidden]';
+  return (
+    <div className="px-4 pt-5">
+      <button type="button" aria-label="Lật thẻ thành viên" onClick={() => setSau((v) => !v)} className="block w-full [perspective:1200px]" style={{ height: 540 * THE }}>
+        <span className="relative block size-full transition-transform duration-500 [transform-style:preserve-3d] motion-reduce:transition-none" style={{ transform: sau ? 'rotateY(180deg)' : 'none' }}>
+          <span className={mat}><img src={asset('dong.webp')} alt="" className="size-full" /><b className="absolute font-semibold uppercase leading-none text-white" style={{ left: 82 * THE, bottom: 68 * THE, fontSize: 42 * THE }}>Quý khách</b></span>
+          <span className={`${mat} [transform:rotateY(180deg)]`}><img src={asset('dong-sau.webp')} alt="" className="size-full" /><span className="absolute text-right leading-none text-[#1A1A2E]" style={{ left: 420 * THE, width: 372 * THE, top: 94 * THE, fontSize: 34 * THE }}>Chưa cấp</span></span>
+        </span>
+      </button>
+      <button type="button" onClick={xem} className={`mt-3 block w-full rounded-[20px] border p-4 text-left text-[16px] ${p.card}`}>
+        <span className="flex justify-between font-semibold"><span>Điểm tích lũy</span><span><b className="text-[18px]">0</b> / 10.000</span></span>
+        <span className={`mt-2 block h-2 rounded-full ${p.dark ? 'bg-slate-700' : 'bg-slate-200'}`}><span className="block h-full w-2 rounded-full bg-[#BC6A34]" /></span>
+        <span className={`mt-2 block ${p.muted}`}>Còn 10.000 điểm để lên Bạc</span>
+        <span className={`mt-1 block font-bold ${p.accent}`}>Nhấn để xem quyền lợi thành viên →</span>
+      </button>
+    </div>
+  );
+}
+
+/** Danh mục tròn trượt ngang, có thanh nhỏ báo đang xem tới đâu. */
+function DanhMuc({ children }: { children: ReactNode }) {
+  const [x, setX] = useState(0);
+  return (
+    <div className="mt-5">
+      <div onScroll={(e) => { const el = e.currentTarget; setX(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth)); }} className="flex snap-x gap-1 overflow-x-auto px-3 [scrollbar-width:none]" aria-label="Danh mục tour">{children}</div>
+      <div aria-hidden="true" className="mx-auto mt-3 h-1 w-10 rounded-full bg-slate-400/40"><div className="h-full w-5 rounded-full bg-[#D0021B]" style={{ transform: `translateX(${x * 20}px)` }} /></div>
+    </div>
   );
 }
 
@@ -214,7 +306,7 @@ function ManualCard({ t, p, open }: { t: ManualTour; p: Pal; open: () => void })
     <button type="button" onClick={open} className={`flex w-full items-center gap-3 overflow-hidden rounded-[20px] border p-3 text-left shadow-sm ${p.card}`}>
       <Img src={t.image ? imageUrl(t.image) : ''} className="size-20 shrink-0 rounded-xl object-cover" />
       <span className="min-w-0 flex-1">
-        <strong className="line-clamp-2 text-[15px] font-black">{t.name}</strong>
+        <strong className="line-clamp-2 text-[15px] font-bold">{t.name}</strong>
         <span className={`mt-1 block truncate font-mono text-[12px] ${p.muted}`}>{t.code ? 'Mã: ' + t.code : 'Xem trên website'}</span>
         <span className={`mt-1 block text-[13px] font-bold ${p.accent}`}>Xem chi tiết ›</span>
       </span>
@@ -273,11 +365,11 @@ function TourDetail({ id, name, p, block, back }: { id: string; name?: string; p
   const { data: t, error, mutate } = useSWR<PreviewTourDetail>(`/mobile-appearance/preview/tour/${encodeURIComponent(id)}`, fetcher, { shouldRetryOnError: false });
   const [anh, setAnh] = useState(0);
   const [ngay, setNgay] = useState('');
-  const nutTron = 'grid size-10 place-items-center rounded-full bg-black/35 text-white backdrop-blur';
+  const nutTron = 'grid size-11 place-items-center rounded-full bg-white/85 text-[#D0021B] shadow';
   if (!t) {
     return (
       <div className="pt-[54px]">
-        <div className="flex items-center gap-2 px-3 py-2"><button type="button" aria-label="Quay lại" onClick={back} className={`grid size-10 place-items-center rounded-full ${p.card} border`}><IcBack /></button><strong className="line-clamp-1 text-[16px]">{name ?? 'Chi tiết tour'}</strong></div>
+        <div className="flex items-center gap-2 px-3 py-2"><NutLui back={back} dark={p.dark} /><strong className="line-clamp-1 text-[16px]">{name ?? 'Chi tiết tour'}</strong></div>
         {error ? <Fail p={p} error={error} retry={() => mutate()} /> : <Loading p={p} text="Đang tải chi tiết tour..." />}
       </div>
     );
@@ -285,24 +377,24 @@ function TourDetail({ id, name, p, block, back }: { id: string; name?: string; p
   const dep = t.departures.find((d) => d.code === ngay) ?? t.departures[0];
   return (
     <div>
-      <div className="relative h-[300px]">
+      <div className="relative h-[286px]">
         <div className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]" onScroll={(e) => setAnh(Math.round(e.currentTarget.scrollLeft / W))}>
           {(t.images.length ? t.images : ['']).map((src, i) => <Img key={i} src={src} className="h-full w-[390px] shrink-0 snap-start object-cover" />)}
         </div>
         <div className="absolute inset-x-0 top-[54px] flex items-center justify-between px-4">
-          <button type="button" aria-label="Quay lại" onClick={back} className={nutTron}><IcBack /></button>
+          <NutLui back={back} dark={p.dark} />
           <div className="flex gap-2">
-            <button type="button" aria-label="Chia sẻ" onClick={() => block('Chia sẻ tour bị tắt trong bản xem trước')} className={nutTron}><IcShare /></button>
             <button type="button" aria-label="Yêu thích" onClick={() => block('Yêu thích cần đăng nhập, bị tắt trong bản xem trước')} className={nutTron}><IcHeart /></button>
+            <button type="button" aria-label="Chia sẻ" onClick={() => block('Chia sẻ tour bị tắt trong bản xem trước')} className={nutTron}><IcShare /></button>
           </div>
         </div>
-        {t.images.length > 1 && <span className="absolute bottom-6 right-4 rounded-full bg-black/50 px-2.5 py-1 text-[12px] font-semibold text-white">{anh + 1}/{t.images.length}</span>}
+        {thoiLuong(t) && <span className="absolute bottom-7 left-4 rounded-full bg-[#D0021B] px-3 py-1 text-[16px] font-bold text-white">{thoiLuong(t)}</span>}
+        {t.images.length > 1 && <span className="absolute bottom-7 right-4 rounded-full bg-black/50 px-2.5 py-1 text-[12px] font-semibold text-white">{anh + 1}/{t.images.length}</span>}
       </div>
       <div className={`relative -mt-4 flex flex-col gap-4 rounded-t-[24px] px-4 pb-5 pt-5 ${p.bg}`}>
-        <h3 className="text-[22px] font-black leading-tight">{t.name}</h3>
+        <h3 className="text-[22px] font-bold leading-tight">{t.name}</h3>
         <div className={`flex flex-wrap gap-x-4 gap-y-2 text-[13px] font-semibold ${p.muted}`}>
-          {thoiLuong(t) && <span className="flex items-center gap-1.5"><span className={p.accent}><IcClock /></span>{thoiLuong(t)}</span>}
-          {t.departurePlace && <span className="flex items-center gap-1.5"><span className={p.accent}><IcPin /></span>Khởi hành {t.departurePlace}</span>}
+          {noiKhoiHanh(t.departurePlace) && <span className="flex items-center gap-1.5"><span className={p.accent}><IcPin /></span>Khởi hành {t.departurePlace}</span>}
           {dep?.code && <span className="font-mono">Mã: {dep.code}</span>}
         </div>
         {t.departures.length > 0 && (
@@ -343,28 +435,32 @@ function TourDetail({ id, name, p, block, back }: { id: string; name?: string; p
       </div>
       <div className={`sticky bottom-0 z-10 flex items-center gap-3 border-t px-4 pb-[30px] pt-3 ${p.card}`}>
         <div className="min-w-0 flex-1">
-          <span className={`block text-[12px] ${p.muted}`}>Giá từ</span>
-          <strong className={`block truncate text-[20px] font-black ${p.accent}`}>{vnd(dep?.price ?? t.price)}</strong>
+          <span className={`block text-[16px] font-semibold uppercase ${p.muted}`}>Mỗi khách từ</span>
+          <strong className={`block truncate text-[22px] font-bold ${p.accent}`}>{vnd(dep?.price ?? t.price)}</strong>
         </div>
-        <button type="button" onClick={() => block('Đặt tour bị tắt trong bản xem trước')} className="rounded-2xl bg-gradient-to-br from-[#F0323F] to-[#B8001A] px-6 py-3.5 text-[15px] font-bold text-white">Đặt tour ngay</button>
+        <button type="button" onClick={() => block('Đặt tour bị tắt trong bản xem trước')} ><NutPill dark={p.dark} className="h-[52px] px-7">Đặt tour</NutPill></button>
       </div>
     </div>
   );
 }
 
-function Header({ title, sub, back }: { title: string; sub?: string; back?: () => void }) {
+/** Đầu trang đỏ của 4 tab (components/TabHeader.tsx). */
+function Header({ title, sub }: { title: string; sub?: string }) {
   return (
-    <header className="shrink-0 rounded-b-[24px] bg-gradient-to-br from-[#b30014] to-[#5c000b] px-4 pb-5 pt-[58px] text-white">
-      <div className="flex items-center gap-2">
-        {back && <button type="button" aria-label="Quay lại" onClick={back} className="-ml-2 grid size-10 place-items-center"><IcBack /></button>}
-        <strong className="line-clamp-1 text-[22px] font-black">{title}</strong>
-      </div>
-      {sub && <div className="mt-1 text-[13px] text-white/80">{sub}</div>}
+    <header className="relative shrink-0 overflow-hidden rounded-b-[28px] bg-gradient-to-b from-[#B30014] via-[#8A0010] to-[#5C000B] px-4 pb-5 pt-[58px] text-white">
+      <img src={asset('Logo_BTT-trimmed.png')} alt="" className="absolute -right-6 bottom-2 h-16 w-[200px] object-contain opacity-10 brightness-0 invert" />
+      <strong className="relative line-clamp-1 text-[24px] font-bold">{title}</strong>
+      {sub && <div className="relative mt-1 text-[16px] text-white/85">{sub}</div>}
     </header>
   );
 }
 
-export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance: Appearance; focus?: PreviewFocus & { nonce: number }; maxHeight?: number }) {
+/** Đầu trang của màn mở chồng lên (danh mục, danh sách): nền thường, nút quay lại tròn. */
+function HeaderPhu({ title, back, dark }: { title: string; back: () => void; dark: boolean }) {
+  return <header className="flex items-center gap-3 px-4 pb-2 pt-[58px]"><NutLui back={back} dark={dark} /><strong className="line-clamp-2 text-[20px] font-bold leading-snug">{title}</strong></header>;
+}
+
+export function MobileHomePreview({ appearance, content, focus, maxHeight }: { appearance: Appearance; content?: MobileContent; focus?: PreviewFocus & { nonce: number }; maxHeight?: number }) {
   const [dark, setDark] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
   const [stack, setStack] = useState<Screen[]>([]);
@@ -378,6 +474,9 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
   const screenRef = useRef<HTMLDivElement>(null);
   useDragScroll(screenRef, scale);
   const p = palette(dark);
+  // Không truyền nội dung (trang Quản trị Mobile) thì dùng bản đã xuất bản, giống app khách đang thấy.
+  const daXuatBan = useSWR<{ published: MobileContent | null }>(content ? null : '/mobile-content', fetcher, { revalidateOnFocus: false });
+  const noiDung = content ?? daXuatBan.data?.published ?? NOI_DUNG_GOC;
 
   const cats = appearance.categories.map((t, i) => ({ t, i })).filter((x) => x.t.enabled);
   const banners = appearance.banners.map((t, i) => ({ t, i })).filter((x) => x.t.enabled);
@@ -401,8 +500,11 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
   // Trang quản trị bảo khung chuyển tới đúng danh mục / tour đang sửa.
   useEffect(() => {
     if (!focus) return;
-    setTab('home');
-    if (focus.kind === 'home') setStack([]);
+    const thongTin = focus.kind === 'terms' || focus.kind === 'about' || focus.kind === 'faq' || focus.kind === 'profile';
+    setTab(thongTin ? 'profile' : 'home');
+    if (focus.kind === 'home' || focus.kind === 'profile') setStack([]);
+    else if (focus.kind === 'terms') setStack([{ kind: 'terms', tab: focus.tab }]);
+    else if (focus.kind === 'about' || focus.kind === 'faq') setStack([{ kind: focus.kind }]);
     else if (focus.kind === 'tour') setStack([{ kind: 'tour', key: focus.key }]);
     else setStack([{ kind: 'category', group: focus.kind === 'category' ? 'categories' : 'banners', index: focus.index }]);
     top();
@@ -412,9 +514,11 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
 
   let body: ReactNode;
   if (screen?.kind === 'terms') {
-    body = <ManDieuKhoan dark={dark} back={back} block={block} />;
+    body = <ManDieuKhoan key={`${screen.tab}-${focus?.nonce}`} tabDau={screen.tab} dark={dark} back={back} content={noiDung} />;
   } else if (screen?.kind === 'about') {
-    body = <ManGioiThieu dark={dark} back={back} block={block} />;
+    body = <ManGioiThieu dark={dark} back={back} block={block} content={noiDung} />;
+  } else if (screen?.kind === 'faq') {
+    body = <ManHoiDap dark={dark} back={back} block={block} content={noiDung} />;
   } else if (screen?.kind === 'tour') {
     body = <TourDetail key={screen.key} id={screen.key} name={screen.name} p={p} block={block} back={back} />;
   } else if (screen?.kind === 'category') {
@@ -424,9 +528,9 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
     const base = tile.categoryId > 0 ? `/mobile-appearance/preview/category?categoryId=${tile.categoryId}` : ''; // 2026-12-24: danh mục có sẵn không còn tự kéo tour website, chỉ hiện tour tự thêm (giống app).
     body = (
       <>
-        <Header title={tile.label || 'Danh mục'} sub={manual.length ? `${manual.length} tour được chọn` : undefined} back={back} />
-        <div className="flex flex-col gap-4 p-4">
-          {manual.map((t, i) => <ManualCard key={(t.tourKey ?? t.link) + i} t={t} p={p} open={() => (t.tourKey ? openTour(t.tourKey, t.name) : block('Tour này mở bằng trình duyệt trên website'))} />)}
+        <HeaderPhu title={tile.label || 'Danh mục'} back={back} dark={dark} />
+        <div className="flex flex-col gap-5 p-4">
+          {manual.map((t, i) => <TourTuThem key={(t.tourKey ?? t.link) + i} t={t} p={p} open={() => (t.tourKey ? openTour(t.tourKey, t.name) : block('Tour này mở bằng trình duyệt trên website'))} />)}
           {base ? <PagedTours p={p} base={base} open={(t) => openTour(t.key, t.name)} empty={!manual.length && <Empty p={p} icon={61874} title="Chưa có tour" text="Hiện chưa có tour trong danh mục này." />} /> : !manual.length && <Empty p={p} icon={61874} title="Chưa có tour" text="Danh mục chưa có tour. Thêm tour ở cột bên trái." />}
         </div>
       </>
@@ -434,8 +538,8 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
   } else if (screen?.kind === 'list') {
     body = (
       <>
-        <Header title={screen.title} back={back} />
-        <div className="flex flex-col gap-4 p-4">
+        <HeaderPhu title={screen.title} back={back} dark={dark} />
+        <div className="flex flex-col gap-5 p-4">
           {screen.src === 'upcoming' ? <PagedTours p={p} base="/mobile-appearance/preview/list" open={(t) => openTour(t.key, t.name)} /> : home.data?.hot.map((t) => <TourCard key={t.key} t={t} p={p} open={() => openTour(t.key, t.name)} />) ?? <Loading p={p} />}
         </div>
       </>
@@ -444,7 +548,7 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
     body = (
       <>
         <Header title="Du lịch" sub="Khám phá hành trình của bạn" />
-        <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-5 p-4">
           <input aria-label="Tìm tour trong bản xem trước" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bạn muốn tìm tour du lịch nào?" className={`h-12 w-full rounded-2xl border px-4 text-[15px] outline-none focus:border-[#D0021B] ${p.field}`} />
           {cats.length > 0 && (
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -456,7 +560,7 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
               {search.isLoading && !search.data && <Loading p={p} text="Đang tìm..." />}
               {search.error && <Fail p={p} error={search.error} retry={() => search.mutate()} />}
               {search.data && !search.data.length && <Empty p={p} icon={62819} title="Không tìm thấy tour" text="Thử từ khoá khác ngắn hơn." />}
-              {search.data?.map((t) => <ManualCard key={t.tourKey} t={t} p={p} open={() => t.tourKey && openTour(t.tourKey, t.name)} />)}
+              {search.data?.map((t) => <TourTuThem key={t.tourKey} t={t} p={p} open={() => t.tourKey && openTour(t.tourKey, t.name)} />)}
             </>
           ) : (
             <>
@@ -483,19 +587,47 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
       </>
     );
   } else if (tab === 'profile') {
-    const row = (label: string, onClick?: () => void) => <button key={label} type="button" onClick={onClick ?? (() => block(`"${label}" cần tài khoản khách, bị tắt trong bản xem trước`))} className={`flex w-full items-center justify-between border-t py-3 text-left text-[15px] first:border-t-0 ${p.line}`}>{label}<span className={p.muted}>›</span></button>;
+    const khoa = (viec: string) => () => block(`"${viec}" cần tài khoản khách, bị tắt trong bản xem trước`);
+    const nhom = (ten: string, dong: { icon: number; title: string; sub?: string; onClick: () => void; bat?: boolean }[]) => (
+      <section key={ten}>
+        <h3 className={`mb-2 pl-1 text-[16px] font-bold uppercase tracking-wider ${p.muted}`}>{ten}</h3>
+        <div className={`overflow-hidden rounded-[20px] border ${p.card}`}>
+          {dong.map((d, i) => (
+            <button key={d.title} type="button" onClick={d.onClick} role={d.bat === undefined ? undefined : 'switch'} aria-checked={d.bat} className={`flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-left ${i ? `border-t ${p.line}` : ''}`}>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl text-[20px] ${dark ? 'bg-slate-700 text-[#FCA5A5]' : 'bg-[#FDECEE] text-[#C00119]'}`}>{glyph(d.icon)}</span>
+              <span className="min-w-0 flex-1"><strong className="block text-[18px] font-semibold">{d.title}</strong>{d.sub && <span className={`block text-[16px] ${p.muted}`}>{d.sub}</span>}</span>
+              {d.bat === undefined ? <span className={`text-[18px] ${p.muted}`}>{glyph(62011)}</span> : <span aria-hidden="true" className={`flex h-[30px] w-[50px] shrink-0 rounded-full p-0.5 ${d.bat ? 'justify-end bg-[#D0021B]' : 'justify-start bg-[#D7DAE2]'}`}><span className="size-[26px] rounded-full bg-white shadow" /></span>}
+            </button>
+          ))}
+        </div>
+      </section>
+    );
     body = (
       <>
-        <Header title="Tài khoản" sub="Quản lý thông tin cá nhân" />
-        <div className="flex flex-col gap-4 p-4">
-          <div className={`rounded-[20px] border p-4 ${p.card}`}>
-            <div className="flex items-center gap-3"><span className="grid size-14 place-items-center rounded-full bg-[#D0021B] text-[20px] font-bold text-white">Q</span><div><strong className="text-[17px]">Quý khách</strong><div className={`text-[13px] ${p.muted}`}>Thành viên Đồng · tài khoản mẫu</div></div></div>
-            <div className="mt-4 grid grid-cols-3 text-center text-[12px]">{['Chuyến sắp đi', 'Tour yêu thích', 'Voucher'].map((x) => <span key={x}><strong className="block text-[18px]">0</strong>{x}</span>)}</div>
-          </div>
-          <div className={`rounded-[20px] border px-4 py-2 ${p.card}`}><h3 className="pt-2 text-[13px] font-bold uppercase text-slate-400">Tài khoản</h3>{['Thông tin cá nhân', 'Voucher của tôi', 'Mật khẩu & mã PIN'].map((x) => row(x))}</div>
-          <div className={`rounded-[20px] border px-4 py-2 ${p.card}`}><h3 className="pt-2 text-[13px] font-bold uppercase text-slate-400">Hỗ trợ</h3>{['Câu hỏi thường gặp', 'Góp ý'].map((x) => row(x))}</div>
-          <div className={`rounded-[20px] border px-4 py-2 ${p.card}`}><h3 className="pt-2 text-[13px] font-bold uppercase text-slate-400">Cài đặt</h3>{row(`Giao diện ${dark ? 'tối' : 'sáng'} · bấm để đổi`, () => setDark((v) => !v))}{row('Điều khoản & chính sách', () => push({ kind: 'terms' }))}{row('Về BenThanh Tourist', () => push({ kind: 'about' }))}</div>
-          <button type="button" onClick={() => block('Đăng nhập bị tắt trong bản xem trước')} className="rounded-2xl border border-[#D0021B] py-3 text-[15px] font-bold text-[#D0021B]">Đăng nhập</button>
+        <header className={`rounded-b-[28px] bg-gradient-to-b px-4 pb-14 pt-[62px] text-center text-white ${dark ? 'from-[#2A2E38] to-[#1E222B]' : 'from-[#B30014] via-[#8A0010] to-[#5C000B]'}`}>
+          <span className="mx-auto grid size-[88px] place-items-center rounded-full border-4 border-[#BC6A34] bg-white text-[32px] font-bold text-[#B30118]">Q</span>
+          <strong className="mt-3 block text-[24px]">Quý khách</strong>
+          <button type="button" onClick={khoa('Hạng thành viên')} className="mt-2 rounded-full bg-white/15 px-4 py-1.5 text-[16px] font-semibold">Hạng Đồng · Xem quyền lợi ›</button>
+        </header>
+        <div className="-mt-9 flex flex-col gap-6 px-4 pb-8">
+          <div className={`grid grid-cols-3 rounded-[20px] border py-3.5 text-center text-[16px] leading-tight ${p.card}`}>{([[61910, 'Chuyến sắp đi'], [62327, 'Yêu thích'], [62699, 'Voucher']] as const).map(([icon, x], i) => <span key={x} className={`px-1 ${i ? `border-l ${p.line}` : ''}`}><span className={`text-[20px] ${p.accent}`}>{glyph(icon)}</span><strong className="block text-[22px]">0</strong><span className={p.muted}>{x}</span></span>)}</div>
+          {nhom('Tài khoản', [
+            { icon: 62636, title: 'Thông tin cá nhân', sub: 'Họ tên, ngày sinh, email', onClick: khoa('Thông tin cá nhân') },
+            { icon: 62408, title: 'Mật khẩu & mã PIN', sub: 'Đổi mật khẩu, mã PIN xác nhận đặt tour', onClick: khoa('Mật khẩu & mã PIN') },
+          ])}
+          {nhom('Hỗ trợ', [
+            { icon: 61913, title: `Gọi tổng đài ${noiDung.company.hotline}`, sub: 'Tư vấn & hỗ trợ đặt tour', onClick: () => block('Gọi điện bị tắt trong bản xem trước') },
+            { icon: 61973, title: 'Nhắn tin qua Zalo', sub: 'Trao đổi trực tiếp với nhân viên', onClick: () => block('Nhắn Zalo bị tắt trong bản xem trước') },
+            { icon: 62334, title: 'Câu hỏi thường gặp', sub: 'Hoàn huỷ, visa, thanh toán, hành lý', onClick: () => push({ kind: 'faq' }) },
+            { icon: 61965, title: 'Gửi góp ý', sub: 'Giúp chúng tôi phục vụ tốt hơn', onClick: khoa('Gửi góp ý') },
+          ])}
+          {nhom('Cài đặt', [
+            { icon: 62561, title: 'Giao diện tối', onClick: () => setDark((v) => !v), bat: dark },
+            { icon: 62591, title: 'Thông báo khuyến mãi', sub: 'Tour mới, ưu đãi giờ chót', onClick: khoa('Thông báo khuyến mãi'), bat: true },
+            { icon: 62132, title: 'Điều khoản & chính sách', sub: 'Điều khoản sử dụng, bảo mật dữ liệu', onClick: () => push({ kind: 'terms' }) },
+            { icon: 62361, title: 'Về BenThanh Tourist', sub: 'Giới thiệu, liên hệ, văn phòng', onClick: () => push({ kind: 'about' }) },
+          ])}
+          <button type="button" onClick={khoa('Đăng xuất')} className={`flex h-14 items-center justify-center gap-2 rounded-[18px] border-[1.5px] text-[18px] font-bold ${dark ? 'border-red-900 bg-[#1A1F2B] text-[#FCA5A5]' : 'border-[#F3C4CA] bg-white text-[#B30118]'}`}><span className="text-[20px]">{glyph(62417)}</span>Đăng xuất</button>
         </div>
       </>
     );
@@ -509,53 +641,45 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
           </div>
         </header>
         <div className={dark ? 'bg-gradient-to-b from-[#1e222b] to-[#111318]' : 'bg-gradient-to-b from-[#e0f2fe] to-[#f1f5f9]'}>
-          <div className="px-5 pt-5">
-            <button type="button" onClick={() => block('Thẻ thành viên cần tài khoản khách')} className="block w-full rounded-[22px] bg-gradient-to-br from-[#c8650e] to-[#7a3208] p-4 text-left text-[#fff0d0] shadow-md">
-              <div className="flex items-center justify-between"><img src={asset('Logo_BTT-trimmed.png')} className="h-8 w-[100px] object-contain object-left" alt="" /><span className="rounded-full border border-amber-200/40 bg-amber-200/20 px-3 py-1 text-[12px] font-bold">Đồng</span></div>
-              <div className="mt-3 flex items-end justify-between"><div className="grid h-9 w-12 grid-cols-3 gap-px rounded-md border border-amber-100/70 bg-amber-200/60 p-1">{Array.from({ length: 9 }, (_, i) => <span key={i} className="rounded-[1px] border border-amber-900/40" />)}</div><div className="text-right"><div className="text-[10px] font-bold tracking-wider text-amber-100/80">ĐIỂM TÍCH LŨY</div><strong className="text-[30px] leading-none">0</strong></div></div>
-              <div className="mt-3 border-t border-amber-200/40 pt-2"><div className="text-[10px] tracking-wider text-amber-100/80">CHỦ THẺ</div><div className="text-[17px] font-extrabold tracking-wide">QUÝ KHÁCH</div><div className="mt-2 h-1.5 rounded-full bg-amber-200/40" /><div className="mt-1 flex justify-between text-[10px]"><span>0 điểm</span><span>↑ Bạc</span></div></div>
-            </button>
-          </div>
+          <TheThanhVien p={p} xem={() => block('Quyền lợi thành viên cần tài khoản khách')} />
           <div className={`mx-4 mt-5 rounded-[20px] border p-3.5 shadow-sm ${p.card}`}>
             <button type="button" onClick={() => goTab('search')} className={`flex h-12 w-full items-center gap-2 rounded-xl border px-3 text-left text-[15px] ${p.field} ${p.muted}`}>{glyph(62819)} Bạn muốn tìm tour du lịch nào?</button>
             <div className="mt-4 text-[15px] font-bold">Chọn ngày du lịch / khởi hành</div>
-            <div className="mt-2 flex text-center text-[15px] font-bold">{(['one', 'range'] as const).map((k) => <button type="button" key={k} onClick={() => setDateMode(k)} className={`w-1/2 py-2.5 ${dateMode === k ? 'border-b-2 border-[#D0021B] text-[#D0021B]' : p.muted}`}>{k === 'one' ? 'Ngày cụ thể' : 'Khoảng ngày'}</button>)}</div>
+            <div className="mt-2 flex text-center text-[20px] font-bold">{(['one', 'range'] as const).map((k) => <button type="button" key={k} onClick={() => setDateMode(k)} className={`w-1/2 py-2.5 ${dateMode === k ? 'border-b-2 border-[#D0021B] text-[#D0021B]' : p.muted}`}>{k === 'one' ? 'Ngày cụ thể' : 'Khoảng ngày'}</button>)}</div>
             <button type="button" onClick={() => goTab('search')} className={`my-3 flex h-12 w-full items-center gap-2 rounded-xl border px-3 text-left text-[15px] ${p.field} ${p.muted}`}><IcCal size={18} />{dateMode === 'one' ? 'Chọn ngày khởi hành' : 'Từ ngày – Đến ngày'}</button>
             <button type="button" onClick={() => goTab('search')} className="h-12 w-full rounded-xl bg-[#D0021B] text-[16px] font-bold text-white">Tìm kiếm</button>
           </div>
           {cats.length > 0 && (
-            <div className="mt-5 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label="Danh mục tour">
+            <DanhMuc>
               {cats.map(({ t: tile, i }) => (
-                <button type="button" onClick={() => openTile('categories', i)} key={i} className="w-[76px] shrink-0 snap-start text-center text-[10px] font-extrabold leading-tight">
-                  <div className={`mx-auto mb-1.5 grid size-[64px] place-items-center overflow-hidden rounded-full border-2 border-[#D0021B] ${dark ? 'bg-[#1e222b]' : 'bg-white'}`}>{tile.image ? <img src={imageUrl(tile.image)} alt="" className="size-[58px] object-contain" /> : <span className={`text-[10px] ${p.muted}`}>Ảnh</span>}</div>
+                <button type="button" onClick={() => openTile('categories', i)} key={i} className="w-[100px] shrink-0 snap-start text-center text-[13px] font-bold leading-tight">
+                  <div className={`mx-auto mb-1.5 grid size-20 place-items-center overflow-hidden rounded-full border-2 border-[#D0021B] ${dark ? 'bg-[#1e222b]' : 'bg-white'}`}>{tile.image ? <img src={imageUrl(tile.image)} alt="" className="size-[74px] object-contain" /> : <span className={p.muted}>Ảnh</span>}</div>
                   <span className="line-clamp-2">{tile.label}</span>
                 </button>
               ))}
-            </div>
+            </DanhMuc>
           )}
           {banners.length > 0 && (
             <div className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 [scrollbar-width:none]" aria-label="Banner quảng bá">
               {banners.map(({ t, i }) => (
-                <button type="button" onClick={() => (t.categoryId > 0 ? openTile('banners', i) : block('Banner chưa gắn danh mục nên không mở gì'))} key={i} className={`aspect-[2/1] w-[330px] shrink-0 snap-center overflow-hidden rounded-2xl shadow-sm ${dark ? 'bg-[#1e222b]' : 'bg-white'}`}>
+                <button type="button" onClick={() => (t.categoryId > 0 ? openTile('banners', i) : block('Banner chưa gắn danh mục nên không mở gì'))} key={i} className={`h-[150px] w-[300px] shrink-0 snap-center overflow-hidden rounded-[14px] shadow-sm ${dark ? 'bg-[#1e222b]' : 'bg-white'}`}>
                   {t.image ? <img src={imageUrl(t.image)} alt={t.label} className="size-full object-cover" /> : <div className="grid size-full place-items-center text-[14px] font-bold">{t.label}</div>}
                 </button>
               ))}
             </div>
           )}
           <section className="mt-6">
-            <div className="mb-3 flex items-center justify-between px-4"><strong className="text-[18px] font-black">Tour hot nhất</strong><button type="button" onClick={() => push({ kind: 'list', title: 'Tour hot nhất', src: 'hot' })} className="text-[13px] font-bold text-[#D0021B]">Xem tất cả →</button></div>
+            <div className="mb-3 flex items-center justify-between px-4"><strong className="text-[18px] font-bold">Tour hot nhất</strong><button type="button" onClick={() => push({ kind: 'list', title: 'Tour hot nhất', src: 'hot' })} className="text-[13px] font-bold text-[#D0021B]">Xem tất cả →</button></div>
             {home.error ? <Fail p={p} error={home.error} retry={() => home.mutate()} /> : !home.data ? <Loading p={p} /> : (
-              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
-                {home.data.hot.map((t) => <TourCard key={t.key} t={t} p={p} width={300} open={() => openTour(t.key, t.name)} />)}
-              </div>
+              <BangChuyen tours={home.data.hot} p={p} open={(t) => openTour(t.key, t.name)} />
             )}
           </section>
           <section className="mt-4 px-4">
-            <div className="mb-3 flex items-center justify-between"><strong className="text-[18px] font-black">Tour sắp khởi hành</strong><button type="button" onClick={() => push({ kind: 'list', title: 'Tour sắp khởi hành', src: 'upcoming' })} className="text-[13px] font-bold text-[#D0021B]">Xem tất cả →</button></div>
-            <div className="flex flex-col gap-4">{home.data?.upcoming.slice(0, 4).map((t) => <TourCard key={t.key} t={t} p={p} open={() => openTour(t.key, t.name)} />)}</div>
+            <div className="mb-3 flex items-center justify-between"><strong className="text-[18px] font-bold">Tour sắp khởi hành</strong><button type="button" onClick={() => push({ kind: 'list', title: 'Tour sắp khởi hành', src: 'upcoming' })} className="text-[13px] font-bold text-[#D0021B]">Xem tất cả →</button></div>
+            <div className="flex flex-col gap-5">{home.data?.upcoming.slice(0, 4).map((t) => <TourCard key={t.key} t={t} p={p} open={() => openTour(t.key, t.name)} />)}</div>
           </section>
           <section className="px-4 pb-8 pt-4">
-            <strong className="text-[18px] font-black">Tin tức & cẩm nang</strong>
+            <strong className="text-[18px] font-bold">Tin tức & cẩm nang</strong>
             <p className={`mt-2 text-[13px] ${p.muted}`}>Bản xem trước không tải tin tức.</p>
           </section>
         </div>
@@ -564,6 +688,7 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
   }
 
   const tabs: [number, Tab, string][] = [[62339, 'home', 'Tổng quan'], [61874, 'search', 'Du lịch'], [62942, 'history', 'Lịch sử'], [62591, 'notifications', 'Thông báo'], [62636, 'profile', 'Tài khoản']];
+  const nenSang = !dark && !!screen && (screen.kind === 'category' || screen.kind === 'list' || screen.kind === 'terms');
   const showTabs = !screen || screen.kind !== 'tour';
 
   return (
@@ -572,7 +697,7 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
       <div className="mx-auto" style={{ width: (W + BEZEL * 2) * scale, height: (H + BEZEL * 2) * scale }}>
         <div
           className="relative origin-top-left rounded-[64px] bg-[#1b1c20] shadow-[0_0_0_2px_#3a3b40,0_20px_50px_-12px_rgba(0,0,0,0.45)]"
-          style={{ width: W + BEZEL * 2, height: H + BEZEL * 2, padding: BEZEL, transform: `scale(${scale})`, fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Be Vietnam Pro", sans-serif' }}
+          style={{ width: W + BEZEL * 2, height: H + BEZEL * 2, padding: BEZEL, transform: `scale(${scale})`, fontFamily: '"Be Vietnam Pro", -apple-system, sans-serif' }}
         >
           {/* Nút cạnh máy */}
           <span aria-hidden="true" className="absolute -left-[3px] top-[170px] h-[32px] w-[3px] rounded-l bg-[#2a2b30]" />
@@ -581,7 +706,7 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
           <span aria-hidden="true" className="absolute -right-[3px] top-[240px] h-[96px] w-[3px] rounded-r bg-[#2a2b30]" />
           <div ref={screenRef} className={`relative isolate flex size-full select-none flex-col overflow-hidden rounded-[52px] text-[15px] leading-snug [&_input]:select-text ${p.bg}`}>
             {/* Thanh trạng thái + Dynamic Island */}
-            <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex h-[54px] items-center justify-between px-8 pt-1 text-[16px] font-semibold text-white`}>
+            <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex h-[54px] items-center justify-between px-8 pt-1 text-[16px] font-semibold ${nenSang ? 'text-[#1A1A2E]' : 'text-white'}`}>
               <span className="w-[54px] text-center">9:41</span>
               <span className="flex items-center gap-1.5">
                 <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
@@ -598,7 +723,7 @@ export function MobileHomePreview({ appearance, focus, maxHeight }: { appearance
             {/* Nút chatbot và Zalo nổi như app thật: bị khoá */}
             {showTabs && (
               <div className="absolute bottom-[104px] right-4 z-20 flex flex-col gap-3">
-                <button type="button" aria-label="Nhắn Zalo với nhân viên" onClick={() => block('Gọi / nhắn nhân viên bị tắt trong bản xem trước')} className="grid size-12 place-items-center rounded-full bg-[#0068FF] text-[13px] font-black text-white shadow-lg">Zalo</button>
+                <button type="button" aria-label="Nhắn Zalo với nhân viên" onClick={() => block('Gọi / nhắn nhân viên bị tắt trong bản xem trước')} className="grid size-12 place-items-center rounded-full bg-[#0068FF] text-[13px] font-bold text-white shadow-lg">Zalo</button>
                 <button type="button" aria-label="Chatbot bttAI" onClick={() => block('Chatbot bị tắt trong bản xem trước')} className="grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#F0323F] to-[#B8001A] text-white shadow-lg">
                   <Svg size={26}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></Svg>
                 </button>

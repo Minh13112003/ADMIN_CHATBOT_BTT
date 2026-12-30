@@ -100,6 +100,7 @@ export function App() {
         <Route path="/accounts" element={<AdminOrDept><AccountsPage /></AdminOrDept>} />
         <Route path="/customer-export" element={<AdminOnly><CustomerExportPage /></AdminOnly>} />
         <Route path="/mobile-appearance" element={<AdminOnly><MobileAppearancePage /></AdminOnly>} />
+        <Route path="/mobile-content" element={<Navigate to="/mobile-appearance?phan=company" replace />} />
         <Route path="/vouchers" element={<AdminOrDept><VouchersPage /></AdminOrDept>} />
       </Route>
       <Route path="*" element={<Navigate to="/inbox" replace />} />

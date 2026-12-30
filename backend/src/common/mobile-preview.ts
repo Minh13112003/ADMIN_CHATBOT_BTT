@@ -10,6 +10,7 @@ export type PreviewTour = {
   nights: number | null;
   price: number | null;
   departureDate: string | null;
+  returnDate: string | null;
   departurePlace: string;
 };
 
@@ -64,6 +65,7 @@ export function previewTour(r: Record<string, unknown>): PreviewTour {
     nights: num(r.nights),
     price: num(r.price),
     departureDate: str(r.departure_date) || null,
+    returnDate: str(r.destination_date) || null,
     departurePlace: str(r.departure_place),
   };
 }

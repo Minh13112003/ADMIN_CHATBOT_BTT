@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { Channel, Prisma } from '../generated/prisma/client';
 import { chonQuyTac, ngoaiGioLamViec, RuleInput } from '../common/auto-reply';
 import { chuanHoaMaTour, laCapNhatBookingCu, trangThaiTheoBooking } from '../common/deals';
+import { laTinQuangCao, NHAN_QUANG_CAO } from '../common/quang-cao';
 import { chuanHoaSoDienThoai, cungMotNguoi, doiGapNhanVien, gopTen, tomTat } from '../common/text';
 import { AssignmentService } from '../conversations/assignment.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -127,7 +128,9 @@ export class IngestService {
       const cu = await this.prisma.message.findUnique({ where: { externalMessageId: dto.externalMessageId } });
       if (cu) return { conversationId: cu.conversationId, action: 'BOT', duplicate: true };
     }
-    const canNguoi = !!dto.wantsHuman || doiGapNhanVien(dto.text);
+    // Tin chào bán dịch vụ hay có chữ "tai nạn", "cấp cứu"...: gắn nhãn Quảng cáo, không báo nhân viên.
+    const quangCao = laTinQuangCao(dto.text);
+    const canNguoi = !quangCao && (!!dto.wantsHuman || doiGapNhanVien(dto.text));
     const now = new Date();
     const rules = (await this.prisma.autoReplyRule.findMany({ where: { enabled: true } })) as RuleInput[];
 
@@ -147,6 +150,11 @@ export class IngestService {
         lastMessagePreview: tomTat(file ? tomTatDinhKem(dto.text, file.type, file.name) : dto.text),
         ...(dto.interest ? { interest: dto.interest } : {}),
       };
+
+      if (quangCao && !truoc.tags.includes(NHAN_QUANG_CAO)) {
+        data.tags = [...truoc.tags, NHAN_QUANG_CAO];
+        thongBao.push({ conversationId: truoc.id, senderType: 'SYSTEM', internal: true, text: 'Hệ thống nhận ra tin chào bán dịch vụ: gắn nhãn Quảng cáo, không báo nhân viên. Nếu nhầm, bỏ nhãn ở Thông tin khách' });
+      }
 
       let action: InboundResult['action'] = 'BOT';
       let reply: string | undefined;
@@ -214,7 +222,7 @@ export class IngestService {
 
     const id = ketQua.sau.id;
     await saveCustomerPhone(this.prisma, this.realtime, ketQua.sau.customerId, dto.text);
-    void this.ghiDiaDiem(id, ketQua.sau.customerId, ketQua.khachTin.id, dto.text, now);
+    if (!quangCao) void this.ghiDiaDiem(id, ketQua.sau.customerId, ketQua.khachTin.id, dto.text, now);
     for (const m of [ketQua.khachTin, ...ketQua.them]) this.realtime.emit('message:new', { conversationId: id, message: this.raNgoai(m) });
     this.realtime.emit('conversation:update', { id });
     if (ketQua.vuaLienHe) {

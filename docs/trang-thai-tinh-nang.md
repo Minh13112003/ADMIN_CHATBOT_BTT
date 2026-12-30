@@ -335,3 +335,16 @@ docker compose restart backend
 - Chủ dự án báo PDF nhân viên gửi từ Meta Business Suite hiện thành link `cdn.fbsbx.com` dài. Code đã có bước tải về từ trước nhưng lần đó tải không được; chưa biết lý do chính xác (xem log backend dòng "Không lưu được tệp từ Facebook", nay ghi kèm tên tệp, số giây và lỗi).
 - `FacebookService.taiTep`: nhận PDF tới 30 MB (trước 20 MB), chờ 45 giây, gửi User-Agent, lỗi thoáng qua thử lại một lần. Tên tệp lấy từ link khi Meta không gửi tên.
 - Tin cũ hoặc tải vẫn lỗi: câu "[Trang gửi tệp / ảnh: link]" hiện thành thẻ tệp / ảnh như Zalo (`lib/zalo-tin.ts`), bấm mở link Facebook (link có hạn). Tin cũ không tự tải lại.
+
+### 2026-12-28 · Nhận diện tin chào bán dịch vụ, gắn nhãn Quảng cáo (chưa đưa lên VPS, không có migration)
+- Tin mời hợp tác bảo hiểm bị báo "Khách chờ nhân viên" vì có chữ "tai nạn", "cấp cứu". Nay tự gắn nhãn Quảng cáo, không báo nhân viên, ghi một dòng nhật ký nội bộ. Nhãn hiện ở danh sách hội thoại, lọc được theo nhãn. Quy tắc ở `common/quang-cao.ts`.
+- Thanh "Cần làm" có nút "Là quảng cáo" cho tin máy bỏ sót và tin cũ: gắn nhãn, tắt báo gấp.
+- Đã kiểm tra: typecheck, 556 test, build, thử API và giao diện 1440 / 390 trên database tạm. `pnpm smoke` đang hỏng từ trước ở bước tạo sale (thiếu phòng ban) nên chưa chạy hết; đã thêm bước thử quảng cáo vào script.
+
+### 2026-12-30 · Trang Quản trị Mobile, khung iPhone khớp giao diện app mới (chưa đưa lên VPS, không có migration)
+- **Gộp thành một trang "Quản trị Mobile"** (`/mobile-appearance`, chủ dự án yêu cầu 2026-12-30; link cũ `/mobile-content` tự chuyển sang): hai khu vực Trang chủ app (Danh mục, Banner, Logo) và Tab Tài khoản (Doanh nghiệp, Văn phòng, Điều khoản, Bảo mật, Hỏi đáp), chung khung iPhone, **lưu và xuất bản riêng từng khu vực**. Điện thoại: ô chọn 8 phần và nút Xem trước dính trên đầu.
+- **Nội dung tab Tài khoản** (chỉ admin toàn quyền): sửa thông tin doanh nghiệp, văn phòng, điều khoản, chính sách bảo mật, hỏi đáp của tab Tài khoản trong app. Có Lưu nháp, Xuất bản, xem trước ngay trên iPhone. Lưu ở `app_settings` (`mobile-content`, `mobile-content-draft`). Chưa xuất bản lần nào thì app dùng nội dung gốc trong mã nguồn.
+- API: `GET /mobile-content`, `PATCH /mobile-content/draft|publish` (ADMIN), `GET /app/content` (công khai, chỉ bản đã xuất bản). Kiểm tra dữ liệu ở `common/mobile-content.ts`. Giới hạn nội dung JSON gửi lên máy chủ nâng từ 100KB lên 500KB (`main.ts`).
+- **Khung iPhone**: thẻ tour mẫu "Điện ảnh", thẻ thành viên, danh mục, chi tiết tour, tab Tài khoản vẽ lại theo app ngày 29/12.
+- **App Mobile** (`D:\App Mobile\MyFirstApp`, chưa commit): 4 màn Về BenThanh Tourist, Điều khoản, Câu hỏi thường gặp, Tài khoản đọc `/app/content` qua `hooks/useMobileContent.ts`. **Phải phát hành bản app mới** khách mới thấy; triển khai backend trước. Zalo Mini App chưa đọc nội dung này. Số 1900 6668 ở màn đăng nhập, chi tiết tour, chân trang app và số trong Chính sách bảo mật vẫn là chữ cố định.
+- Đã kiểm tra: test, build, thử lưu / xuất bản / xem trước trên database tạm ở 1440 và 390. App mới kiểm tra kiểu và eslint, **chưa mở trên điện thoại**.

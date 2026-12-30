@@ -29,7 +29,7 @@ backend/src/
   realtime/       Socket.IO, namespace /realtime
 backend/scripts/  smoke.ts (kiểm thử toàn luồng), simulate-chat.ts (dữ liệu giả)
 frontend/src/
-  App.tsx         Khai báo đường dẫn: /login, /inbox, /customers, /templates, /settings (sale và admin), /stats, /accounts (chỉ admin)
+  App.tsx         Khai báo đường dẫn: /login, /inbox, /customers, /templates, /settings (sale và admin), /stats, /accounts, /mobile-appearance (Quản trị Mobile) (chỉ admin)
   pages/          Mỗi trang một file
   components/     Shell, RequireAuth, inbox/{ConversationList,ChatPane,InfoPanel,MessageBubble}, ui
   lib/            api, types, labels, realtime
