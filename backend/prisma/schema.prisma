@@ -211,6 +211,7 @@ model Conversation {
   deals          Deal[]
   tourTags       TourInterestTag[]
   placeInterests PlaceInterest[]
+  flightTickets  FlightTicket[]
 
   @@unique([customerId, channel])
   @@index([status, lastMessageAt])
@@ -221,6 +222,32 @@ model Conversation {
   @@index([tags], type: Gin) // Lọc theo nhãn
   @@index([isAvailable, deletedAt]) // Tab Khôi phục
   @@map("conversations")
+}
+
+/// Vé máy bay đọc từ ảnh / file sale dán, gửi riêng cho khách trong chat và app (2026-12-31), xem common/ve-may-bay.ts, common/doc-ve.ts.
+model FlightTicket {
+  id             String    @id @default(uuid())
+  conversationId String
+  airline        String
+  pnr            String // Mã đặt chỗ
+  passengers     Json // [{ name, ticketNo? }]
+  flights        Json // [{ flightNo, from, to, departDate, departTime, arriveDate?, arriveTime? }], giờ địa phương
+  baggage        String?
+  note           String?
+  createdById    String?
+  sentAt         DateTime? // Lần gửi khách gần nhất, trống = chưa gửi
+  sentData       Json? // Bản khách đang thấy trong app, chỉ đổi khi sale bấm gửi
+  sentMessageId  String? // Tin mang ảnh / PDF vé gốc của lần gửi gần nhất
+  dealId         String? // Đơn tour chứa vé này trong app, ghi khi sale bấm gửi
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  deal         Deal?        @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([dealId])
+  @@map("flight_tickets")
 }
 
 model Message {
@@ -367,7 +394,8 @@ model Deal {
   tourImage        String?
   pointsAwarded    Int? // Điểm đã cộng khi Hoàn thành; có giá trị thì không cộng lần nữa
 
-  guestList DealGuest[]
+  guestList     DealGuest[]
+  flightTickets FlightTicket[]
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)

@@ -1,4 +1,5 @@
 import { tomTat } from './text';
+import { moTaLyDo } from './tat-bao';
 import { laBieuCam, TEN_BIEU_CAM } from './reactions';
 
 /**
@@ -32,6 +33,7 @@ const KENH: Record<string, string> = { zalo: 'Zalo', facebook: 'Facebook', ZALO:
 const BO_QUA = new Set([
   'POST /conversations/:id/read',
   'POST /tours/quote',
+  'POST /conversations/:id/flight-tickets/read',
   'POST /templates/:id/use',
   'POST /auto-replies/test',
   'POST /auth/logout',
@@ -106,6 +108,17 @@ export function moTaThaoTac(y: YeuCau): MucNhatKy | null {
     }
     case 'POST /conversations/:id/status':
       return conv('CONVERSATION', 'conversation.status', `Đổi trạng thái hội thoại${voi} sang ${TRANG_THAI[String(b.status)] ?? String(b.status)}`);
+    case 'POST /conversations/:id/dismiss-contact':
+      return conv('CONVERSATION', 'conversation.dismiss_contact', `Tắt báo cần nhân viên${voi}. Lý do: ${moTaLyDo(String(b.reason), chu(b.note))}`);
+    // Không ghi mã đặt chỗ: mã kèm họ tên là mở được vé trên trang hãng.
+    case 'POST /conversations/:id/flight-tickets':
+      return conv('CONVERSATION', 'flight_ticket.create', `Lưu vé máy bay ${chu(b.airline, 60)}${cho}`, String(truong(kq, 'id') ?? ''));
+    case 'PATCH /conversations/:id/flight-tickets/:ticketId':
+      return conv('CONVERSATION', 'flight_ticket.update', `Sửa vé máy bay ${chu(b.airline, 60)}${cho}`, y.params.ticketId);
+    case 'DELETE /conversations/:id/flight-tickets/:ticketId':
+      return conv('CONVERSATION', 'flight_ticket.delete', `Xoá vé máy bay${voi}`, y.params.ticketId);
+    case 'POST /conversations/:id/flight-tickets/:ticketId/send':
+      return conv('MESSAGE', 'flight_ticket.send', `Gửi thông tin vé máy bay${cho}`, y.params.ticketId);
     case 'POST /conversations/:id/customer-phone':
       return conv('CONVERSATION', 'conversation.phone', `Cập nhật số điện thoại khách ${y.khach ?? ''}: ${chu(b.phone, 30)}`.replace(/\s+/g, ' '));
     case 'PATCH /conversations/:id': {

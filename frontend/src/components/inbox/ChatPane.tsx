@@ -4,7 +4,7 @@ import useSWR, { mutate as globalMutate } from 'swr';
 import { ApiError, del, fetcher, linkTep, loiCua, patch, post, postForm } from '@/lib/api';
 import type { Sticker } from '../StickerLibrary';
 import { rememberSticker, StickerPicker } from './StickerPicker';
-import { CHANNEL, dinhDangSo, NHAN_QUANG_CAO, STATUS, trieu } from '@/lib/labels';
+import { CHANNEL, dinhDangSo, LY_DO_TAT_BAO, STATUS, trieu } from '@/lib/labels';
 import { useRealtime } from '@/lib/realtime';
 import type { Channel, Conversation, Deal, Me, Message, MessageHit, Person, ReactionKey, Template, TourTag } from '@/lib/types';
 import { TagTourDialog, xemTinTrongChat } from './TourTags';
@@ -15,6 +15,7 @@ import { CloseDealDialog } from './CloseDealDialog';
 import { dungLuong, MessageBubble, type ThaoTacTin } from './MessageBubble';
 import { QuickReplyPicker } from './QuickReplyPicker';
 import { SoDienThoaiDialog } from './SoDienThoai';
+import { VeMayBayDialog } from './VeMayBay';
 import { TimBaiVietDialog } from '../BaiVietZalo';
 import { TourFileLibrary, type TourFile } from '../TourFileLibrary';
 import { Icon } from '../icons';
@@ -33,6 +34,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
   const [taiKhoanApp, setTaiKhoanApp] = useState(false);
   const [dongBoZalo, setDongBoZalo] = useState(false);
   const [timBai, setTimBai] = useState(false);
+  const [veMayBay, setVeMayBay] = useState(false);
   // Link bài viết Zalo vừa chọn, chuyển xuống ô soạn tin (n tăng mỗi lần để chọn lại cùng link vẫn chèn).
   const [chenLink, setChenLink] = useState<{ link: string; n: number } | null>(null);
   // Thông báo sau khi đồng bộ tin cũ Zalo xong (hộp tự đóng, báo ở góc dưới vài giây).
@@ -45,7 +47,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [ghimTin, setGhimTin] = useState<Message | null>(null);
   const [timTin, setTimTin] = useState(false);
-  const [loiNhan, setLoiNhan] = useState('');
+  const [tatBao, setTatBao] = useState(false);
   const { data: tags, mutate: mutateTags } = useSWR<TourTag[]>(`/conversations/${id}/tour-tags`, fetcher);
   const { clearPing } = useRealtime();
   const daDoc = useRef(false);
@@ -66,21 +68,14 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
   useEffect(() => {
     setReplyTo(null);
     setTimTin(false);
-    setLoiNhan('');
+    setTatBao(false);
+    setVeMayBay(false);
   }, [id]);
 
   if (error) return <p className="m-auto p-6 text-sm text-brand-text">Không tải được hội thoại này.</p>;
   if (!conv) return <p className="m-auto p-6 text-sm text-muted">Đang tải...</p>;
 
   const refresh = (c: Conversation) => mutate(c, { revalidate: false });
-  const danhDauQuangCao = async () => {
-    setLoiNhan('');
-    try {
-      await refresh(await patch<Conversation>(`/conversations/${id}`, { tags: [...conv.tags.filter((t) => t !== NHAN_QUANG_CAO), NHAN_QUANG_CAO] }));
-    } catch (e) {
-      setLoiNhan(loiCua(e));
-    }
-  };
   const donChoTatCa = deals?.filter((d) => d.status === 'PENDING' && d.conversationId === id) ?? [];
   const donCho = donChoTatCa[0];
   const choNhanVien = conv.status === 'CONTACT' && conv.mode === 'BOT';
@@ -127,7 +122,7 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
             Chốt tour
           </button>
-          <div className="relative"><button type="button" aria-label="Thêm thao tác hội thoại" aria-expanded={chatMenu} onClick={() => setChatMenu(!chatMenu)} className="btn btn-secondary btn-icon size-10 text-lg leading-none">⋯</button>{chatMenu && <div className="absolute right-0 top-12 z-20 w-56 rounded-lg border border-line bg-surface p-1 shadow-lg"><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setPanelOpen(true); setChatMenu(false); }}>Xem hồ sơ khách</button><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setHeaderHandover(true); setChatMenu(false); }}>Chuyển cho đồng nghiệp</button>{conv.role === 'OWNER' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { void post<Conversation>(`/conversations/${id}/give-back`).then(refresh); setChatMenu(false); }}>Trả lại cho bot</button>}<button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill sm:hidden" onClick={() => { setCloseNew(true); setChatMenu(false); }}>Chốt tour</button>{me?.role === 'ADMIN' && conv.channel === 'ZALO' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setDongBoZalo(true); setChatMenu(false); }}>Đồng bộ tin cũ từ Zalo</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTimBai(true); setChatMenu(false); }}>Tìm bài viết Zalo</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setCapSdt(true); setChatMenu(false); }}>{conv.customer.phone ? 'Sửa số điện thoại khách' : 'Cập nhật số điện thoại khách'}</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTaiKhoanApp(true); setChatMenu(false); }}>Tài khoản app của khách</button>}{me?.role === 'ADMIN' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm font-semibold text-brand-text hover:bg-brand-soft" onClick={() => { setXoaHoiThoai(true); setChatMenu(false); }}>Xoá hội thoại</button>}</div>}</div>
+          <div className="relative"><button type="button" aria-label="Thêm thao tác hội thoại" aria-expanded={chatMenu} onClick={() => setChatMenu(!chatMenu)} className="btn btn-secondary btn-icon size-10 text-lg leading-none">⋯</button>{chatMenu && <div className="absolute right-0 top-12 z-20 w-56 rounded-lg border border-line bg-surface p-1 shadow-lg"><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setPanelOpen(true); setChatMenu(false); }}>Xem hồ sơ khách</button><button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setHeaderHandover(true); setChatMenu(false); }}>Chuyển cho đồng nghiệp</button>{conv.role === 'OWNER' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { void post<Conversation>(`/conversations/${id}/give-back`).then(refresh); setChatMenu(false); }}>Trả lại cho bot</button>}<button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill sm:hidden" onClick={() => { setCloseNew(true); setChatMenu(false); }}>Chốt tour</button>{me?.role === 'ADMIN' && conv.channel === 'ZALO' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setDongBoZalo(true); setChatMenu(false); }}>Đồng bộ tin cũ từ Zalo</button>}{!chiXem && conv.status === 'CONTACT' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTatBao(true); setChatMenu(false); }}>Tắt báo cần nhân viên</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setVeMayBay(true); setChatMenu(false); }}>Vé máy bay của khách</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTimBai(true); setChatMenu(false); }}>Tìm bài viết Zalo</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setCapSdt(true); setChatMenu(false); }}>{conv.customer.phone ? 'Sửa số điện thoại khách' : 'Cập nhật số điện thoại khách'}</button>}{!chiXem && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-fill" onClick={() => { setTaiKhoanApp(true); setChatMenu(false); }}>Tài khoản app của khách</button>}{me?.role === 'ADMIN' && <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm font-semibold text-brand-text hover:bg-brand-soft" onClick={() => { setXoaHoiThoai(true); setChatMenu(false); }}>Xoá hội thoại</button>}</div>}</div>
           <button
             type="button"
             onClick={() => setPanelOpen(!panelOpen)}
@@ -146,9 +141,8 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
 
         {conv.channel === 'ZALO' && <KhungZalo lan={conv.lastCustomerMessageAt ?? null} />}
         {conv.channel === 'FACEBOOK' && <KhungZalo fb lan={conv.lastCustomerMessageAt ?? null} />}
-        {(choNhanVien || donCho) && <div className="flex min-h-12 items-center gap-2 border-b border-amber-line bg-auto-soft px-3 py-1.5 text-sm text-amber-ink"><strong className="shrink-0">Cần làm:</strong><span className="min-w-0 flex-1 truncate">{donCho ? `Gọi khách xác nhận đơn ${donCho.tourName} (${trieu(donCho.amount)})` : conv.assignee ? `Khách chờ nhân viên ${conv.assignee.fullName}` : 'Khách đang chờ nhân viên'}</span>{conv.customer.phone && <a className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" href={`tel:${conv.customer.phone}`}>Gọi khách</a>}{!donCho && !chiXem && <button type="button" className="btn btn-secondary min-h-11 shrink-0" title="Gắn nhãn Quảng cáo và tắt báo cần nhân viên" onClick={() => void danhDauQuangCao()}>Là quảng cáo</button>}{donCho && <button type="button" className="btn btn-primary" onClick={() => setXacNhan(donCho)}>Xác nhận đơn</button>}</div>}
+        {(choNhanVien || donCho) && <div className="flex min-h-12 items-center gap-2 border-b border-amber-line bg-auto-soft px-3 py-1.5 text-sm text-amber-ink"><strong className="shrink-0">Cần làm:</strong><span className="min-w-0 flex-1 truncate">{donCho ? `Gọi khách xác nhận đơn ${donCho.tourName} (${trieu(donCho.amount)})` : conv.assignee ? `Khách chờ nhân viên ${conv.assignee.fullName}` : 'Khách đang chờ nhân viên'}</span>{conv.customer.phone && <a className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-semibold border-field bg-surface" href={`tel:${conv.customer.phone}`}>Gọi khách</a>}{!donCho && !chiXem && <button type="button" className="btn btn-secondary min-h-11 shrink-0" title="Tắt báo cần nhân viên, chọn lý do" onClick={() => setTatBao(true)}>Tắt báo</button>}{donCho && <button type="button" className="btn btn-primary" onClick={() => setXacNhan(donCho)}>Xác nhận đơn</button>}</div>}
 
-        {loiNhan && <div className="px-3 py-1.5"><ErrorText>{loiNhan}</ErrorText></div>}
         {timTin && <TimTinTrongChat id={id} onClose={() => setTimTin(false)} />}
         <MessageList id={id} kenh={conv.channel} seenAt={conv.customerSeenAt} onReply={setReplyTo} onPin={chiXem ? undefined : setGhimTin} focusId={focusId} meId={chiXem ? undefined : me?.id} />
         {chiXem ? <p className="border-t border-line bg-fill px-4 py-3 text-center text-sm text-muted">Bạn chỉ được xem hội thoại này.</p> : <Composer conv={conv} onChange={refresh} replyTo={replyTo} clearReply={() => setReplyTo(null)} chenLink={chenLink} />}
@@ -172,6 +166,8 @@ export function ChatPane({ id, onBack }: { id: string; onBack: () => void }) {
       {capSdt && <SoDienThoaiDialog conv={conv} onClose={() => setCapSdt(false)} />}
       {taiKhoanApp && <TaiKhoanAppDialog id={id} onClose={() => setTaiKhoanApp(false)} onNeedPhone={() => { setTaiKhoanApp(false); setCapSdt(true); }} />}
       {xoaHoiThoai && <XoaHoiThoaiDialog id={id} ten={conv.customer.name} onClose={() => setXoaHoiThoai(false)} onXong={() => { setXoaHoiThoai(false); onBack(); void globalMutate((k) => typeof k === 'string' && (k.startsWith('/conversations') || k.startsWith('/customers') || k.startsWith('/stats')), undefined, { revalidate: true }); }} />}
+      {veMayBay && <VeMayBayDialog conv={conv} onClose={() => setVeMayBay(false)} />}
+      {tatBao && <TatBaoDialog conv={conv} onClose={() => setTatBao(false)} onDone={refresh} />}
       {headerHandover && <HandoverDialog conv={conv} onClose={() => setHeaderHandover(false)} onDone={refresh} />}
       {ghimTin && <TagTourDialog conv={conv} tags={tags ?? []} ghimSan={ghimTin} onClose={() => setGhimTin(null)} onDone={() => void mutateTags()} />}
     </div>
@@ -852,6 +848,56 @@ function Composer({
       )}
       {quickOpen && <QuickReplyPicker onClose={() => { setQuickOpen(false); requestAnimationFrame(() => textarea.current?.focus()); }} onChoose={chooseQuick} />}
     </div>
+  );
+}
+
+/** Tắt báo "khách cần nhân viên": bắt buộc chọn lý do, lưu vào nhật ký nội bộ. */
+function TatBaoDialog({ conv, onClose, onDone }: { conv: Conversation; onClose: () => void; onDone: (c: Conversation) => unknown }) {
+  // Giữ lần báo lúc mở hộp: khách đòi gặp lại trong lúc đang chọn thì backend từ chối, không tắt nhầm lần mới.
+  const [lanBao] = useState(conv.contactRequestedAt ?? null);
+  const [lyDo, setLyDo] = useState('');
+  const [note, setNote] = useState('');
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+
+  const gui = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!lyDo) return setLoi('Chọn một lý do');
+    if (lyDo === 'KHAC' && !note.trim()) return setLoi('Ghi rõ lý do tắt báo');
+    setDang(true);
+    setLoi('');
+    try {
+      await onDone(await post<Conversation>(`/conversations/${conv.id}/dismiss-contact`, { reason: lyDo, ...(note.trim() ? { note: note.trim() } : {}), ...(lanBao ? { requestedAt: lanBao } : {}) }));
+      onClose();
+    } catch (err) {
+      setLoi(loiCua(err));
+      setDang(false);
+    }
+  };
+
+  return (
+    <Dialog title="Tắt báo cần nhân viên" onClose={onClose}>
+      <form onSubmit={gui} className="flex flex-col gap-3">
+        <fieldset className="flex flex-col">
+          <legend className="mb-1 text-sm font-semibold">Vì sao tắt báo?</legend>
+          {LY_DO_TAT_BAO.map((l) => (
+            <label key={l.ma} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm ${lyDo === l.ma ? 'bg-brand-soft' : 'hover:bg-fill'}`}>
+              <input type="radio" name="ly-do-tat-bao" value={l.ma} checked={lyDo === l.ma} onChange={() => { setLyDo(l.ma); setLoi(''); }} className="size-4 shrink-0 accent-brand" />
+              <span className="min-w-0">{l.ten}{l.mo && <span className="block text-xs text-muted">{l.mo}</span>}</span>
+            </label>
+          ))}
+        </fieldset>
+        <Field label={lyDo === 'KHAC' ? 'Ghi rõ lý do' : 'Ghi chú (không bắt buộc)'}>
+          <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} className={inputClass} />
+        </Field>
+        <p className="text-xs text-muted">Lý do và tên bạn được lưu trong nhật ký nội bộ, khách không thấy. Khách cần gặp nhân viên lần nữa thì hệ thống vẫn báo. Khách cần gọi lại sau thì dùng Hẹn nhắc lại.</p>
+        <ErrorText>{loi}</ErrorText>
+        <div className="mt-1 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className={secondaryClass}>Huỷ</button>
+          <button type="submit" disabled={dang} className={primaryClass}>Tắt báo</button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

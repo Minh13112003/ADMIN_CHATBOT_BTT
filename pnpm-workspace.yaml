@@ -11,6 +11,7 @@ allowBuilds:
   unrs-resolver: false
   '@parcel/watcher': false
   esbuild: true
+  tesseract.js: false
 
 minimumReleaseAgeExclude:
   - vite@8.3.6

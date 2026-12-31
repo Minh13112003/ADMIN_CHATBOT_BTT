@@ -2,10 +2,11 @@ import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Pa
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Channel, ConversationStatus, Role } from '../generated/prisma/client';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { AuthUser, CurrentUser, Roles } from '../auth/auth.decorators';
 import { ConversationScopeGuard } from './scope.guard';
 import { GIOI_HAN_TEP_TOI_DA } from '../common/attachments';
+import { MA_LY_DO_TAT_BAO, type MaLyDoTatBao } from '../common/tat-bao';
 import { ConversationsService } from './conversations.service';
 
 class ListQuery {
@@ -57,6 +58,13 @@ class SearchMessagesQuery {
   @IsString() @MinLength(1) @MaxLength(100) q: string;
   /** Chỉ tìm trong một hội thoại (dòng tìm tin trong khung chat). */
   @IsOptional() @IsUUID() conversationId?: string;
+}
+
+class DismissContactDto {
+  @IsIn(MA_LY_DO_TAT_BAO, { message: 'Chọn lý do tắt báo' }) reason: MaLyDoTatBao;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+  /** Lần báo người bấm đang thấy: khách vừa đòi gặp lại thì không tắt nhầm lần báo mới. */
+  @IsOptional() @IsDateString() requestedAt?: string;
 }
 
 class StatusDto {
@@ -171,6 +179,13 @@ export class ConversationsController {
   @HttpCode(200)
   status(@CurrentUser() me: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: StatusDto) {
     return this.svc.setStatus(me, id, dto.status);
+  }
+
+  /** Tắt báo "khách cần nhân viên", bắt buộc có lý do. */
+  @Post(':id/dismiss-contact')
+  @HttpCode(200)
+  tatBao(@CurrentUser() me: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DismissContactDto) {
+    return this.svc.tatBao(me, id, dto);
   }
 
   /** Nhập số điện thoại cho khách (khách Zalo không có sẵn số). */

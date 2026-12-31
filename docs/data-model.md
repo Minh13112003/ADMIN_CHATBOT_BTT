@@ -68,6 +68,10 @@ Migration `20261208083228_chat_noi_bo` thêm 4 bảng mới, không đổi bản
 - `internal_messages`: `senderId` trống = dòng hệ thống ("Minh đã thêm Mai vào nhóm"); `replyToId`; `mentions` (id người được @, `all` = @Tất cả); 4 cột file như `messages`; `editedAt`, `recalledAt` (thu hồi: API trả chữ rỗng, file không còn link nhưng vẫn giữ trong nơi lưu), `pinnedAt`/`pinnedById` (chỉ ghim tin, không ghim hội thoại). Chỉ mục (`chatId`, `createdAt`) và (`chatId`, `pinnedAt`).
 - `internal_reactions`: khoá (`messageId`, `userId`), `emoji` cùng 6 mã như biểu cảm tin khách.
 
+## Vé máy bay (2026-12-31)
+
+Migration `20261231032052_flight_tickets` thêm bảng `flight_tickets`, không đổi bảng cũ, không cần sửa SQL chatbot. Mỗi dòng là một mã đặt chỗ sale nhập cho một hội thoại: `airline`, `pnr`, `passengers` và `flights` (JSON, cấu trúc ở `common/ve-may-bay.ts`), `baggage`, `note`, `sentAt` (lần gửi khách gần nhất). Tin đã gửi và file đính kèm nằm ở `messages`. Migration `20261231060000_flight_ticket_app` thêm `sentData` (bản khách đang thấy trong app, chỉ đổi khi bấm gửi) và `sentMessageId` (tin mang ảnh / PDF vé gốc). Migration `20261231090000_flight_ticket_deal` thêm `dealId` (đơn tour chứa vé trong app, ghi khi bấm gửi; xoá đơn thì thành trống). Xoá hẳn hội thoại thì vé mất theo.
+
 ## Chỉ mục và dung lượng
 
 Đo trên database thử 1 triệu tin, 20.000 khách (ngày 2026-11-06):

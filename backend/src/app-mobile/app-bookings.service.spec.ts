@@ -35,13 +35,21 @@ function dung(daDat = 0) {
   const assignment = { chia: jest.fn(async () => ({ id: 'u1', fullName: 'Thảo' })) };
   const realtime = { emit: jest.fn() };
   const notifications = { baoDon: jest.fn() };
-  const svc = new AppBookingsService(prisma as never, catalog as never, pricing as never, assignment as never, realtime as never, notifications as never);
+  const svc = new AppBookingsService(prisma as never, catalog as never, pricing as never, assignment as never, realtime as never, notifications as never, { cuaDon: jest.fn().mockResolvedValue([]), demTheoDon: jest.fn().mockResolvedValue(new Map([['d1', 1]])) } as never);
   return { svc, prisma, tx, pricing, realtime, notifications };
 }
 
 const me = { id: 'a1', customerId: 'c1' };
 
 describe('AppBookingsService', () => {
+  it('lịch sử: đơn đã có vé thì báo số vé, đơn khác là 0', async () => {
+    const { svc, prisma } = dung();
+    const don = (id: string) => ({ id, tourName: 'Tour', guests: 1, amount: 0n, guestList: [], createdAt: new Date(), updatedAt: new Date(), departureDate: null, returnDate: null, bookingStatus: 'CONFIRMED' });
+    Object.assign(prisma.deal, { findMany: jest.fn().mockResolvedValue([don('d1'), don('d2')]), count: jest.fn().mockResolvedValue(2) });
+    const r = (await svc.lichSu(me)) as unknown as { items: { id: string; ticketCount: number }[] };
+    expect(r.items.map((i) => [i.id, i.ticketCount])).toEqual([['d1', 1], ['d2', 0]]);
+  });
+
   it('đặt tour: tạo đơn chờ xác nhận, hội thoại lên đầu ở trạng thái Chờ xử lý, chia sale, báo nhân viên', async () => {
     const { svc, tx, pricing, realtime } = dung();
     const r = await svc.datTour(me, { tourKey: 'tk1', departureKey: 'd1', adults: 2, children: 1, guests: [{ fullName: 'Nguyễn Văn An', dateOfBirth: '1990-01-02' }] });

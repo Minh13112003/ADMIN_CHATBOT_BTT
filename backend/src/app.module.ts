@@ -27,6 +27,10 @@ import { AppSettingsService } from './app-settings/app-settings.service';
 import { ConversationsController, CustomersController, MessagesController } from './conversations/conversations.controller';
 import { DealsController } from './conversations/deals.controller';
 import { ConversationsService } from './conversations/conversations.service';
+import { FlightTicketsController } from './conversations/flight-tickets.controller';
+import { FlightTicketsService } from './conversations/flight-tickets.service';
+import { TicketReaderService } from './conversations/ticket-reader.service';
+import { AppFlightTicketsService } from './app-mobile/app-flight-tickets.service';
 import { HealthController } from './health.controller';
 import { IngestController, IngestKeyGuard } from './ingest/ingest.controller';
 import { IngestService } from './ingest/ingest.service';
@@ -125,6 +129,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     ActivityController,
     BroadcastsController,
     ConversationsController,
+    FlightTicketsController,
     CustomersController,
     CustomerExportController,
     DealsController,
@@ -154,6 +159,7 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     TourInterestService,
     AppAccountService,
     AppBookingsService,
+    AppFlightTicketsService,
     AppExtrasService,
     AppNotificationsService,
     AppAuthGuard,
@@ -162,6 +168,8 @@ import { NoiBoService } from './noi-bo/noi-bo.service';
     PricingService,
     ConversationScopeGuard,
     ConversationsService,
+    FlightTicketsService,
+    TicketReaderService,
     AssignmentService,
     AppSettingsService,
     StatsService,

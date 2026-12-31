@@ -49,6 +49,16 @@ export function thoiLuong(giay: number | null) {
 
 /** Backend tự gắn nhãn này cho tin chào bán dịch vụ (`common/quang-cao.ts`), giữ đúng chữ. */
 export const NHAN_QUANG_CAO = 'Quảng cáo';
+/** Lý do tắt báo cần nhân viên, mã phải khớp `common/tat-bao.ts` ở backend. */
+export const LY_DO_TAT_BAO: { ma: string; ten: string; mo: string }[] = [
+  { ma: 'QUANG_CAO', ten: 'Quảng cáo, chào bán dịch vụ', mo: 'Tự gắn nhãn Quảng cáo' },
+  { ma: 'NHAN_SAI', ten: 'Nhận diện sai', mo: 'Khách không cần nhân viên, máy hiểu nhầm' },
+  { ma: 'TIN_RAC', ten: 'Tin rác, nhắn thử hoặc nhắn nhầm', mo: '' },
+  { ma: 'DA_LIEN_HE', ten: 'Đã gọi hoặc nhắn khách ở kênh khác', mo: '' },
+  { ma: 'TRUNG', ten: 'Trùng với hội thoại khác của khách', mo: '' },
+  { ma: 'KHACH_THOI', ten: 'Khách báo không cần hỗ trợ nữa', mo: '' },
+  { ma: 'KHAC', ten: 'Lý do khác', mo: 'Cần ghi rõ' },
+];
 export const TAGS = ['Khách đoàn', 'Tour Tết', 'Nước ngoài', 'Trong nước', 'Cần gọi lại', NHAN_QUANG_CAO];
 
 export const dinhDangSo = (phone: string | null) => (phone ? (phone.startsWith('+') ? phone : `${phone.slice(0, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}`) : 'Chưa có số điện thoại');

@@ -15,6 +15,12 @@
 - Tích hợp API thanh toán: khách chốt tour xong chuyển khoản cọc 50%. Hiện sale tự bấm "Đã cọc" / "Đã thanh toán" ở đơn đặt từ app (cột Đơn tour). Khi có API thì đơn tự chuyển Đã cọc khi nhận tiền cọc, Đã thanh toán khi đủ tiền.
 - Thông báo đẩy Firebase cho app (chủ dự án để sau): backend đã lưu `app_accounts.fcmToken`, chưa gửi.
 
+## Việc còn nợ: tài khoản đoàn / doanh nghiệp (chủ dự án để sau, ghi 2026-12-31)
+- **Ý chủ dự án:** sale tạo tài khoản đoàn; người đứng ra đặt là trưởng đoàn và vẫn có tài khoản riêng; các thành viên trong danh sách Word trưởng đoàn gửi (họ tên, SĐT) được thêm tài khoản hàng loạt và thấy tour đoàn trong lịch sử tour; mốc hạng của đoàn cao gấp đôi mốc cá nhân.
+- **Góp ý đã gửi, chưa chốt:** x2 vẫn chưa đủ (đơn 1 tỷ lên thẳng Ruby), khuyên x10 hoặc x5; trưởng đoàn dùng một lần đăng nhập vì tên đăng nhập = SĐT, thêm mục "Đoàn của tôi"; hồ sơ đoàn thuộc công ty, đổi được trưởng đoàn; điểm chỉ cộng cho đoàn; thành viên không thấy tổng tiền và SĐT người khác; sale xem lại danh sách trước khi tạo; cấp mật khẩu khi thành viên cần thay vì gửi cả danh sách.
+- **Cần chốt trước khi làm:** hệ số mốc hạng; cách cấp mật khẩu. Có migration và cần bản app mới.
+- Hiện đơn khách tự đặt trong app (tối đa 50 người lớn) vẫn cộng đủ điểm cho một tài khoản.
+
 ## Chờ chủ dự án quyết định
 - Cùng SĐT, tên khác hẳn: đang yêu cầu nhập lại.
 - Doanh thu Zalo, Facebook: đang để sale nhập khi chốt.

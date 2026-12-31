@@ -348,3 +348,26 @@ docker compose restart backend
 - **Khung iPhone**: thẻ tour mẫu "Điện ảnh", thẻ thành viên, danh mục, chi tiết tour, tab Tài khoản vẽ lại theo app ngày 29/12.
 - **App Mobile** (`D:\App Mobile\MyFirstApp`, chưa commit): 4 màn Về BenThanh Tourist, Điều khoản, Câu hỏi thường gặp, Tài khoản đọc `/app/content` qua `hooks/useMobileContent.ts`. **Phải phát hành bản app mới** khách mới thấy; triển khai backend trước. Zalo Mini App chưa đọc nội dung này. Số 1900 6668 ở màn đăng nhập, chi tiết tour, chân trang app và số trong Chính sách bảo mật vẫn là chữ cố định.
 - Đã kiểm tra: test, build, thử lưu / xuất bản / xem trước trên database tạm ở 1440 và 390. App mới kiểm tra kiểu và eslint, **chưa mở trên điện thoại**.
+
+### 2026-12-31 · Tắt báo cần nhân viên kèm lý do (chưa đưa lên VPS, không có migration)
+- Nút "Tắt báo" thay nút "Là quảng cáo" ở thanh Cần làm, thêm mục trong menu ⋯. `POST /conversations/:id/dismiss-contact` (`reason`, `note`, `requestedAt`), 7 lý do ở `common/tat-bao.ts`. Khách vừa đòi gặp lại lúc hộp đang mở thì trả 409, không tắt mất lần báo mới.
+- Đổi trạng thái bằng tay ở cột Thông tin khách vẫn tắt được báo mà không hỏi lý do.
+- Đã kiểm tra: typecheck, 570 test, build, bấm thử trên database tạm ở 1440 và 390.
+- Điểm hạng cho khách đoàn / doanh nghiệp: chủ dự án để sau, ghi ở mục nợ của `docs/roadmap.md`.
+
+### 2026-12-31 · Vé máy bay sale nhập tay, gửi riêng cho khách (chưa đưa lên VPS, CÓ migration `20261231032052_flight_tickets`)
+- Menu ⋯ của hội thoại → "Vé máy bay của khách": hãng, mã đặt chỗ, chuyến đi / về, hành khách, hành lý, lưu ý; xem trước đúng tin khách nhận; kèm PDF hoặc ảnh; sửa, gửi lại, xoá. API `/conversations/:id/flight-tickets`. Migration chỉ thêm một bảng.
+- Không tự tra vé: Amadeus Self-Service đã đóng 17/07/2026, hãng Việt Nam không thấy có API công khai.
+- Đã kiểm tra: typecheck, 585 test backend, build, bấm thử trên database tạm ở 1440 và 390 (kênh web). **Chưa thử** gửi qua Zalo, Facebook thật và trên VPS.
+
+### 2026-12-31 · Vé máy bay: dán ảnh / file / link, máy tự đọc, hiện trong app (chưa đưa lên VPS, CÓ migration `20261231060000_flight_ticket_app`)
+- Thay phần nhập tay ở mục trên. `POST /conversations/:id/flight-tickets/read` đọc ảnh, PDF (cả bản quét), .docx, .xlsx, link; chạy trên máy chủ bằng Tesseract, unpdf, fflate, không gọi AI, không lưu bản đọc. Nhận loại file theo nội dung; tải link có chống SSRF. Không phải vé thì báo lý do.
+- Đọc theo quy tắc nên mẫu vé lạ có thể thiếu hoặc nhầm: thiếu thì mở ô cần bổ sung, khó ghép thì cảnh báo; đọc hỏng hẳn mới có nút tự nhập.
+- App: màn Vé máy bay riêng trong Tài khoản **đã bỏ**, xem mục dưới.
+- Đã kiểm tra: 600 test, build, bấm thử trên database tạm ở 1440 và 390 px, 10 file vé mẫu tự tạo. Chưa thử: vé thật của hãng, link Google / OneDrive thật, Zalo / Facebook thật, VPS, điện thoại thật.
+
+### 2026-12-31 · Vé máy bay nằm trong đúng đơn tour (chưa đưa lên VPS, CÓ migration `20261231090000_flight_ticket_deal`)
+- Chủ dự án chốt: khách xem vé trong tour đã đặt, không tách ra Tài khoản. Hộp vé có ô "Vé này của tour nào", máy chọn sẵn theo ngày bay; vé hiện trong chi tiết đơn của app, thông báo mở thẳng đơn. Bỏ `GET /app/flight-tickets`.
+- Thẻ tour ở màn Lịch sử của app hiện "Đã có vé máy bay" khi sale đã gửi vé (`ticketCount`), bấm vào mở vé trong đơn.
+- Đơn sale tự tạo khi chốt (không đặt trong app) chưa hiện trong app, nên vé của đơn đó chỉ tới khách qua chat.
+- Đã kiểm tra: typecheck, 603 test, build, bấm thử trên database tạm ở 1440 và 390 px với khách có 2 đơn; màn đơn tour của app xem ở chế độ web với dữ liệu thử. Chưa thử VPS, điện thoại thật.

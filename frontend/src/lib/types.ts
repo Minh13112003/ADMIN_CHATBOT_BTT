@@ -43,6 +43,8 @@ export type Conversation = {
   followUp: { at: string; note: string | null; by: Person | null } | null;
   /** Lần cuối khung chat phía khách mở và lấy tin nhân viên. */
   customerSeenAt: string | null;
+  /** Lần khách đòi gặp nhân viên gần nhất. */
+  contactRequestedAt?: string | null;
   /** Lần cuối khách nhắn (khung 48 giờ của Zalo tính từ đây). */
   lastCustomerMessageAt?: string | null;
   lastMessageAt: string;
@@ -234,6 +236,28 @@ export type TourTag = {
   /** Lần thứ mấy tour này được gắn trong hội thoại. */
   time: number;
   message: { id: string; text: string; senderType: Message['senderType']; staffLabel: string | null; createdAt: string };
+};
+
+export type FlightTicket = {
+  id: string;
+  airline: string;
+  pnr: string;
+  passengers: { name: string; ticketNo?: string }[];
+  flights: { flightNo: string; from: string; to: string; departDate: string; departTime: string; arriveDate?: string; arriveTime?: string }[];
+  baggage: string | null;
+  note: string | null;
+  sentAt: string | null;
+  createdAt: string;
+  /** Đúng nội dung tin khách sẽ nhận. */
+  preview: string;
+  /** Đơn tour chứa vé này trong app, có sau khi gửi. */
+  dealId: string | null;
+};
+export type FlightTicketDeal = { id: string; tourName: string; departureDate: string | null; returnDate: string | null; /** Đơn khách thấy được trong app. */ inApp: boolean };
+export type FlightTicketList = {
+  deals: FlightTicketDeal[];
+  /** `suggestedDealId`: đơn khớp ngày bay; `mismatchDealIds`: đơn lệch ngày bay, để cảnh báo. */
+  items: (FlightTicket & { suggestedDealId: string | null; mismatchDealIds: string[] })[];
 };
 
 export type VoucherStatus = 'ACTIVE' | 'SCHEDULED' | 'EXPIRED' | 'PAUSED' | 'USED_UP';

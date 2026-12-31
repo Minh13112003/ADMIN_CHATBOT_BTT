@@ -15,6 +15,7 @@ import { AttachmentsService, HAN_LINK_KHACH_GIAY, TepDaLuu } from '../storage/at
 import { tomTatDinhKem } from '../common/attachments';
 import { laTinSticker, TIN_DA_THU_HOI } from '../common/zalo';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { cheVe } from '../common/ve-may-bay';
 import { BookingStatusDto, BotReplyDto, DealDto, HistoryDto, IdentifyDto, InboundDto, UsageDto } from './ingest.dto';
 
 export const DA_BAO_NHAN_VIEN = 'Mình đã báo nhân viên. Nhân viên sẽ phản hồi bạn ngay trong khung chat này nhé.';
@@ -28,6 +29,7 @@ type InboundResult = {
   reply?: string;
   duplicate?: boolean;
 };
+
 
 @Injectable()
 export class IngestService {
@@ -614,6 +616,6 @@ export class IngestService {
       take: 20,
       select: { text: true, createdAt: true, attachmentType: true, attachmentName: true },
     });
-    return { items: rows.reverse().map((m) => ({ createdAt: m.createdAt, text: m.text, attachmentType: m.attachmentType, attachmentName: m.attachmentName })) };
+    return { items: rows.reverse().map((m) => ({ createdAt: m.createdAt, text: cheVe(m.text), attachmentType: m.attachmentType, attachmentName: m.attachmentName })) };
   }
 }

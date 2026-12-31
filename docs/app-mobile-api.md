@@ -26,6 +26,7 @@ Chủ dự án chốt 2026-11-16: chuyển các API mà app Mobile (`D:\App Mobi
 | `POST /users/me/fcm-token` | `/app/users/me/fcm-token` | 1 | Xong (chỉ lưu token, chưa gửi thông báo đẩy) |
 | `POST /bookings`, `GET /bookings/me`, `GET /bookings/:id`, `GET /bookings/laravel-seats` | `/app/bookings...` | 2 | Xong. Giá lấy từ website, không tin giá app gửi. `bookings/me` trả `{items, meta}` như app cũ. `id` đơn cũng là `orderCode` để chatbot đặt hộ không tạo đơn trùng |
 | `GET /vouchers` | `/app/vouchers` | 2 | Xong, cần đăng nhập. Dùng chung voucher trang Voucher, chỉ mã khách đang dùng được (đúng hạng, chưa hết lượt tháng), trả `{items, meta}` |
+| (mới 2026-12-31) | `GET /app/bookings/:id` trả thêm `tickets` | | Vé máy bay sale đã gửi cho **đúng đơn đó** (chuyến bay, mã đặt chỗ, hành khách, link vé gốc có hạn 7 ngày); chưa có thì mảng rỗng. Danh sách `GET /app/bookings` trả `ticketCount` (số vé đã gửi) để màn Lịch sử báo "Đã có vé máy bay". Không có API vé riêng. Đã sửa app, chưa chạy trên máy thật |
 | `GET /departures/tour/:id` | `/app/departures/tour/:tourKey` | 2 | Xong, ngày khởi hành từ website kèm số chỗ còn |
 | `GET /notifications`, `unread-count`, `read-all`, `:id/read` | `/app/notifications...` | 3 | Xong. Tạo khi đơn đổi trạng thái (xác nhận, cọc, thanh toán, đi tour, hoàn thành, huỷ, hoàn tiền). Chưa có thông báo đẩy |
 | `GET/POST/PATCH/DELETE /relatives` | Bỏ (chủ dự án bỏ thân nhân 2026-11-16) | 3 | Xong |

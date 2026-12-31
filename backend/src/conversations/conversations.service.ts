@@ -1,4 +1,5 @@
 import { NHAN_QUANG_CAO } from '../common/quang-cao';
+import { LY_DO_TAT_BAO, loiLyDo, moTaLyDo, type MaLyDoTatBao } from '../common/tat-bao';
 import { thongKeDoi } from '../common/stats-cache';
 import { StickersService } from '../stickers/stickers.service';
 import { AppNotificationsService } from '../app-mobile/app-notifications.service';
@@ -118,6 +119,7 @@ export class ConversationsService {
       note: c.note,
       followUp: c.followUpAt ? { at: c.followUpAt, note: c.followUpNote, by: c.followUpBy } : null,
       customerSeenAt: c.customerSeenAt,
+      contactRequestedAt: c.contactRequestedAt,
       lastMessageAt: c.lastMessageAt,
       lastMessagePreview: c.lastMessagePreview,
     };
@@ -380,6 +382,26 @@ export class ConversationsService {
     if (c.status === 'CLOSED') thongKeDoi();
     const log = c.status === 'CLOSED' ? `${user.fullName} mở lại hội thoại, đơn đã chốt không còn tính doanh thu` : undefined;
     return this.capNhat(user, id, { status, ...(status === 'CONTACT' ? { contactRequestedAt: new Date() } : {}) }, log);
+  }
+
+  /** Tắt báo "khách cần nhân viên" kèm lý do. Khách đòi gặp lại thì vẫn báo như thường. */
+  async tatBao(user: AuthUser, id: string, dto: { reason: MaLyDoTatBao; note?: string; requestedAt?: string }) {
+    const loi = loiLyDo(dto.reason, dto.note);
+    if (loi) throw new BadRequestException(loi);
+    const c = await this.lay(id);
+    if (c.status !== 'CONTACT') throw new ConflictException('Hội thoại này không còn báo cần nhân viên');
+    const baoMoi = 'Khách vừa nhắn cần gặp nhân viên lần nữa. Bạn đọc tin mới rồi hãy tắt báo.';
+    if (dto.requestedAt && c.contactRequestedAt && new Date(dto.requestedAt).getTime() !== c.contactRequestedAt.getTime()) throw new ConflictException(baoMoi);
+    const r = await this.prisma.conversation.updateMany({
+      where: { id, status: 'CONTACT', contactRequestedAt: c.contactRequestedAt },
+      data: {
+        status: 'READ',
+        ...(LY_DO_TAT_BAO[dto.reason].baoNham ? { contactRequestedAt: null } : {}),
+        ...(dto.reason === 'QUANG_CAO' && !c.tags.includes(NHAN_QUANG_CAO) ? { tags: [...c.tags, NHAN_QUANG_CAO] } : {}),
+      },
+    });
+    if (!r.count) throw new ConflictException(baoMoi);
+    return this.capNhat(user, id, {}, `${user.fullName} tắt báo cần nhân viên. Lý do: ${moTaLyDo(dto.reason, dto.note)}`);
   }
 
   /**

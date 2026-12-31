@@ -13,6 +13,7 @@ import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { PricingService, voucherRule } from '../tours/pricing.service';
 import { TourCatalogService } from '../tours/tour-catalog.service';
 import { AppUser } from './app-auth.guard';
+import { AppFlightTicketsService } from './app-flight-tickets.service';
 import { AppNotificationsService } from './app-notifications.service';
 
 export type KhachDi = { fullName: string; dateOfBirth?: string | null; gender?: string | null; nationalId?: string | null; passportNumber?: string | null; phone?: string | null };
@@ -40,6 +41,7 @@ export class AppBookingsService {
     private assignment: AssignmentService,
     private realtime: RealtimeGateway,
     private notifications: AppNotificationsService,
+    private flightTickets: AppFlightTicketsService,
   ) {}
 
   /** Đơn theo dạng app cũ đang đọc (tour, departure, passengers, price...), thêm `statusLabel` tiếng Việt. */
@@ -239,13 +241,14 @@ export class AppBookingsService {
       this.prisma.deal.findMany({ where, include: { guestList: true }, orderBy: { createdAt: 'desc' }, skip: (page - 1) * limit, take: limit }),
       this.prisma.deal.count({ where }),
     ]);
-    return trangApp(ds.map((d) => this.raApp(d)), total, page, limit);
+    const soVe = await this.flightTickets.demTheoDon(me.customerId, ds.map((d) => d.id));
+    return trangApp(ds.map((d) => ({ ...this.raApp(d), ticketCount: soVe.get(d.id) ?? 0 })), total, page, limit);
   }
 
   async chiTiet(me: AppUser, id: string) {
     const d = await this.prisma.deal.findFirst({ where: { id, customerId: me.customerId, source: 'APP' }, include: { guestList: true } });
     if (!d) throw new NotFoundException('Không tìm thấy đơn đặt tour');
-    return this.raApp(d);
+    return { ...this.raApp(d), tickets: await this.flightTickets.cuaDon(me.customerId, d.id) };
   }
 
   /**
